@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('model')->nullable();
-            $table->string('reference')->nullable();
+            $table->string('color')->nullable();
             $table->string('dimensions')->nullable();
             $table->string('unit')->default('ud.');
             $table->text('description')->nullable();

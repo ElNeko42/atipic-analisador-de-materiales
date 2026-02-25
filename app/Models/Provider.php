@@ -6,14 +6,17 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Provider extends Model
 {
     use HasFactory;
+    protected $table = 'providers';
 
     protected $fillable = [
         'name',
         'address',
+        'nif',
         'phone',
         'email',
         'website',
@@ -29,11 +32,18 @@ class Provider extends Model
     }
 
     /**
-     * Get the materials for the provider.
+     * Get the materials for the provider through files.
      */
-    public function providerMaterials(): HasMany
+    public function providerMaterials(): HasManyThrough
     {
-        return $this->hasMany(ProviderMaterial::class);
+        return $this->hasManyThrough(
+            ProviderMaterial::class,
+            ProviderFile::class,
+            'provider_id',
+            'provider_file_id',
+            'id',
+            'id'
+        );
     }
 
     /**
@@ -41,6 +51,8 @@ class Provider extends Model
      */
     public function materials(): BelongsToMany
     {
-        return $this->belongsToMany(Material::class, 'provider_materials');
+        // This is now more complex as it's through multiple levels.
+        return $this->belongsToMany(Material::class, 'provider_materials', 'provider_file_id', 'material_id')
+            ->whereIn('provider_file_id', $this->files()->pluck('id'));
     }
 }

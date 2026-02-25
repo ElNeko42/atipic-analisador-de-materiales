@@ -85,7 +85,6 @@ const updatePassword = () => {
                         >
                             <div>
                                 <InputLabel for="name" :value="__('Name')" />
-
                                 <TextInput
                                     id="name"
                                     type="text"
@@ -95,13 +94,11 @@ const updatePassword = () => {
                                     autofocus
                                     autocomplete="off"
                                 />
-
                                 <InputError class="mt-2" :message="profileForm.errors.name" />
                             </div>
 
                             <div>
                                 <InputLabel for="email" :value="__('Email')" />
-
                                 <TextInput
                                     id="email"
                                     type="email"
@@ -110,7 +107,6 @@ const updatePassword = () => {
                                     required
                                     autocomplete="off"
                                 />
-
                                 <InputError class="mt-2" :message="profileForm.errors.email" />
                             </div>
 
@@ -172,7 +168,6 @@ const updatePassword = () => {
                         <form @submit.prevent="updatePassword" class="mt-6 space-y-6">
                             <div>
                                 <InputLabel for="current_password" :value="__('Current Password')" />
-
                                 <TextInput
                                     id="current_password"
                                     ref="currentPasswordInput"
@@ -181,7 +176,6 @@ const updatePassword = () => {
                                     class="mt-1 block w-full"
                                     autocomplete="new-password"
                                 />
-
                                 <InputError
                                     :message="passwordForm.errors.current_password"
                                     class="mt-2"
@@ -190,7 +184,6 @@ const updatePassword = () => {
 
                             <div>
                                 <InputLabel for="password" :value="__('New Password')" />
-
                                 <TextInput
                                     id="password"
                                     ref="passwordInput"
@@ -199,7 +192,6 @@ const updatePassword = () => {
                                     class="mt-1 block w-full"
                                     autocomplete="new-password"
                                 />
-
                                 <InputError :message="passwordForm.errors.password" class="mt-2" />
                             </div>
 

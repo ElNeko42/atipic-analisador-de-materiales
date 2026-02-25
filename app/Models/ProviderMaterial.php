@@ -5,26 +5,61 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 
 class ProviderMaterial extends Model
 {
     use HasFactory;
+    protected $table = 'provider_materials';
 
     protected $fillable = [
-        'provider_id',
-        'material_id',
         'provider_file_id',
+        'material_id',
         'reference',
         'description',
+        'quantity',
+        'discount',
         'price',
     ];
 
     /**
-     * Get the provider that owns the record.
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
      */
-    public function provider(): BelongsTo
+    protected $casts = [
+        'quantity' => 'decimal:2',
+        'discount' => 'decimal:2',
+        'price' => 'decimal:2',
+    ];
+
+    /**
+     * The accessors to append to the model's array form.
+     *
+     * @var array<int, string>
+     */
+    protected $appends = [
+        'unit_price',
+    ];
+
+    /**
+     * Get the unit price (calculated).
+     */
+    public function getUnitPriceAttribute(): float
     {
-        return $this->belongsTo(Provider::class);
+        if ($this->quantity <= 0) {
+            return 0;
+        }
+
+        return ($this->price - $this->discount) / $this->quantity;
+    }
+
+    /**
+     * Get the file it came from.
+     */
+    public function file(): BelongsTo
+    {
+        return $this->belongsTo(ProviderFile::class, 'provider_file_id');
     }
 
     /**
@@ -36,10 +71,17 @@ class ProviderMaterial extends Model
     }
 
     /**
-     * Get the file it came from.
+     * Get the provider that owns the record through the file.
      */
-    public function file(): BelongsTo
+    public function provider(): HasOneThrough
     {
-        return $this->belongsTo(ProviderFile::class, 'provider_file_id');
+        return $this->hasOneThrough(
+            Provider::class,
+            ProviderFile::class,
+            'id',
+            'id',
+            'provider_file_id',
+            'provider_id'
+        );
     }
 }

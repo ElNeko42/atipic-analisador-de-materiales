@@ -16,8 +16,11 @@ class ProviderFileFactory extends Factory
      */
     public function definition(): array
     {
+        $extension = $this->faker->randomElement(['xlsx', 'pdf', 'docx', 'doc', 'xls']);
+
         return [
-            'filename' => $this->faker->word() . '.xlsx',
+            'filename' => $this->faker->word() . '.' . $extension,
+            'date' => $this->faker->date(),
             'uploaded_at' => $this->faker->dateTimeBetween('-1 month', 'now'),
         ];
     }

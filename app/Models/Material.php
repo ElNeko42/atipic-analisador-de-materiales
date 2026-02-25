@@ -9,12 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Material extends Model
 {
     use HasFactory;
+    protected $table = 'materials';
 
     protected $fillable = [
         'name',
-        'reference',
         'model',
         'description',
+        'color',
         'dimensions',
         'unit',
         'tags',

@@ -19,6 +19,7 @@ class ProviderFactory extends Factory
         return [
             'name' => $this->faker->company(),
             'address' => $this->faker->address(),
+            'nif' => $this->faker->regexify('[A-Z][0-9]{8}[A-Z]'),
             'phone' => $this->faker->phoneNumber(),
             'email' => $this->faker->unique()->companyEmail(),
             'website' => $this->faker->url(),

@@ -19,8 +19,8 @@ class MaterialFactory extends Factory
         return [
             'name' => $this->faker->words(3, true),
             'model' => $this->faker->bothify('Mod-####'),
-            'reference' => $this->faker->unique()->bothify('REF-?????-####'),
-            'dimensions' => $this->faker->numberBetween(10, 100) . 'x' . $this->faker->numberBetween(10, 100) . 'cm',
+            'color' => $this->faker->optional(0.7)->safeColorName(),
+            'dimensions' => $this->faker->optional(0.7)->numerify('##x## cm'),
             'unit' => $this->faker->randomElement(['m2', 'kg', 'ud', 'm']),
             'description' => $this->faker->sentence(),
             'tags' => [$this->faker->word(), $this->faker->word()],

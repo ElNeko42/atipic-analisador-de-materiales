@@ -11,10 +11,24 @@ class ProviderFile extends Model
 {
     use HasFactory;
 
+    protected $table = 'provider_files';
+    public $timestamps = false;
+
     protected $fillable = [
         'provider_id',
         'filename',
+        'date',
         'uploaded_at',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'date' => 'date',
+        'uploaded_at' => 'datetime',
     ];
 
     /**

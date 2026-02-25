@@ -27,7 +27,8 @@ class MaterialController extends Controller
             [
                 'name' => ['operator' => 'like'],
                 'model' => ['operator' => 'like'],
-                'reference' => ['operator' => 'like'],
+                'description' => ['operator' => 'like'],
+                'color' => ['operator' => 'like'],
                 'dimensions' => ['operator' => 'like']
             ],
             'name',
@@ -56,10 +57,10 @@ class MaterialController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'model' => 'nullable|string|max:255',
-            'reference' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'color' => 'nullable|string|max:100',
             'dimensions' => 'nullable|string|max:255',
             'unit' => 'required|string|max:50',
-            'description' => 'nullable|string',
             'tags' => 'nullable|string',
         ]);
 
@@ -92,10 +93,10 @@ class MaterialController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'model' => 'nullable|string|max:255',
-            'reference' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'color' => 'nullable|string|max:100',
             'dimensions' => 'nullable|string|max:255',
             'unit' => 'required|string|max:50',
-            'description' => 'nullable|string',
             'tags' => 'nullable|string',
         ]);
 

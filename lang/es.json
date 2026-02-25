@@ -109,5 +109,9 @@
     "ReadOnly": "Solo lectura",
     "Material": "Material",
     "Price": "Precio",
-    "Close": "Cerrar"
+    "Close": "Cerrar",
+    "File": "Archivo",
+    "Quantity": "Cantidad",
+    "Discount": "Descuento",
+    "Color": "Color"
 }

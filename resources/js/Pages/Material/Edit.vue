@@ -4,6 +4,7 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
+import TextAreaInput from '@/Components/TextAreaInput.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 
 const props = defineProps({
@@ -19,10 +20,10 @@ const __ = (key) => page.props.translations[key] || key;
 const form = useForm({
     name: props.material.name || '',
     model: props.material.model || '',
-    reference: props.material.reference || '',
+    description: props.material.description || '',
+    color: props.material.color || '',
     dimensions: props.material.dimensions || '',
     unit: props.material.unit || 'ud.',
-    description: props.material.description || '',
     tags: props.material.tags ? props.material.tags.join(', ') : '',
 });
 
@@ -59,28 +60,37 @@ const submit = () => {
                                 <InputError class="mt-2" :message="form.errors.name" />
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div>
-                                    <InputLabel for="model" :value="__('Model')" />
-                                    <TextInput
-                                        id="model"
-                                        type="text"
-                                        class="mt-1 block w-full"
-                                        v-model="form.model"
-                                    />
-                                    <InputError class="mt-2" :message="form.errors.model" />
-                                </div>
+                            <div>
+                                <InputLabel for="model" :value="__('Model')" />
+                                <TextInput
+                                    id="model"
+                                    type="text"
+                                    class="mt-1 block w-full"
+                                    v-model="form.model"
+                                />
+                                <InputError class="mt-2" :message="form.errors.model" />
+                            </div>
 
-                                <div>
-                                    <InputLabel for="reference" :value="__('Reference')" />
-                                    <TextInput
-                                        id="reference"
-                                        type="text"
-                                        class="mt-1 block w-full"
-                                        v-model="form.reference"
-                                    />
-                                    <InputError class="mt-2" :message="form.errors.reference" />
-                                </div>
+                            <div>
+                                <InputLabel for="description" :value="__('Description')" />
+                                <TextAreaInput
+                                    id="description"
+                                    class="mt-1 block w-full"
+                                    v-model="form.description"
+                                    rows="4"
+                                />
+                                <InputError class="mt-2" :message="form.errors.description" />
+                            </div>
+
+                            <div>
+                                <InputLabel for="color" :value="__('Color')" />
+                                <TextInput
+                                    id="color"
+                                    type="text"
+                                    class="mt-1 block w-full"
+                                    v-model="form.color"
+                                />
+                                <InputError class="mt-2" :message="form.errors.color" />
                             </div>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -110,25 +120,14 @@ const submit = () => {
 
                             <div>
                                 <InputLabel for="tags" :value="__('Tags (comma separated)')" />
-                                <TextInput
+                                <TextAreaInput
                                     id="tags"
-                                    type="text"
                                     class="mt-1 block w-full"
                                     v-model="form.tags"
                                     placeholder="tag1, tag2, tag3"
+                                    rows="2"
                                 />
                                 <InputError class="mt-2" :message="form.errors.tags" />
-                            </div>
-
-                            <div>
-                                <InputLabel for="description" :value="__('Description')" />
-                                <textarea
-                                    id="description"
-                                    class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm"
-                                    v-model="form.description"
-                                    rows="4"
-                                ></textarea>
-                                <InputError class="mt-2" :message="form.errors.description" />
                             </div>
 
                             <div class="flex items-center justify-end gap-4">

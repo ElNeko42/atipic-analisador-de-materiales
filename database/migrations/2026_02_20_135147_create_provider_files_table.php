@@ -15,8 +15,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('provider_id')->constrained()->cascadeOnDelete();
             $table->string('filename');
+            $table->date('date')->nullable();
             $table->timestamp('uploaded_at')->useCurrent();
-            $table->timestamps();
         });
     }
 

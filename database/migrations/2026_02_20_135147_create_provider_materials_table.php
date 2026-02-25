@@ -13,12 +13,13 @@ return new class extends Migration
     {
         Schema::create('provider_materials', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('provider_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('provider_file_id')->constrained()->cascadeOnDelete();
             $table->foreignId('material_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('provider_file_id')->nullable()->constrained()->nullOnDelete();
             $table->string('reference')->nullable();
-            $table->text('description')->nullable();
-            $table->decimal('price', 10, 2)->default(0);
+            $table->text('description');
+            $table->decimal('quantity', 10, 2);
+            $table->decimal('discount', 10, 2)->default(0);
+            $table->decimal('price', 10, 2);
             $table->timestamps();
         });
     }

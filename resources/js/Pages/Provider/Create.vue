@@ -4,11 +4,13 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
+import TextAreaInput from '@/Components/TextAreaInput.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const form = useForm({
     name: '',
     address: '',
+    nif: '',
     phone: '',
     email: '',
     website: '',
@@ -59,6 +61,17 @@ const submit = () => {
                                 <InputError class="mt-2" :message="form.errors.address" />
                             </div>
 
+                            <div>
+                                <InputLabel for="nif" :value="__('NIF')" />
+                                <TextInput
+                                    id="nif"
+                                    type="text"
+                                    class="mt-1 block w-full"
+                                    v-model="form.nif"
+                                />
+                                <InputError class="mt-2" :message="form.errors.nif" />
+                            </div>
+
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <InputLabel for="phone" :value="__('Phone')" />
@@ -95,12 +108,12 @@ const submit = () => {
 
                             <div>
                                 <InputLabel for="notes" :value="__('Notes')" />
-                                <textarea
+                                <TextAreaInput
                                     id="notes"
-                                    class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm"
+                                    class="mt-1 block w-full"
                                     v-model="form.notes"
                                     rows="4"
-                                ></textarea>
+                                />
                                 <InputError class="mt-2" :message="form.errors.notes" />
                             </div>
 

@@ -24,6 +24,7 @@ const tableRef = ref(null);
 const columns = [
     { key: 'name', label: __('Name'), sortable: true, filterable: true, class: 'w-1/5' },
     { key: 'address', label: __('Address'), sortable: true, filterable: true, class: 'w-1/4' },
+    { key: 'nif', label: __('NIF'), sortable: true, filterable: true, class: 'w-1/5' },
     { key: 'phone', label: __('Phone'), sortable: true, filterable: true, class: 'w-32' },
     { key: 'email', label: __('Email'), sortable: true, filterable: true, class: 'w-1/5' },
     { key: 'files_count', label: __('Files Count'), sortable: true, filterable: false, class: 'w-28 text-center' },

@@ -24,8 +24,11 @@ const __ = (key) => page.props.translations[key] || key;
 
 const columns = [
     { key: 'name', label: __('Material'), sortable: true, filterable: true },
+    { key: 'fileName', label: __('File'), sortable: true, filterable: true },
     { key: 'provReference', label: __('Reference'), sortable: true, filterable: true },
     { key: 'provDescription', label: __('Description'), sortable: true, filterable: true },
+    { key: 'provQuantity', label: __('Quantity'), sortable: true, filterable: true, class: 'w-32 text-right' },
+    { key: 'provDiscount', label: __('Discount'), sortable: true, filterable: true, class: 'w-32 text-right' },
     { key: 'provPrice', label: __('Price'), sortable: true, filterable: false, class: 'w-32 text-right' },
 ];
 </script>
@@ -56,8 +59,14 @@ const columns = [
                             :route-params="{ provider: provider.id }"
                             route-name="provider.materials"
                         >
+                            <template #cell-provQuantity="{ item }">
+                                {{ item.provQuantity ? item.provQuantity + ' ' + item.unit : '-' }}
+                            </template>
+                            <template #cell-provDiscount="{ item }">
+                                {{ item.provDiscount ? item.provDiscount + ' %' : '' }}
+                            </template>
                             <template #cell-provPrice="{ item }">
-                                {{ item.provPrice ? item.provPrice + ' €' : '-' }}
+                                {{ item.provPrice ? item.provPrice + ' €' : '' }}
                             </template>
                         </DataTable>
                     </div>

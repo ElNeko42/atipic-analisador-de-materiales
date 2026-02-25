@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Provider;
 use App\Models\ProviderMaterial;
 use App\Traits\HandlesTables;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
@@ -50,20 +51,29 @@ class ProviderController extends Controller
         $query = ProviderMaterial::query()
             ->select([
                 'materials.*',
+                'provider_files.filename AS fileName',
                 'provider_materials.reference AS provReference',
                 'provider_materials.description AS provDescription',
+                'provider_materials.quantity AS provQuantity',
+                'provider_materials.discount AS provDiscount',
                 'provider_materials.price AS provPrice'
             ])
+            ->join('provider_files', 'provider_materials.provider_file_id', '=', 'provider_files.id')
             ->join('materials', 'provider_materials.material_id', '=', 'materials.id')
-            ->where('provider_materials.provider_id', $provider->id);
+            ->whereHas('file', function (Builder $q) use ($provider) {
+                $q->where('provider_id', $provider->id);
+            });
 
         $tableData = $this->buildTableData(
             $query,
             $request,
             [
                 'name' => ['column' => 'materials.name', 'operator' => 'like'],
+                'fileName' => ['column' => 'provider_files.filename', 'operator' => 'like'],
                 'provReference' => ['column' => 'provider_materials.reference', 'operator' => 'like'],
                 'provDescription' => ['column' => 'provider_materials.description', 'operator' => 'like'],
+                'provQuantity' => ['column' => 'provider_materials.quantity', 'operator' => 'like'],
+                'provDiscount' => ['column' => 'provider_materials.discount', 'operator' => 'like'],
                 'provPrice' => ['column' => 'provider_materials.price', 'operator' => 'like']
             ],
             'name',
@@ -93,6 +103,7 @@ class ProviderController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'address' => 'nullable|string|max:255',
+            'nif' => 'nullable|string|max:50',
             'phone' => 'nullable|string|max:20',
             'email' => 'nullable|email|max:255',
             'website' => 'nullable|url|max:255',
@@ -122,6 +133,7 @@ class ProviderController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'address' => 'nullable|string|max:255',
+            'nif' => 'nullable|string|max:50',
             'phone' => 'nullable|string|max:20',
             'email' => 'nullable|email|max:255',
             'website' => 'nullable|url|max:255',

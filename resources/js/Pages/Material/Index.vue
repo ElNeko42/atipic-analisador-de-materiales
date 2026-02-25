@@ -24,7 +24,8 @@ const tableRef = ref(null);
 const columns = [
     { key: 'name', label: __('Name'), sortable: true, filterable: true, class: 'w-1/4' },
     { key: 'model', label: __('Model'), sortable: true, filterable: true, class: 'w-1/6' },
-    { key: 'reference', label: __('Reference'), sortable: true, filterable: true, class: 'w-1/6' },
+    { key: 'description', label: __('Description'), sortable: true, filterable: true, class: 'w-1/3' },
+    { key: 'color', label: __('Color'), sortable: true, filterable: true, class: 'w-1/6' },
     { key: 'dimensions', label: __('Dimensions'), sortable: true, filterable: true, class: 'w-1/6' },
     { key: 'unit', label: __('Unit'), sortable: true, filterable: false, class: 'w-1/12' },
 ];
