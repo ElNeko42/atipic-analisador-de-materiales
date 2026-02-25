@@ -18,7 +18,7 @@ const handleFileChange = (e) => {
 
 const submit = () => {
     if (form.files.length > 0 || form.message) {
-        form.post(route('import.store'), {
+        form.post(route('import.send'), {
             forceFormData: true,
             onSuccess: () => {
                 form.message = '';

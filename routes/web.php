@@ -4,20 +4,20 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\MaterialController;
+use App\Http\Controllers\ChatController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::middleware('auth')->group(function () {
-    Route::get('/', function () {
-        return Inertia::render('Chat');
-    })->name('chat');
+    Route::get('/', [ChatController::class, 'index'])->name('chat');
+    Route::post('/chat/send', [ChatController::class, 'send'])->name('chat.send');
 
     Route::resource('provider', ProviderController::class);
     Route::get('/provider/{provider}/materials', [ProviderController::class, 'materials'])->name('provider.materials');
     Route::resource('material', MaterialController::class);
 
     Route::get('/import', [ImportController::class, 'index'])->name('import');
-    Route::post('/import', [ImportController::class, 'store'])->name('import.store');
+    Route::post('/import', [ImportController::class, 'send'])->name('import.send');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
