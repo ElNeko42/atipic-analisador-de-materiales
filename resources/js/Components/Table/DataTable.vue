@@ -1,7 +1,7 @@
 <script setup>
 import { ref, watch, useSlots } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
-import { X } from 'lucide-vue-next';
+import { X, Loader2 } from 'lucide-vue-next';
 import Pagination from '@/Components/Table/Pagination.vue';
 import TableHeaderCellSort from '@/Components/Table/TableHeaderCellSort.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
@@ -26,6 +26,7 @@ const __ = (key) => page.props.translations[key] || key;
 const slots = useSlots();
 
 const localFilters = ref(props.filters || {});
+const isLoading = ref(false);
 
 const confirmingDeletion = ref(false);
 const itemToDelete = ref(null);
@@ -38,8 +39,12 @@ const deleteItem = (id) => {
 const confirmDeletion = () => {
     if (itemToDelete.value && props.deleteRoute) {
         router.delete(route(props.deleteRoute, itemToDelete.value), {
+            onStart: () => isLoading.value = true,
             onSuccess: () => closeModal(),
-            onFinish: () => (itemToDelete.value = null),
+            onFinish: () => {
+                itemToDelete.value = null;
+                isLoading.value = false;
+            },
         });
     }
 };
@@ -49,7 +54,12 @@ const closeModal = () => {
 };
 
 const handlePageChange = (url) => {
-    router.get(url, {}, { preserveState: true, preserveScroll: true });
+    router.get(url, {}, { 
+        preserveState: true, 
+        preserveScroll: true,
+        onStart: () => isLoading.value = true,
+        onFinish: () => isLoading.value = false,
+    });
 };
 
 const handleSort = (field, direction) => {
@@ -100,6 +110,8 @@ const handleFilter = () => {
                 preserveState: true,
                 replace: true,
                 preserveScroll: true,
+                onStart: () => isLoading.value = true,
+                onFinish: () => isLoading.value = false,
             }
         );
     }, 300);
@@ -137,6 +149,23 @@ watch(() => props.filters, (newFilters) => {
             </div>
 
             <div class="overflow-hidden border border-gray-100 dark:border-gray-700 rounded-lg relative">
+                <!-- Loading Overlay -->
+                <Transition
+                    enter-active-class="transition ease-out duration-200"
+                    enter-from-class="opacity-0"
+                    enter-to-class="opacity-100"
+                    leave-active-class="transition ease-in duration-200"
+                    leave-from-class="opacity-100"
+                    leave-to-class="opacity-0"
+                >
+                    <div v-if="isLoading" class="absolute inset-0 z-10 flex items-center justify-center bg-white/50 dark:bg-gray-800/50 backdrop-blur-[1px]">
+                        <div class="flex flex-col items-center gap-2 p-4 bg-white dark:bg-gray-900 rounded-lg shadow-xl border border-gray-100 dark:border-gray-700">
+                            <Loader2 class="w-8 h-8 text-indigo-500 animate-spin" />
+                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('Loading...') }}</span>
+                        </div>
+                    </div>
+                </Transition>
+
                 <table class="w-full table-fixed divide-y divide-gray-200 dark:divide-gray-700">
                     <thead class="bg-gray-50 dark:bg-gray-900 text-nowrap">
                         <tr>
@@ -158,9 +187,6 @@ watch(() => props.filters, (newFilters) => {
                                     {{ col.label }}
                                 </th>
                             </template>
-                            <th v-if="slots.actions" :class="['w-24 px-6 py-3 bg-gray-50 dark:bg-gray-900 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider', compact ? 'px-3 py-2' : '']">
-                                {{ __('Actions') }}
-                            </th>
                         </tr>
                         <!-- Filter Row -->
                         <tr class="bg-white dark:bg-gray-800">
@@ -181,47 +207,49 @@ watch(() => props.filters, (newFilters) => {
                                     </select>
 
                                     <!-- Text Filter (Default) -->
-                                    <div v-else class="relative">
+                                    <div v-else class="relative group">
                                         <input                                             
                                             v-model="searchValues[col.key]"
                                             type="text" 
                                             :class="[
-                                                'w-full text-xs rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500 py-1 px-2 pr-7 transition-colors',
+                                                'w-full text-xs rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500 py-1 px-1.5 transition-colors',
                                                 searchValues[col.key] 
                                                     ? 'border-indigo-500 dark:border-indigo-400 bg-indigo-50/50 dark:bg-indigo-900/20' 
                                                     : 'border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300'
                                             ]"
-                                            :placeholder="col.label + '...'"
+                                            :title="__('Filter by') + ' ' + col.label"
+                                            :placeholder="__('Filter by') + ' ' + col.label"
                                         >
                                         <button 
                                             v-if="searchValues[col.key]"
                                             @click="searchValues[col.key] = ''"
-                                            class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-gray-200 transition-colors cursor-pointer"
+                                            class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 flex items-center justify-center w-5 h-5 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-400 hover:text-gray-600 dark:hover:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all cursor-pointer z-10 shadow-sm"
                                             :title="__('Clear filter')"
                                         >
-                                            <X class="w-3.5 h-3.5" />
+                                            <X class="w-3 h-3" />
                                         </button>
                                     </div>
                                 </template>
                             </td>
-                            <td v-if="slots.actions" :class="[compact ? 'px-3 py-1' : 'px-6 py-1']"></td>
                         </tr>
                     </thead>
                     <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                         <tr v-for="item in items.data" :key="item.id" class="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
-                            <td v-for="col in columns" :key="'data-'+col.key" :class="['text-sm text-gray-900 dark:text-gray-100 truncate', col.class || '', compact ? 'px-3 py-2' : 'px-6 py-4']" :title="item[col.key]">
-                                <slot :name="'cell-'+col.key" :item="item">
-                                    {{ item[col.key] }}
-                                </slot>
-                            </td>
-                            <td v-if="slots.actions" :class="['text-right text-sm font-medium', compact ? 'px-3 py-2' : 'px-6 py-4']">
-                                <div class="flex justify-end gap-3">
-                                    <slot name="actions" :item="item"></slot>
-                                </div>
+                            <td v-for="col in columns" :key="'data-'+col.key" :class="['text-sm text-gray-900 dark:text-gray-100 truncate', col.class || '', compact ? 'px-3 py-2' : 'px-6 py-4']" :title="col.key !== 'actions' ? item[col.key] : ''">
+                                <template v-if="col.key === 'actions'">
+                                    <div class="flex justify-end gap-3">
+                                        <slot name="actions" :item="item"></slot>
+                                    </div>
+                                </template>
+                                <template v-else>
+                                    <slot :name="'cell-'+col.key" :item="item">
+                                        {{ item[col.key] }}
+                                    </slot>
+                                </template>
                             </td>
                         </tr>
                         <tr v-if="items.data.length === 0">
-                            <td :colspan="columns.length + (slots.actions ? 1 : 0)" :class="['text-center text-gray-500 dark:text-gray-400', compact ? 'py-5' : 'py-10']">
+                            <td :colspan="columns.length" :class="['text-center text-gray-500 dark:text-gray-400', compact ? 'py-5' : 'py-10']">
                                 {{ __('No records found.') }}
                             </td>
                         </tr>

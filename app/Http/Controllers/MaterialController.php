@@ -24,12 +24,13 @@ class MaterialController extends Controller
         $query = Material::query();
 
         $columns = [
-            ['key' => 'name', 'label' => __('Name'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/4'],
-            ['key' => 'model', 'label' => __('Model'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/6'],
-            ['key' => 'description', 'label' => __('Description'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/3'],
-            ['key' => 'color', 'label' => __('Color'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/6'],
-            ['key' => 'dimensions', 'label' => __('Dimensions'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/6'],
-            ['key' => 'unit', 'label' => __('Unit'), 'sortable' => true, 'filterable' => false, 'class' => 'w-1/12'],
+            ['key' => 'name', 'label' => __('Name'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
+            ['key' => 'model', 'label' => __('Model'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
+            ['key' => 'description', 'label' => __('Description'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
+            ['key' => 'color', 'label' => __('Color'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
+            ['key' => 'dimensions', 'label' => __('Dimensions'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
+            ['key' => 'unit', 'label' => __('Unit'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-32'],
+            $this->actionsColumn(),
         ];
 
         $tableData = $this->buildTableData(

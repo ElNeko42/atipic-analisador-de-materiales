@@ -27,13 +27,14 @@ class ProviderController extends Controller
             ->withCount(['files', 'providerMaterials']);
 
         $columns = [
-            ['key' => 'name', 'label' => __('Name'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/5'],
-            ['key' => 'address', 'label' => __('Address'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/4'],
-            ['key' => 'nif', 'label' => __('NIF'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/5'],
-            ['key' => 'phone', 'label' => __('Phone'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-32'],
-            ['key' => 'email', 'label' => __('Email'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/5'],
-            ['key' => 'files_count', 'label' => __('Files Count'), 'sortable' => true, 'filterable' => false, 'class' => 'w-28 text-center'],
+            ['key' => 'name', 'label' => __('Name'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
+            ['key' => 'address', 'label' => __('Address'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
+            ['key' => 'nif', 'label' => __('NIF'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
+            ['key' => 'phone', 'label' => __('Phone'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
+            ['key' => 'email', 'label' => __('Email'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
+            ['key' => 'files_count', 'label' => __('Files Count'), 'sortable' => true, 'filterable' => false, 'class' => 'w-32 text-center'],
             ['key' => 'provider_materials_count', 'label' => __('Materials Count'), 'sortable' => true, 'filterable' => false, 'class' => 'w-32 text-center'],
+            $this->actionsColumn(),
         ];
 
         $tableData = $this->buildTableData(

@@ -50,14 +50,6 @@
     "files selected": "archivos seleccionados",
     "Files selected:": "Archivos seleccionados:",
     "Start by uploading documents to process suppliers and materials.": "Comienza subiendo documentos para procesar proveedores y materiales.",
-    "Filter by Name": "Filtrar por Nombre",
-    "Filter by Address": "Filtrar por Dirección",
-    "Filter by Phone": "Filtrar por Teléfono",
-    "Filter by Email": "Filtrar por Email",
-    "Name...": "Nombre...",
-    "Address...": "Dirección...",
-    "Phone...": "Teléfono...",
-    "Email...": "Email...",
     "Show": "Mostrar",
     "All": "Todos",
     "Ask something about the data...": "Pregunta algo sobre los datos...",
@@ -113,5 +105,9 @@
     "Discount": "Descuento",
     "Color": "Color",
     "Sorry, I encountered an error communicating with the server.": "Lo siento, encontré un error al comunicarme con el servidor.",
-    "You have an active conversation. If you leave, you will lose your progress.": "Tienes una conversación activa. Si sales, perderás tu progreso."
+    "You have an active conversation. If you leave, you will lose your progress.": "Tienes una conversación activa. Si sales, perderás tu progreso.",
+    "Loading...": "Cargando...",
+    "Clear filter": "Limpiar filtro",
+    "No records found.": "No se han encontrado registros.",
+    "Filter by": "Filtrar por"
 }

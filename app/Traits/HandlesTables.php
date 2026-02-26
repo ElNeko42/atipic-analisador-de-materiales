@@ -8,6 +8,23 @@ use Illuminate\Http\Request;
 trait HandlesTables
 {
     /**
+     * Get a default actions column configuration.
+     *
+     * @param string $class
+     * @return array
+     */
+    protected function actionsColumn(string $class = 'w-24 text-right'): array
+    {
+        return [
+            'key' => 'actions',
+            'label' => __('Actions'),
+            'sortable' => false,
+            'filterable' => false,
+            'class' => $class
+        ];
+    }
+
+    /**
      * Build a paginated table response.
      *
      * @param Builder $query
@@ -15,6 +32,11 @@ trait HandlesTables
      * @param array $columns
      * @param string $defaultSort
      * @param string $defaultDirection
+     * @param string $filterPrefix
+     * @param string $perPageName
+     * @param string $pageName
+     * @param string $sortName
+     * @param string $directionName
      * @return array
      */
     protected function buildTableData(
