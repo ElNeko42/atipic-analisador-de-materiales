@@ -114,7 +114,7 @@ class ProviderController extends Controller
     {
         Provider::create($request->validated());
 
-        return Redirect::route('provider.index')->with('message', __('Provider created successfully.'));
+        return Redirect::route('provider.index')->with('success', __('Provider created successfully.'));
     }
 
     /**
@@ -134,7 +134,7 @@ class ProviderController extends Controller
     {
         $provider->update($request->validated());
 
-        return Redirect::route('provider.index')->with('message', __('Provider updated successfully.'));
+        return Redirect::route('provider.index')->with('success', __('Provider updated successfully.'));
     }
 
     /**
@@ -144,6 +144,6 @@ class ProviderController extends Controller
     {
         $provider->delete();
 
-        return Redirect::route('provider.index')->with('message', __('Provider deleted successfully.'));
+        return Redirect::route('provider.index')->with('success', __('Provider deleted successfully.'));
     }
 }

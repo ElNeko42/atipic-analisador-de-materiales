@@ -63,7 +63,7 @@ class MaterialController extends Controller
     {
         Material::create($request->validated());
 
-        return Redirect::route('material.index')->with('message', __('Material created successfully.'));
+        return Redirect::route('material.index')->with('success', __('Material created successfully.'));
     }
 
     /**
@@ -83,7 +83,7 @@ class MaterialController extends Controller
     {
         $material->update($request->validated());
 
-        return Redirect::route('material.index')->with('message', __('Material updated successfully.'));
+        return Redirect::route('material.index')->with('success', __('Material updated successfully.'));
     }
 
     /**
@@ -93,6 +93,6 @@ class MaterialController extends Controller
     {
         $material->delete();
 
-        return Redirect::route('material.index')->with('message', __('Material deleted successfully.'));
+        return Redirect::route('material.index')->with('success', __('Material deleted successfully.'));
     }
 }

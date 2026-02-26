@@ -5,6 +5,7 @@ import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
+import ToastList from '@/Components/ToastList.vue';
 import { Link } from '@inertiajs/vue3';
 import { MessageSquare, FileUp, Truck, Package, User, LogOut, Settings } from 'lucide-vue-next';
 
@@ -250,5 +251,6 @@ const showingNavigationDropdown = ref(false);
                 <slot />
             </main>
         </div>
+        <ToastList />
     </div>
 </template>
