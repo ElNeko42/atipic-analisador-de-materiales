@@ -63,14 +63,26 @@ class MaterialController extends Controller
     {
         Material::create($request->validated());
 
-        return Redirect::route('material.index')->with('success', __('Material created successfully.'));
+        return Redirect::route('material.index')->with([
+            'success' => __('Material created successfully.'),
+            'group' => 'material-store',
+        ]);
     }
 
     /**
      * Show the form for editing the specified material.
      */
-    public function edit(Material $material): Response
+    public function edit($id): Response|RedirectResponse
     {
+        $material = Material::find($id);
+
+        if (!$material) {
+            return Redirect::route('material.index')->with([
+                'error' => __('Material not found.'),
+                'group' => 'material',
+            ]);
+        }
+
         return Inertia::render('Material/Edit', [
             'material' => $material,
         ]);
@@ -79,20 +91,44 @@ class MaterialController extends Controller
     /**
      * Update the specified material in storage.
      */
-    public function update(UpdateMaterialRequest $request, Material $material): RedirectResponse
+    public function update(UpdateMaterialRequest $request, $id): RedirectResponse
     {
+        $material = Material::find($id);
+
+        if (!$material) {
+            return Redirect::route('material.index')->with([
+                'error' => __('Material not found.'),
+                'group' => 'material',
+            ]);
+        }
+
         $material->update($request->validated());
 
-        return Redirect::route('material.index')->with('success', __('Material updated successfully.'));
+        return Redirect::route('material.index')->with([
+            'success' => __('Material updated successfully.'),
+            'group' => 'material-update-' . $material->id,
+        ]);
     }
 
     /**
      * Remove the specified material from storage.
      */
-    public function destroy(Material $material): RedirectResponse
+    public function destroy($id): RedirectResponse
     {
+        $material = Material::find($id);
+
+        if (!$material) {
+            return Redirect::route('material.index')->with([
+                'error' => __('Material not found or already deleted.'),
+                'group' => 'material',
+            ]);
+        }
+
         $material->delete();
 
-        return Redirect::route('material.index')->with('success', __('Material deleted successfully.'));
+        return Redirect::route('material.index')->with([
+            'success' => __('Material deleted successfully.'),
+            'group' => 'material-delete-' . $id,
+        ]);
     }
 }

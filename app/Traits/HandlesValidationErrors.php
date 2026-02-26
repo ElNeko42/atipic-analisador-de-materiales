@@ -6,6 +6,8 @@ use Illuminate\Contracts\Validation\Validator;
 
 trait HandlesValidationErrors
 {
+    public $groupName = null;
+
     /**
      * Handle a failed validation attempt.
      *
@@ -17,6 +19,7 @@ trait HandlesValidationErrors
     protected function failedValidation(Validator $validator)
     {
         session()->flash('error', __('The given data was invalid.'));
+        session()->flash('group', $this->groupName);
 
         parent::failedValidation($validator);
     }

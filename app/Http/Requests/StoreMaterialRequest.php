@@ -37,6 +37,8 @@ class StoreMaterialRequest extends FormRequest
 
     protected function prepareForValidation()
     {
+        $this->groupName = 'material-store';
+
         if ($this->has('tags') && !empty($this->tags)) {
             $this->merge([
                 'tags' => array_map('trim', explode(',', $this->tags))

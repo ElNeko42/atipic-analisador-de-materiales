@@ -16,21 +16,23 @@ watch(flash, (newValue) => {
     const hasMessages = newValue.success || newValue.error || newValue.warning || newValue.info || newValue.message;
     
     if (!hasMessages) return;
+    
+    const group = newValue.group ?? null;
 
     if (newValue.success) {
-        add({ type: 'success', title: __('Success'), message: newValue.success, duration: 5000 });
+        add({ type: 'success', title: __('Success'), message: newValue.success, duration: 5000, group });
     }
     if (newValue.error) {
-        add({ type: 'error', title: __('Error'), message: newValue.error, duration: 0 });
+        add({ type: 'error', title: __('Error'), message: newValue.error, duration: 15000, group });
     }
     if (newValue.warning) {
-        add({ type: 'warning', title: __('Warning'), message: newValue.warning, duration: 7000 });
+        add({ type: 'warning', title: __('Warning'), message: newValue.warning, duration: 7000, group });
     }
     if (newValue.info) {
-        add({ type: 'info', title: __('Info'), message: newValue.info, duration: 3000 });
+        add({ type: 'info', title: __('Info'), message: newValue.info, duration: 3000, group });
     }
     if (newValue.message) {
-        add({ type: 'info', title: __('Message'), message: newValue.message, duration: 3000 });
+        add({ type: 'info', title: __('Message'), message: newValue.message, duration: 3000, group });
     }
     
     page.props.flash = { success: null, error: null, warning: null, info: null, message: null };

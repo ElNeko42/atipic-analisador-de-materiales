@@ -34,4 +34,9 @@ class StoreProviderRequest extends FormRequest
             'notes' => 'nullable|string',
         ];
     }
+
+    protected function prepareForValidation()
+    {
+        $this->groupName = 'provider-store';
+    }
 }

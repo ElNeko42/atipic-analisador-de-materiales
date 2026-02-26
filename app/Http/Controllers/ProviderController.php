@@ -55,8 +55,17 @@ class ProviderController extends Controller
     /**
      * Display the provider's materials.
      */
-    public function materials(Request $request, Provider $provider): Response
+    public function materials(Request $request, $id): Response|RedirectResponse
     {
+        $provider = Provider::find($id);
+
+        if (!$provider) {
+            return Redirect::route('provider.index')->with([
+                'error' => __('Provider not found.'),
+                'group' => 'provider-view',
+            ]);
+        }
+
         $query = ProviderMaterial::query()
             ->select([
                 'materials.*',
@@ -114,14 +123,26 @@ class ProviderController extends Controller
     {
         Provider::create($request->validated());
 
-        return Redirect::route('provider.index')->with('success', __('Provider created successfully.'));
+        return Redirect::route('provider.index')->with([
+            'success' => __('Provider created successfully.'),
+            'group' => 'provider-store',
+        ]);
     }
 
     /**
      * Show the form for editing the specified provider.
      */
-    public function edit(Provider $provider): Response
+    public function edit($id): Response|RedirectResponse
     {
+        $provider = Provider::find($id);
+
+        if (!$provider) {
+            return Redirect::route('provider.index')->with([
+                'error' => __('Provider not found.'),
+                'group' => 'provider',
+            ]);
+        }
+
         return Inertia::render('Provider/Edit', [
             'provider' => $provider,
         ]);
@@ -130,20 +151,44 @@ class ProviderController extends Controller
     /**
      * Update the specified provider in storage.
      */
-    public function update(UpdateProviderRequest $request, Provider $provider): RedirectResponse
+    public function update(UpdateProviderRequest $request, $id): RedirectResponse
     {
+        $provider = Provider::find($id);
+
+        if (!$provider) {
+            return Redirect::route('provider.index')->with([
+                'error' => __('Provider not found.'),
+                'group' => 'provider',
+            ]);
+        }
+
         $provider->update($request->validated());
 
-        return Redirect::route('provider.index')->with('success', __('Provider updated successfully.'));
+        return Redirect::route('provider.index')->with([
+            'success' => __('Provider updated successfully.'),
+            'group' => 'provider-update-' . $provider->id,
+        ]);
     }
 
     /**
      * Remove the specified provider from storage.
      */
-    public function destroy(Provider $provider): RedirectResponse
+    public function destroy($id): RedirectResponse
     {
+        $provider = Provider::find($id);
+
+        if (!$provider) {
+            return Redirect::route('provider.index')->with([
+                'error' => __('Provider not found or already deleted.'),
+                'group' => 'provider',
+            ]);
+        }
+
         $provider->delete();
 
-        return Redirect::route('provider.index')->with('success', __('Provider deleted successfully.'));
+        return Redirect::route('provider.index')->with([
+            'success' => __('Provider deleted successfully.'),
+            'group' => 'provider-delete-' . $id,
+        ]);
     }
 }

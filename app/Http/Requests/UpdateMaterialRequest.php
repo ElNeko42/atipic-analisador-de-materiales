@@ -37,6 +37,11 @@ class UpdateMaterialRequest extends FormRequest
 
     protected function prepareForValidation()
     {
+        $material = $this->route('material');
+        $materialId = is_object($material) ? $material->id : $material;
+
+        $this->groupName = 'material-update-' . $materialId;
+
         if ($this->has('tags') && !empty($this->tags)) {
             $this->merge([
                 'tags' => array_map('trim', explode(',', $this->tags))

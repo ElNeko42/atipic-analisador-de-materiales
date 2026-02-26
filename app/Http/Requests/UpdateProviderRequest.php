@@ -34,4 +34,12 @@ class UpdateProviderRequest extends FormRequest
             'notes' => 'nullable|string',
         ];
     }
+
+    protected function prepareForValidation()
+    {
+        $provider = $this->route('provider');
+        $providerId = is_object($provider) ? $provider->id : $provider;
+
+        $this->groupName = 'provider-update-' . $providerId;
+    }
 }

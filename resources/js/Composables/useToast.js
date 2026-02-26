@@ -14,11 +14,21 @@ export default function useToast() {
             message: '',
             duration: 5000,
             dismissible: true,
+            group: null,
             ...notification,
         };
 
+        if (item.group) {
+            dismissGroup(item.group);
+        }
+
         state.items.push(item);
         scheduleRemoval(id, item.duration);
+    }
+
+    function dismissGroup(group) {
+        const toRemove = state.items.filter((item) => item.group === group);
+        toRemove.forEach((item) => remove(item.id));
     }
 
     function scheduleRemoval(id, delay) {
