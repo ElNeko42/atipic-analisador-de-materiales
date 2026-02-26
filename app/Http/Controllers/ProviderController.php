@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreProviderRequest;
+use App\Http\Requests\UpdateProviderRequest;
 use App\Models\Provider;
 use App\Models\ProviderMaterial;
 use App\Traits\HandlesTables;
@@ -24,20 +26,26 @@ class ProviderController extends Controller
         $query = Provider::query()
             ->withCount(['files', 'providerMaterials']);
 
+        $columns = [
+            ['key' => 'name', 'label' => __('Name'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/5'],
+            ['key' => 'address', 'label' => __('Address'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/4'],
+            ['key' => 'nif', 'label' => __('NIF'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/5'],
+            ['key' => 'phone', 'label' => __('Phone'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-32'],
+            ['key' => 'email', 'label' => __('Email'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/5'],
+            ['key' => 'files_count', 'label' => __('Files Count'), 'sortable' => true, 'filterable' => false, 'class' => 'w-28 text-center'],
+            ['key' => 'provider_materials_count', 'label' => __('Materials Count'), 'sortable' => true, 'filterable' => false, 'class' => 'w-32 text-center'],
+        ];
+
         $tableData = $this->buildTableData(
             $query,
             $request,
-            [
-                'name' => ['operator' => 'like'],
-                'address' => ['operator' => 'like'],
-                'phone' => ['operator' => 'like'],
-                'email' => ['operator' => 'like']
-            ],
+            $columns,
             'name',
             'asc'
         );
 
         return Inertia::render('Provider/Index', [
+            'columns' => $tableData['columns'],
             'providers' => $tableData['items'],
             'filters' => $tableData['filters'],
         ]);
@@ -64,24 +72,27 @@ class ProviderController extends Controller
                 $q->where('provider_id', $provider->id);
             });
 
+        $columns = [
+            ['key' => 'name', 'label' => __('Material'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'materials.name'],
+            ['key' => 'fileName', 'label' => __('File'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'provider_files.filename'],
+            ['key' => 'provReference', 'label' => __('Reference'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'provider_materials.reference'],
+            ['key' => 'provDescription', 'label' => __('Description'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'provider_materials.description'],
+            ['key' => 'provQuantity', 'label' => __('Quantity'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'provider_materials.quantity', 'class' => 'w-32 text-right'],
+            ['key' => 'provDiscount', 'label' => __('Discount'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'provider_materials.discount', 'class' => 'w-32 text-right'],
+            ['key' => 'provPrice', 'label' => __('Price'), 'sortable' => true, 'filterable' => false, 'operator' => 'like', 'db_column' => 'provider_materials.price', 'class' => 'w-32 text-right'],
+        ];
+
         $tableData = $this->buildTableData(
             $query,
             $request,
-            [
-                'name' => ['column' => 'materials.name', 'operator' => 'like'],
-                'fileName' => ['column' => 'provider_files.filename', 'operator' => 'like'],
-                'provReference' => ['column' => 'provider_materials.reference', 'operator' => 'like'],
-                'provDescription' => ['column' => 'provider_materials.description', 'operator' => 'like'],
-                'provQuantity' => ['column' => 'provider_materials.quantity', 'operator' => 'like'],
-                'provDiscount' => ['column' => 'provider_materials.discount', 'operator' => 'like'],
-                'provPrice' => ['column' => 'provider_materials.price', 'operator' => 'like']
-            ],
+            $columns,
             'name',
             'asc'
         );
 
         return Inertia::render('Provider/Materials', [
             'provider' => $provider,
+            'columns' => $tableData['columns'],
             'materials' => $tableData['items'],
             'filters' => $tableData['filters'],
         ]);
@@ -98,19 +109,9 @@ class ProviderController extends Controller
     /**
      * Store a newly created provider in storage.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreProviderRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'address' => 'nullable|string|max:255',
-            'nif' => 'nullable|string|max:50',
-            'phone' => 'nullable|string|max:20',
-            'email' => 'nullable|email|max:255',
-            'website' => 'nullable|url|max:255',
-            'notes' => 'nullable|string',
-        ]);
-
-        Provider::create($validated);
+        Provider::create($request->validated());
 
         return Redirect::route('provider.index')->with('message', __('Provider created successfully.'));
     }
@@ -128,19 +129,9 @@ class ProviderController extends Controller
     /**
      * Update the specified provider in storage.
      */
-    public function update(Request $request, Provider $provider): RedirectResponse
+    public function update(UpdateProviderRequest $request, Provider $provider): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'address' => 'nullable|string|max:255',
-            'nif' => 'nullable|string|max:50',
-            'phone' => 'nullable|string|max:20',
-            'email' => 'nullable|email|max:255',
-            'website' => 'nullable|url|max:255',
-            'notes' => 'nullable|string',
-        ]);
-
-        $provider->update($validated);
+        $provider->update($request->validated());
 
         return Redirect::route('provider.index')->with('message', __('Provider updated successfully.'));
     }

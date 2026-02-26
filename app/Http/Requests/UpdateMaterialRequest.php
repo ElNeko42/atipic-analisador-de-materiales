@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class UpdateMaterialRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'name' => 'required|string|max:255',
+            'model' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'color' => 'nullable|string|max:100',
+            'dimensions' => 'nullable|string|max:255',
+            'unit' => 'required|string|max:50',
+            'tags' => 'nullable|string',
+        ];
+    }
+
+    protected function prepareForValidation()
+    {
+        if ($this->has('tags') && !empty($this->tags)) {
+            $this->merge([
+                'tags' => array_map('trim', explode(',', $this->tags))
+            ]);
+        } else {
+            $this->merge([
+                'tags' => []
+            ]);
+        }
+    }
+}

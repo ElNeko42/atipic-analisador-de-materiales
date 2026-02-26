@@ -2,13 +2,18 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/Table/DataTable.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { Plus, Pencil, Trash2 } from 'lucide-vue-next';
 import { ref } from 'vue';
+import { useTranslation } from '@/Composables/useTranslation';
 
 const props = defineProps({
     materials: {
         type: Object,
+        required: true,
+    },
+    columns: {
+        type: Array,
         required: true,
     },
     filters: {
@@ -17,18 +22,8 @@ const props = defineProps({
     },
 });
 
-const page = usePage();
-const __ = (key) => page.props.translations[key] || key;
+const { __ } = useTranslation();
 const tableRef = ref(null);
-
-const columns = [
-    { key: 'name', label: __('Name'), sortable: true, filterable: true, class: 'w-1/4' },
-    { key: 'model', label: __('Model'), sortable: true, filterable: true, class: 'w-1/6' },
-    { key: 'description', label: __('Description'), sortable: true, filterable: true, class: 'w-1/3' },
-    { key: 'color', label: __('Color'), sortable: true, filterable: true, class: 'w-1/6' },
-    { key: 'dimensions', label: __('Dimensions'), sortable: true, filterable: true, class: 'w-1/6' },
-    { key: 'unit', label: __('Unit'), sortable: true, filterable: false, class: 'w-1/12' },
-];
 </script>
 
 <template>
@@ -57,6 +52,7 @@ const columns = [
                     :columns="columns" 
                     :filters="filters" 
                     route-name="material.index"
+                    delete-route="material.destroy"
                     :delete-message="__('Are you sure you want to delete this material?')"
                 >
                     <template #actions="{ item }">

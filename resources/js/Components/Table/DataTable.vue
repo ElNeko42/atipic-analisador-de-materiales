@@ -12,6 +12,7 @@ const props = defineProps({
     filters: { type: Object, default: () => ({}) },
     routeName: { type: String, required: true },
     routeParams: { type: Object, default: () => ({}) },
+    deleteRoute: { type: String, default: null },
     deleteMessage: { type: String, default: 'Are you sure you want to delete this item?' },
     compact: { type: Boolean, default: false },
     perPageName: { type: String, default: 'perPage' },
@@ -35,8 +36,8 @@ const deleteItem = (id) => {
 };
 
 const confirmDeletion = () => {
-    if (itemToDelete.value) {
-        router.delete(route(`${props.routeName.split('.')[0]}.destroy`, itemToDelete.value), {
+    if (itemToDelete.value && props.deleteRoute) {
+        router.delete(route(props.deleteRoute, itemToDelete.value), {
             onSuccess: () => closeModal(),
             onFinish: () => (itemToDelete.value = null),
         });

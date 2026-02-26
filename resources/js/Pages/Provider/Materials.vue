@@ -1,12 +1,17 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/Table/DataTable.vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { ArrowLeft } from 'lucide-vue-next';
+import { useTranslation } from '@/Composables/useTranslation';
 
 const props = defineProps({
     provider: {
         type: Object,
+        required: true,
+    },
+    columns: {
+        type: Array,
         required: true,
     },
     materials: {
@@ -19,18 +24,7 @@ const props = defineProps({
     },
 });
 
-const page = usePage();
-const __ = (key) => page.props.translations[key] || key;
-
-const columns = [
-    { key: 'name', label: __('Material'), sortable: true, filterable: true },
-    { key: 'fileName', label: __('File'), sortable: true, filterable: true },
-    { key: 'provReference', label: __('Reference'), sortable: true, filterable: true },
-    { key: 'provDescription', label: __('Description'), sortable: true, filterable: true },
-    { key: 'provQuantity', label: __('Quantity'), sortable: true, filterable: true, class: 'w-32 text-right' },
-    { key: 'provDiscount', label: __('Discount'), sortable: true, filterable: true, class: 'w-32 text-right' },
-    { key: 'provPrice', label: __('Price'), sortable: true, filterable: false, class: 'w-32 text-right' },
-];
+const { __ } = useTranslation();
 </script>
 
 <template>

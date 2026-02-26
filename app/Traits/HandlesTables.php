@@ -12,7 +12,7 @@ trait HandlesTables
      *
      * @param Builder $query
      * @param Request $request
-     * @param array $searchConfig Array of column configurations (e.g., ['name' => 'like', 'status' => '='])
+     * @param array $columns
      * @param string $defaultSort
      * @param string $defaultDirection
      * @return array
@@ -20,7 +20,7 @@ trait HandlesTables
     protected function buildTableData(
         Builder $query,
         Request $request,
-        array $searchConfig = [],
+        array $columns = [],
         string $defaultSort = 'id',
         string $defaultDirection = 'asc',
         string $filterPrefix = '',
@@ -29,20 +29,29 @@ trait HandlesTables
         string $sortName = 'sort',
         string $directionName = 'direction'
     ): array {
+        $frontendColumns = [];
+        $filterKeys = [];
+
         // Filtrado
-        foreach ($searchConfig as $filterKey => $config) {
-            $column = $config['column'] ?? $filterKey;
-            $operator = $config['operator'] ?? '=';
+        foreach ($columns as $column) {
+            if ($column['filterable'] ?? false) {
+                $inputKey = $filterPrefix . $column['key'];
+                $filterKeys[] = $inputKey;
 
-            $inputKey = $filterPrefix . $filterKey;
+                $query->when($request->input($inputKey), function ($q, $val) use ($column) {
+                    $dbColumn = $column['db_column'] ?? $column['key'];
+                    $operator = $column['operator'] ?? '=';
 
-            $query->when($request->input($inputKey), function ($q, $val) use ($column, $operator) {
-                if ($operator === 'like') {
-                    $q->where($column, 'like', "%{$val}%");
-                } else {
-                    $q->where($column, $operator, $val);
-                }
-            });
+                    if ($operator === 'like') {
+                        $q->where($dbColumn, 'like', "%{$val}%");
+                    } else {
+                        $q->where($dbColumn, $operator, $val);
+                    }
+                });
+            }
+
+            unset($column['operator'], $column['db_column']);
+            $frontendColumns[] = $column;
         }
 
         // Ordenación
@@ -56,8 +65,6 @@ trait HandlesTables
             $perPage = $query->count() ?: 1000;
         }
 
-        $filterKeys = array_map(fn($col) => $filterPrefix . $col, array_keys($searchConfig));
-
         return [
             'items' => $query->paginate($perPage, ['*'], $pageName)->withQueryString(),
             'filters' => (object) array_merge(
@@ -67,6 +74,7 @@ trait HandlesTables
                     $directionName => $sortDirection,
                 ]
             ),
+            'columns' => $frontendColumns,
         ];
     }
 }

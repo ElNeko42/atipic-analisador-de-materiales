@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreMaterialRequest;
+use App\Http\Requests\UpdateMaterialRequest;
 use App\Models\Material;
 use App\Traits\HandlesTables;
 use Illuminate\Http\Request;
@@ -21,21 +23,25 @@ class MaterialController extends Controller
     {
         $query = Material::query();
 
+        $columns = [
+            ['key' => 'name', 'label' => __('Name'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/4'],
+            ['key' => 'model', 'label' => __('Model'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/6'],
+            ['key' => 'description', 'label' => __('Description'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/3'],
+            ['key' => 'color', 'label' => __('Color'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/6'],
+            ['key' => 'dimensions', 'label' => __('Dimensions'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-1/6'],
+            ['key' => 'unit', 'label' => __('Unit'), 'sortable' => true, 'filterable' => false, 'class' => 'w-1/12'],
+        ];
+
         $tableData = $this->buildTableData(
             $query,
             $request,
-            [
-                'name' => ['operator' => 'like'],
-                'model' => ['operator' => 'like'],
-                'description' => ['operator' => 'like'],
-                'color' => ['operator' => 'like'],
-                'dimensions' => ['operator' => 'like']
-            ],
+            $columns,
             'name',
             'asc'
         );
 
         return Inertia::render('Material/Index', [
+            'columns' => $tableData['columns'],
             'materials' => $tableData['items'],
             'filters' => $tableData['filters'],
         ]);
@@ -52,25 +58,9 @@ class MaterialController extends Controller
     /**
      * Store a newly created material in storage.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreMaterialRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'model' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'color' => 'nullable|string|max:100',
-            'dimensions' => 'nullable|string|max:255',
-            'unit' => 'required|string|max:50',
-            'tags' => 'nullable|string',
-        ]);
-
-        if (!empty($validated['tags'])) {
-            $validated['tags'] = array_map('trim', explode(',', $validated['tags']));
-        } else {
-            $validated['tags'] = [];
-        }
-
-        Material::create($validated);
+        Material::create($request->validated());
 
         return Redirect::route('material.index')->with('message', __('Material created successfully.'));
     }
@@ -88,25 +78,9 @@ class MaterialController extends Controller
     /**
      * Update the specified material in storage.
      */
-    public function update(Request $request, Material $material): RedirectResponse
+    public function update(UpdateMaterialRequest $request, Material $material): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'model' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'color' => 'nullable|string|max:100',
-            'dimensions' => 'nullable|string|max:255',
-            'unit' => 'required|string|max:50',
-            'tags' => 'nullable|string',
-        ]);
-
-        if (!empty($validated['tags'])) {
-            $validated['tags'] = array_map('trim', explode(',', $validated['tags']));
-        } else {
-            $validated['tags'] = [];
-        }
-
-        $material->update($validated);
+        $material->update($request->validated());
 
         return Redirect::route('material.index')->with('message', __('Material updated successfully.'));
     }

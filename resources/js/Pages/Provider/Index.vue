@@ -2,13 +2,18 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/Table/DataTable.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { Plus, Pencil, Trash2, Eye } from 'lucide-vue-next';
 import { ref } from 'vue';
+import { useTranslation } from '@/Composables/useTranslation';
 
 const props = defineProps({
     providers: {
         type: Object,
+        required: true,
+    },
+    columns: {
+        type: Array,
         required: true,
     },
     filters: {
@@ -17,19 +22,8 @@ const props = defineProps({
     },
 });
 
-const page = usePage();
-const __ = (key) => page.props.translations[key] || key;
+const { __ } = useTranslation();
 const tableRef = ref(null);
-
-const columns = [
-    { key: 'name', label: __('Name'), sortable: true, filterable: true, class: 'w-1/5' },
-    { key: 'address', label: __('Address'), sortable: true, filterable: true, class: 'w-1/4' },
-    { key: 'nif', label: __('NIF'), sortable: true, filterable: true, class: 'w-1/5' },
-    { key: 'phone', label: __('Phone'), sortable: true, filterable: true, class: 'w-32' },
-    { key: 'email', label: __('Email'), sortable: true, filterable: true, class: 'w-1/5' },
-    { key: 'files_count', label: __('Files Count'), sortable: true, filterable: false, class: 'w-28 text-center' },
-    { key: 'provider_materials_count', label: __('Materials Count'), sortable: true, filterable: false, class: 'w-32 text-center' },
-];
 </script>
 
 <template>
@@ -58,6 +52,7 @@ const columns = [
                     :columns="columns" 
                     :filters="filters" 
                     route-name="provider.index"
+                    delete-route="provider.destroy"
                     :delete-message="__('Are you sure you want to delete this provider?')"
                 >
                     <template #actions="{ item }">
