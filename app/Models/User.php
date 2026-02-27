@@ -34,6 +34,11 @@ class User extends Authenticatable
         'remember_token',
     ];
 
+    public function chatSessions()
+    {
+        return $this->hasMany(ChatSession::class);
+    }
+
     /**
      * Get the attributes that should be cast.
      *
