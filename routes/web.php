@@ -9,8 +9,15 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::middleware('auth')->group(function () {
-    Route::get('/', [ChatController::class, 'index'])->name('chat');
+    Route::get('/', function () {
+        return redirect()->route('chat');
+    });
+    Route::get('/chat', [ChatController::class, 'index'])->name('chat');
+    Route::get('/chat/{sessionId}', [ChatController::class, 'index'])->name('chat.show');
     Route::post('/chat/send', [ChatController::class, 'send'])->name('chat.send');
+    Route::patch('/chat/{sessionId}', [ChatController::class, 'update'])->name('chat.update');
+    Route::post('/chat/{sessionId}/pin', [ChatController::class, 'pin'])->name('chat.pin');
+    Route::delete('/chat/{sessionId}', [ChatController::class, 'destroy'])->name('chat.destroy');
 
     Route::resource('provider', ProviderController::class);
     Route::get('/provider/{provider}/materials', [ProviderController::class, 'materials'])->name('provider.materials');
