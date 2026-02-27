@@ -46,16 +46,16 @@ const triggerFileInput = () => {
             </h2>
         </template>
 
-        <div class="py-12">
-            <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
+        <div class="space-y-6">
+            <div class="w-full">
                 <div
-                    class="overflow-hidden bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg"
+                    class="overflow-hidden bg-white dark:bg-gray-800 shadow-sm rounded-lg border border-gray-200 dark:border-gray-700"
                 >
-                    <div class="p-6 text-gray-900 dark:text-gray-100 italic mb-4 text-sm bg-indigo-50 dark:bg-indigo-900/20 border-l-4 border-indigo-500 rounded p-4">
+                    <div class="px-6 py-4 text-gray-900 dark:text-gray-100 italic text-sm bg-indigo-50 dark:bg-indigo-900/20 border-b border-indigo-200 dark:border-indigo-800">
                         {{ __('Upload a file (Excel, CSV, PDF) to import suppliers and materials.') }}
                     </div>
 
-                    <div class="p-6 text-gray-900 dark:text-gray-100 flex flex-col h-[65vh]">
+                    <div class="p-6 text-gray-900 dark:text-gray-100 flex flex-col h-[calc(100vh-16rem)]">
                         <!-- Chat history or results area -->
                         <div class="flex-1 overflow-y-auto p-4 bg-gray-50 dark:bg-gray-900 rounded-md mb-4 border border-gray-200 dark:border-gray-700">
                             <div v-if="files.length === 0" class="text-center text-gray-500 dark:text-gray-400 mt-20">

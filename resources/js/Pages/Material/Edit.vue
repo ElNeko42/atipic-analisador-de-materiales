@@ -43,9 +43,8 @@ const submit = () => {
             </h2>
         </template>
 
-        <div class="py-12">
-            <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
-                <div class="overflow-hidden bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg max-w-2xl mx-auto">
+        <div class="w-full">
+            <div class="overflow-hidden bg-white dark:bg-gray-800 shadow-sm rounded-lg max-w-2xl mx-auto border border-gray-200 dark:border-gray-700">
                     <div class="p-6 text-gray-900 dark:text-gray-100">
                         <form @submit.prevent="submit" class="mt-6 space-y-6">
                             <div>
@@ -143,7 +142,6 @@ const submit = () => {
                         </form>
                     </div>
                 </div>
-            </div>
         </div>
     </AuthenticatedLayout>
 </template>

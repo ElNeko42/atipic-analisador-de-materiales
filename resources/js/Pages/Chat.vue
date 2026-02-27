@@ -208,8 +208,8 @@ const createNewChat = () => {
             </h2>
         </template>
 
-        <div class="py-6">
-            <div class="mx-auto max-w-[95%] sm:px-4 lg:px-6 h-[calc(100vh-10rem)]">
+        <div class="space-y-6">
+            <div class="w-full">
                 <div class="flex h-full gap-4 overflow-hidden">
                     
                     <!-- Sidebar: Conversations List -->

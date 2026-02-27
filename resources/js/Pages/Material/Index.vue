@@ -44,9 +44,8 @@ const tableRef = ref(null);
             </div>
         </template>
 
-        <div class="py-12">
-            <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
-                <DataTable 
+        <div class="w-full">
+            <DataTable 
                     ref="tableRef"
                     :items="materials" 
                     :columns="columns" 
@@ -72,7 +71,6 @@ const tableRef = ref(null);
                         </button>
                     </template>
                 </DataTable>
-            </div>
         </div>
     </AuthenticatedLayout>
 </template>
