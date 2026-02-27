@@ -3,6 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head } from '@inertiajs/vue3';
 import { useForm } from '@/Composables/useForm';
 import { ref } from 'vue';
+import { CloudUpload, Paperclip, Send, Loader2 } from 'lucide-vue-next';
 
 const fileInput = ref(null);
 const files = ref([]);
@@ -59,9 +60,7 @@ const triggerFileInput = () => {
                         <!-- Chat history or results area -->
                         <div class="flex-1 overflow-y-auto p-4 bg-gray-50 dark:bg-gray-900 rounded-md mb-4 border border-gray-200 dark:border-gray-700">
                             <div v-if="files.length === 0" class="text-center text-gray-500 dark:text-gray-400 mt-20">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto mb-4 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                                </svg>
+                                <CloudUpload class="h-12 w-12 mx-auto mb-4 opacity-50" />
                                 {{ __('Start by uploading documents to process suppliers and materials.') }}
                             </div>
                             <div v-else class="flex flex-col gap-4">
@@ -92,9 +91,7 @@ const triggerFileInput = () => {
                                     @click="triggerFileInput"
                                     class="inline-flex items-center px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-md hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors text-sm font-medium cursor-pointer"
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
-                                    </svg>
+                                    <Paperclip class="h-5 w-5 mr-2" />
                                     {{ files.length > 0 ? __('Add more files') : __('Attach documents') }}
                                 </button>
                                 <span v-if="files.length > 0" class="text-xs text-gray-500 truncate max-w-xs">
@@ -113,9 +110,11 @@ const triggerFileInput = () => {
                                 >
                                 <button 
                                     @click="submit"
-                                    :disabled="form.processing || (!form.file && !form.message)"
-                                    class="px-6 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+                                    :disabled="form.processing || (files.length === 0 && !form.message)"
+                                    class="inline-flex items-center gap-2 px-6 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
                                 >
+                                    <Loader2 v-if="form.processing" class="w-4 h-4 animate-spin" />
+                                    <Send v-else class="w-4 h-4" />
                                     {{ __('Upload') }}
                                 </button>
                             </div>

@@ -1,6 +1,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-vue-next';
 
 const props = defineProps({
     label: { type: String, required: true },
@@ -47,17 +48,11 @@ const onClick = (e) => {
         >
             {{ label }}
             <span v-if="isActive">
-                <svg v-if="currentDirection === 'asc'" xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
-                </svg>
-                <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                </svg>
+                <ChevronUp v-if="currentDirection === 'asc'" class="h-3 w-3" />
+                <ChevronDown v-else class="h-3 w-3" />
             </span>
             <span v-else class="text-gray-300 dark:text-gray-600">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-                </svg>
+                <ChevronsUpDown class="h-3 w-3" />
             </span>
         </Link>
         <span v-else>{{ label }}</span>
