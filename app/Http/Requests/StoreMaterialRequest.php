@@ -31,7 +31,8 @@ class StoreMaterialRequest extends FormRequest
             'color' => 'nullable|string|max:100',
             'dimensions' => 'nullable|string|max:255',
             'unit' => 'required|string|max:50',
-            'tags' => 'nullable|string',
+            'tags' => 'nullable|array',
+            'tags.*' => 'string',
         ];
     }
 

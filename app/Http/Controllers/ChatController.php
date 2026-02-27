@@ -36,7 +36,6 @@ class ChatController extends Controller
         ]);
 
         try {
-            // Here we assume n8n returns a JSON with the AI response
             $response = $this->n8nService->sendChatMessage(
                 $request->input('message'),
                 $request->input('sessionId')
