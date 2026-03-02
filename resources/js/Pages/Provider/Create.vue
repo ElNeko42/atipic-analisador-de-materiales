@@ -7,6 +7,8 @@ import TextInput from '@/Components/TextInput.vue';
 import TextAreaInput from '@/Components/TextAreaInput.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { useForm } from '@/Composables/useForm';
+import { useUnsavedChanges } from '@/Composables/useUnsavedChanges';
+import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 
 const form = useForm({
     name: '',
@@ -17,6 +19,8 @@ const form = useForm({
     website: '',
     notes: '',
 });
+
+const { showModal, confirmLeave, cancelLeave } = useUnsavedChanges(form);
 
 const submit = () => {
     form.post(route('provider.store'));
@@ -131,4 +135,14 @@ const submit = () => {
                 </div>
         </div>
     </AuthenticatedLayout>
+
+    <ConfirmationModal
+        :show="showModal"
+        :title="__('Unsaved Changes')"
+        :message="__('You have unsaved changes. Are you sure you want to leave?')"
+        :confirm-text="__('Leave Page')"
+        :cancel-text="__('Stay on Page')"
+        @close="cancelLeave"
+        @confirm="confirmLeave"
+    />
 </template>

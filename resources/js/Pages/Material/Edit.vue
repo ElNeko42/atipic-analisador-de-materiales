@@ -5,8 +5,10 @@ import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import TextAreaInput from '@/Components/TextAreaInput.vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { useForm } from '@/Composables/useForm';
+import { useUnsavedChanges } from '@/Composables/useUnsavedChanges';
+import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 
 const props = defineProps({
     material: {
@@ -14,9 +16,6 @@ const props = defineProps({
         required: true,
     },
 });
-
-const page = usePage();
-const __ = (key) => page.props.translations[key] || key;
 
 const form = useForm({
     name: props.material.name || '',
@@ -27,6 +26,8 @@ const form = useForm({
     unit: props.material.unit || 'ud.',
     tags: props.material.tags ? props.material.tags.join(', ') : '',
 });
+
+const { showModal, confirmLeave, cancelLeave } = useUnsavedChanges(form);
 
 const submit = () => {
     form.put(route('material.update', props.material.id));
@@ -144,4 +145,14 @@ const submit = () => {
                 </div>
         </div>
     </AuthenticatedLayout>
+
+    <ConfirmationModal
+        :show="showModal"
+        :title="__('Unsaved Changes')"
+        :message="__('You have unsaved changes. Are you sure you want to leave?')"
+        :confirm-text="__('Leave Page')"
+        :cancel-text="__('Stay on Page')"
+        @close="cancelLeave"
+        @confirm="confirmLeave"
+    />
 </template>

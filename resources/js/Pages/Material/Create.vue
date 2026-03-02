@@ -5,11 +5,10 @@ import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import TextAreaInput from '@/Components/TextAreaInput.vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { useForm } from '@/Composables/useForm';
-
-const page = usePage();
-const __ = (key) => page.props.translations[key] || key;
+import { useUnsavedChanges } from '@/Composables/useUnsavedChanges';
+import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 
 const form = useForm({
     name: '',
@@ -20,6 +19,8 @@ const form = useForm({
     unit: 'ud.',
     tags: '',
 });
+
+const { showModal, confirmLeave, cancelLeave } = useUnsavedChanges(form);
 
 const submit = () => {
     form.post(route('material.store'));
@@ -137,4 +138,14 @@ const submit = () => {
                 </div>
         </div>
     </AuthenticatedLayout>
+
+    <ConfirmationModal
+        :show="showModal"
+        :title="__('Unsaved Changes')"
+        :message="__('You have unsaved changes. Are you sure you want to leave?')"
+        :confirm-text="__('Leave Page')"
+        :cancel-text="__('Stay on Page')"
+        @close="cancelLeave"
+        @confirm="confirmLeave"
+    />
 </template>
