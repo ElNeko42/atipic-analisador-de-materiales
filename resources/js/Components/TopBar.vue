@@ -126,7 +126,7 @@ const showingNavigationDropdown = ref(false);
                     :active="route().current('chat')"
                 >
                     <div class="flex items-center">
-                        <MessageSquare class="w-4 h-4 mr-2" />
+                        <MessageSquareText class="w-4 h-4 mr-2" />
                         {{ $t('Chat') }}
                     </div>
                 </ResponsiveNavLink>
@@ -135,7 +135,7 @@ const showingNavigationDropdown = ref(false);
                     :active="route().current('import')"
                 >
                     <div class="flex items-center">
-                        <FileUp class="w-4 h-4 mr-2" />
+                        <ArrowDownUp class="w-4 h-4 mr-2" />
                         {{ $t('Import') }}
                     </div>
                 </ResponsiveNavLink>
@@ -144,7 +144,7 @@ const showingNavigationDropdown = ref(false);
                     :active="route().current('provider.*')"
                 >
                     <div class="flex items-center">
-                        <Truck class="w-4 h-4 mr-2" />
+                        <Users class="w-4 h-4 mr-2" />
                         {{ $t('Providers') }}
                     </div>
                 </ResponsiveNavLink>

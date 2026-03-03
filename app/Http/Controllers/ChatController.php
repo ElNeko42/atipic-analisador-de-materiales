@@ -92,6 +92,12 @@ class ChatController extends Controller
             'sessions' => $sessions,
             'currentSessionId' => $sessionId,
             'initialMessages' => $messages,
+            'agent' => [
+                'name' => 'ValerIAn',
+                'description' => 'analista de precios',
+                'avatar' => 'https://ui-avatars.com/api/?name=ValerIAn',
+                'welcome_message' => 'Hola. Soy <b>ValerIAn</b>, tu asistente premium de Atipic. Mi función principal es optimizar tu cadena de suministro localizando los mejores precios y proveedores en nuestra base de datos. ¿En qué comparativa de productos puedo ayudarte hoy?',
+            ],
         ]);
     }
 

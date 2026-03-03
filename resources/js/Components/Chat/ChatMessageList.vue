@@ -1,5 +1,8 @@
 <script setup>
-defineProps({
+import { computed } from 'vue';
+import { trans } from 'laravel-vue-i18n';
+
+const props = defineProps({
     messages: {
         type: Array,
         required: true,
@@ -8,60 +11,121 @@ defineProps({
         type: Boolean,
         default: false,
     },
+    agent: {
+        type: Object,
+        required: true,
+    },
 });
+
+const groupedMessages = computed(() => {
+    const groups = [];
+    let lastDate = null;
+
+    props.messages.forEach((msg) => {
+        const date = new Date(msg.timestamp).toLocaleDateString();
+        if (date !== lastDate) {
+            groups.push({ type: 'date', value: msg.timestamp });
+            lastDate = date;
+        }
+        groups.push({ type: 'message', ...msg });
+    });
+
+    return groups;
+});
+
+const formatDateSeparator = (timestamp) => {
+    const date = new Date(timestamp);
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+
+    if (date.toLocaleDateString() === today.toLocaleDateString()) {
+        return trans('Today');
+    } else if (date.toLocaleDateString() === yesterday.toLocaleDateString()) {
+        return trans('Yesterday');
+    }
+
+    return date.toLocaleDateString(undefined, {
+        day: 'numeric',
+        month: 'long',
+        year: date.getFullYear() !== today.getFullYear() ? 'numeric' : undefined
+    });
+};
+
 </script>
 
 <template>
-    <div class="flex-1 overflow-y-auto p-4 bg-gray-50 dark:bg-gray-900 rounded-md mb-4 border border-gray-200 dark:border-gray-700 space-y-4">
-        <div 
-            v-for="msg in messages" 
-            :key="msg.id"
-            class="flex"
-            :class="msg.isUser ? 'justify-end' : 'justify-start'"
-        >
-            <div 
-                class="max-w-[80%] rounded-lg px-4 py-2"
-                :class="[
-                    msg.isUser 
-                        ? 'bg-indigo-600 text-white' 
-                        : msg.isError 
-                            ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200'
-                            : 'bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 shadow-sm'
-                ]"
-            >
-                <div class="text-sm whitespace-pre-wrap">{{ msg.text }}</div>
-                
-                <!-- Metadata / Sources -->
-                <div 
-                    v-if="!msg.isUser && msg.metadata?.references?.length" 
-                    class="mt-2 pt-2 border-t border-gray-200 dark:border-gray-600"
-                >
-                    <div class="text-xs font-semibold mb-1 opacity-70">{{ $t('Sources:') }}</div>
-                    <div class="flex flex-wrap gap-1">
-                        <span 
-                            v-for="(ref, idx) in msg.metadata.references" 
-                            :key="idx"
-                            class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 dark:bg-gray-600 text-gray-800 dark:text-gray-200"
-                        >
-                            {{ ref.name || ref.file_name || 'Source ' + (idx + 1) }}
-                        </span>
-                    </div>
-                </div>
+    <div class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-8">
+        <template v-for="(item, index) in groupedMessages" :key="item.id || index">
+            <!-- Separador de Fecha Real -->
+            <div v-if="item.type === 'date'" class="flex justify-center sticky top-0 z-10 py-2">
+                <span class="px-4 py-1 rounded-full bg-slate-200 dark:bg-white/5 backdrop-blur-md text-[10px] font-bold uppercase tracking-widest text-slate-500 shadow-sm">
+                    {{ $t(formatDateSeparator(item.value)) }}
+                </span>
+            </div>
 
-                <!-- Timestamp -->
-                <div 
-                    class="text-xs mt-1 text-right opacity-70"
-                    :class="msg.isUser ? 'text-indigo-100' : 'text-gray-500 dark:text-gray-400'"
+            <div 
+                v-else
+                class="flex items-end gap-4 max-w-3xl"
+                :class="item.isUser ? 'ml-auto flex-row-reverse' : ''"
+            >
+                <!-- Avatar -->
+                <img 
+                    v-if="item.isUser"
+                    alt="User profile" 
+                    class="h-9 w-9 rounded-full shrink-0 object-cover" 
+                    :src="'https://ui-avatars.com/api/?name=' + $page.props.auth.user.name"
                 >
-                    {{ new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}
+                <img 
+                    v-else
+                    :alt="agent.name" 
+                    class="h-9 w-9 rounded-full shrink-0 object-cover" 
+                    :src="agent.avatar"
+                >
+
+                <div class="flex flex-col gap-1.5" :class="item.isUser ? 'items-end' : 'w-full'">
+                    <!-- Nombre -->
+                    <p 
+                        class="text-[11px] font-bold text-slate-400"
+                        :class="item.isUser ? 'mr-1 text-right' : 'ml-1'"
+                    >
+                        {{ item.isUser ? $t('User') : agent.name }}
+                    </p>
+
+                    <!-- Burbuja de Mensaje -->
+                    <div 
+                        class="p-4 rounded-2xl shadow-xl leading-relaxed transition-all duration-300"
+                        :class="[
+                            item.isUser 
+                                ? 'bg-[#64748b]/20 text-slate-100 rounded-br-none' 
+                                : item.isError 
+                                    ? 'bg-red-500/20 text-red-200 rounded-bl-none border border-red-500/30'
+                                    : 'glass-card text-slate-100 rounded-bl-none'
+                        ]"
+                    >
+                        <!-- Contenido del Mensaje -->
+                        <div class="text-sm" v-html="item.text"></div>
+                    </div>
+
+                    <!-- Timestamp -->
+                    <p 
+                        class="text-[10px] text-slate-500 mt-1"
+                        :class="item.isUser ? 'self-end' : 'self-start'"
+                    >
+                        {{ new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}
+                    </p>
                 </div>
             </div>
-        </div>
+        </template>
         
         <!-- Typing Indicator -->
-        <div v-if="isProcessing" class="flex justify-start">
-            <div class="bg-gray-200 dark:bg-gray-700 rounded-lg px-4 py-2 animate-pulse">
-                <span class="text-gray-500 dark:text-gray-400 text-sm">...</span>
+        <div v-if="isProcessing" class="flex items-end gap-4 max-w-3xl">
+            <img :alt="agent.name" class="h-9 w-9 rounded-full shrink-0 object-cover" :src="agent.avatar">
+            <div class="flex flex-col gap-1.5">
+                <p class="text-[11px] font-bold text-slate-400 ml-1">{{ agent.name }}</p>
+                <div class="glass-card px-4 py-2 rounded-2xl rounded-bl-none animate-pulse">
+                    <span class="text-slate-400 text-sm">...</span>
+                </div>
             </div>
         </div>
     </div>
