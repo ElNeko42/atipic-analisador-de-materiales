@@ -10,20 +10,20 @@ import { i18nVue } from 'laravel-vue-i18n';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
-router.on('invalid', async (event) => {
+router.on('invalid', (event) => {
     const status = event.detail.response?.status;
 
     if (status === 419) {
         event.preventDefault();
         console.warn('[Inertia] CSRF token expirado, refrescando token...');
-        try {
-            await refreshCsrfToken();
-            // Reintentar la navegación actual en lugar de recargar toda la página
-            router.reload();
-        } catch {
-            console.error('[Inertia] No se pudo refrescar el CSRF token, recargando página...');
-            window.location.reload();
-        }
+        refreshCsrfToken()
+            .then(() => {
+                router.reload();
+            })
+            .catch(() => {
+                console.error('[Inertia] No se pudo refrescar el CSRF token, recargando página...');
+                window.location.reload();
+            });
     }
 });
 
