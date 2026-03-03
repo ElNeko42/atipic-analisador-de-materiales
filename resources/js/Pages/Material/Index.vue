@@ -29,20 +29,12 @@ const tableRef = ref(null);
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center justify-between">
-                <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                    {{ $t('Materials') }}
-                </h2>
-                <Link :href="route('material.create')">
-                    <PrimaryButton class="flex items-center gap-2">
-                        <Plus class="w-4 h-4" />
-                        {{ $t('Add Material') }}
-                    </PrimaryButton>
-                </Link>
-            </div>
+            <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
+                {{ $t('Materials') }}
+            </h2>
         </template>
 
-        <div class="w-full">
+        <div class="p-6">
             <DataTable 
                     ref="tableRef"
                     :items="materials" 
@@ -52,6 +44,14 @@ const tableRef = ref(null);
                     delete-route="material.destroy"
                     :delete-message="$t('Are you sure you want to delete this material?')""
                 >
+                    <template #actions-top>
+                        <Link :href="route('material.create')">
+                            <PrimaryButton class="flex items-center gap-2">
+                                <Plus class="w-4 h-4" />
+                                {{ $t('Add Material') }}
+                            </PrimaryButton>
+                        </Link>
+                    </template>
                     <template #actions="{ item }">
                         <Link 
                             :href="route('material.edit', item.id)" 

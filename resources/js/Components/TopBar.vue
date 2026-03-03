@@ -5,11 +5,8 @@ import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
-import { Link, usePage } from '@inertiajs/vue3';
-import { MessageSquare, FileUp, Truck, Package, User, LogOut, Settings, ChevronDown, Menu, X } from 'lucide-vue-next';
-
-const page = usePage();
-const __ = (key) => page.props.translations[key] || key;
+import { Link } from '@inertiajs/vue3';
+import { MessageSquareText, ArrowDownUp, Users, Package, User, LogOut, Settings, ChevronDown, Menu, X } from 'lucide-vue-next';
 
 const showingNavigationDropdown = ref(false);
 </script>
@@ -19,13 +16,17 @@ const showingNavigationDropdown = ref(false);
         <!-- Primary Navigation Menu -->
         <div class="px-4 sm:px-6 lg:px-8 w-full">
             <div class="flex h-16 justify-between items-center">
-                <!-- Logo (Left) -->
-                <div class="flex shrink-0 items-center w-1/4">
+
+                <!-- Logo + Page Title (Left) -->
+                <div class="flex items-center w-1/4 gap-4">
                     <Link :href="route('chat')">
                         <ApplicationLogo
                             class="block h-9 w-auto fill-current text-gray-800 dark:text-gray-200"
                         />
                     </Link>
+                    <span v-if="$slots.header">
+                        <slot name="header" />
+                    </span>
                 </div>
 
                 <!-- Navigation Links (Centered) -->
@@ -35,21 +36,21 @@ const showingNavigationDropdown = ref(false);
                             :href="route('chat')"
                             :active="route().current('chat')"
                         >
-                            <MessageSquare class="w-4 h-4 mr-2" />
+                            <MessageSquareText class="w-4 h-4 mr-2" />
                             {{ $t('Chat') }}
                         </NavLink>
                         <NavLink
                             :href="route('import')"
                             :active="route().current('import')"
                         >
-                            <FileUp class="w-4 h-4 mr-2" />
+                            <ArrowDownUp class="w-4 h-4 mr-2" />
                             {{ $t('Import') }}
                         </NavLink>
                         <NavLink
                             :href="route('provider.index')"
                             :active="route().current('provider.*')"
                         >
-                            <Truck class="w-4 h-4 mr-2" />
+                            <Users class="w-4 h-4 mr-2" />
                             {{ $t('Providers') }}
                         </NavLink>
                         <NavLink

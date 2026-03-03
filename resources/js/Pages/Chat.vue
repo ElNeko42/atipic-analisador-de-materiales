@@ -235,10 +235,10 @@ const deleteSession = () => {
         <!-- Delete Confirmation Modal -->
         <ConfirmationModal
             :show="showDeleteModal"
-            :title="__('Are you sure you want to delete this conversation?')"
-            :message="__('This action cannot be undone and the conversation will be moved to the trash.')"
-            :confirm-text="__('Delete Conversation')"
-            :cancel-text="__('Cancel')"
+            :title="$t('Are you sure you want to delete this conversation?')"
+            :message="$t('This action cannot be undone and the conversation will be moved to the trash.')"
+            :confirm-text="$t('Delete Conversation')"
+            :cancel-text="$t('Cancel')"
             @close="showDeleteModal = false"
             @confirm="deleteSession"
         />

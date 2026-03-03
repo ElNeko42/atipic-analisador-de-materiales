@@ -58,14 +58,12 @@ const updatePassword = () => {
 
     <AuthenticatedLayout>
         <template #header>
-            <h2
-                class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200"
-            >
+            <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
                 {{ $t('Profile') }}
             </h2>
         </template>
 
-        <div class="py-12">
+        <div class="p-6">
             <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
                 <!-- Update Profile Information -->
                 <div class="bg-white dark:bg-gray-800 p-4 shadow sm:rounded-lg sm:p-8">
@@ -76,7 +74,7 @@ const updatePassword = () => {
                             </h2>
 
                             <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                                {{ __("Update your account's profile information and email address.") }}
+                                {{ $t("Update your account's profile information and email address.") }}
                             </p>
                         </header>
 

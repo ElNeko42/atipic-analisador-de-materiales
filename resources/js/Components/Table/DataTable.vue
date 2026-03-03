@@ -21,10 +21,6 @@ const props = defineProps({
     filterPrefix: { type: String, default: '' },
 });
 
-const page = usePage();
-const __ = (key) => page.props.translations[key] || key;
-const slots = useSlots();
-
 const localFilters = ref(props.filters || {});
 const isLoading = ref(false);
 
@@ -129,7 +125,10 @@ watch(() => props.filters, (newFilters) => {
 <template>
     <div :class="['overflow-hidden bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg', compact ? 'shadow-none' : '']">
         <div :class="[compact ? 'p-2' : 'p-6', 'text-gray-900 dark:text-gray-100']">
-            <div v-if="!compact" class="flex items-center justify-end gap-4 mb-4">
+            <div v-if="!compact" class="flex items-center justify-between gap-4 mb-4">
+                <div>
+                    <slot name="actions-top"></slot>
+                </div>
                 <div class="flex items-center gap-2">
                     <label for="perPage" class="text-sm font-medium text-gray-700 dark:text-gray-300">
                         {{ $t('Show') }}:

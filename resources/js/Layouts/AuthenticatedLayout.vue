@@ -5,23 +5,19 @@ import ToastList from '@/Components/ToastList.vue';
 
 <template>
     <div class="min-h-screen bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100">
-        <!-- Top Navigation Menu -->
-        <TopBar />
+
+        <!-- Top Navigation Menu con slot header -->
+        <TopBar>
+            <template #header>
+                <slot name="header" />
+            </template>
+        </TopBar>
 
         <!-- Main Content Area -->
         <div class="flex flex-col min-w-0">
-            <!-- Page Heading -->
-            <header 
-                v-if="$slots.header" 
-                class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm"
-            >
-                <div class="px-8 py-4">
-                    <slot name="header" />
-                </div>
-            </header>
 
             <!-- Main Page Content -->
-            <main class="flex-1 p-8">
+            <main class="flex-1">
                 <slot />
             </main>
         </div>
