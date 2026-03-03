@@ -3,14 +3,12 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router } from '@inertiajs/vue3';
 import { ref, onMounted, nextTick } from 'vue';
 import axios from 'axios';
-import { useTranslation } from '@/Composables/useTranslation';
+import { trans } from 'laravel-vue-i18n';
 import ChatSidebar from '@/Components/Chat/ChatSidebar.vue';
 import ChatMessageList from '@/Components/Chat/ChatMessageList.vue';
 import ChatInput from '@/Components/Chat/ChatInput.vue';
 import EditSessionModal from '@/Components/Chat/EditSessionModal.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
-
-const { __ } = useTranslation();
 
 const props = defineProps({
     sessions: Array,
@@ -38,7 +36,7 @@ onMounted(async () => {
         sessionId.value = generateSessionId();
         messages.value.push({
             id: Date.now(),
-            text: __('Hello! I am your AI assistant. How can I help you today?'),
+            text: trans('Hello! I am your AI assistant. How can I help you today?'),
             isUser: false,
             timestamp: new Date(),
         });
@@ -109,7 +107,7 @@ const sendMessage = async () => {
         console.error('Chat error:', error);
         messages.value.push({
             id: Date.now() + 1,
-            text: __('Sorry, I encountered an error communicating with the server.'),
+            text: trans('Sorry, I encountered an error communicating with the server.'),
             isUser: false,
             timestamp: new Date(),
             isError: true,
@@ -178,7 +176,7 @@ const deleteSession = () => {
     <AuthenticatedLayout>
         <template #header>
             <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                {{ __('Chat IA') }}
+                {{ $t('Chat IA') }}
             </h2>
         </template>
 
@@ -202,7 +200,7 @@ const deleteSession = () => {
                             <!-- Empty state -->
                             <div v-if="!sessionId && messages.length === 0" class="flex-1 flex items-center justify-center">
                                 <div class="text-center text-gray-500">
-                                    <p>{{ __('Start a new conversation') }}</p>
+                                    <p>{{ $t('Start a new conversation') }}</p>
                                 </div>
                             </div>
                             

@@ -2,12 +2,11 @@
 import { computed, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import useToast from '@/Composables/useToast';
-import { useTranslation } from '@/Composables/useTranslation';
+import { trans } from 'laravel-vue-i18n';
 import Toast from '@/Components/Toast.vue';
 
 const page = usePage();
 const { state, add, remove, pauseTimer, resumeTimer } = useToast();
-const { __ } = useTranslation();
 
 const flash = computed(() => page.props.flash);
 
@@ -20,19 +19,19 @@ watch(flash, (newValue) => {
     const group = newValue.group ?? null;
 
     if (newValue.success) {
-        add({ type: 'success', title: __('Success'), message: newValue.success, duration: 5000, group });
+        add({ type: 'success', title: trans('Success'), message: newValue.success, duration: 5000, group });
     }
     if (newValue.error) {
-        add({ type: 'error', title: __('Error'), message: newValue.error, duration: 15000, group });
+        add({ type: 'error', title: trans('Error'), message: newValue.error, duration: 15000, group });
     }
     if (newValue.warning) {
-        add({ type: 'warning', title: __('Warning'), message: newValue.warning, duration: 7000, group });
+        add({ type: 'warning', title: trans('Warning'), message: newValue.warning, duration: 7000, group });
     }
     if (newValue.info) {
-        add({ type: 'info', title: __('Info'), message: newValue.info, duration: 3000, group });
+        add({ type: 'info', title: trans('Info'), message: newValue.info, duration: 3000, group });
     }
     if (newValue.message) {
-        add({ type: 'info', title: __('Message'), message: newValue.message, duration: 3000, group });
+        add({ type: 'info', title: trans('Message'), message: newValue.message, duration: 3000, group });
     }
     
     page.props.flash = { success: null, error: null, warning: null, info: null, message: null };

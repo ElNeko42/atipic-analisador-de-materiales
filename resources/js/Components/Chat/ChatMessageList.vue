@@ -1,8 +1,4 @@
 <script setup>
-import { useTranslation } from '@/Composables/useTranslation';
-
-const { __ } = useTranslation();
-
 defineProps({
     messages: {
         type: Array,
@@ -40,7 +36,7 @@ defineProps({
                     v-if="!msg.isUser && msg.metadata?.references?.length" 
                     class="mt-2 pt-2 border-t border-gray-200 dark:border-gray-600"
                 >
-                    <div class="text-xs font-semibold mb-1 opacity-70">{{ __('Sources:') }}</div>
+                    <div class="text-xs font-semibold mb-1 opacity-70">{{ $t('Sources:') }}</div>
                     <div class="flex flex-wrap gap-1">
                         <span 
                             v-for="(ref, idx) in msg.metadata.references" 

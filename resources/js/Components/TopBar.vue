@@ -36,28 +36,28 @@ const showingNavigationDropdown = ref(false);
                             :active="route().current('chat')"
                         >
                             <MessageSquare class="w-4 h-4 mr-2" />
-                            {{ __('Chat') }}
+                            {{ $t('Chat') }}
                         </NavLink>
                         <NavLink
                             :href="route('import')"
                             :active="route().current('import')"
                         >
                             <FileUp class="w-4 h-4 mr-2" />
-                            {{ __('Import') }}
+                            {{ $t('Import') }}
                         </NavLink>
                         <NavLink
                             :href="route('provider.index')"
                             :active="route().current('provider.*')"
                         >
                             <Truck class="w-4 h-4 mr-2" />
-                            {{ __('Providers') }}
+                            {{ $t('Providers') }}
                         </NavLink>
                         <NavLink
                             :href="route('material.index')"
                             :active="route().current('material.*')"
                         >
                             <Package class="w-4 h-4 mr-2" />
-                            {{ __('Materials') }}
+                            {{ $t('Materials') }}
                         </NavLink>
                     </div>
                 </div>
@@ -83,7 +83,7 @@ const showingNavigationDropdown = ref(false);
                             <template #content>
                                 <DropdownLink :href="route('profile.edit')">
                                     <Settings class="w-4 h-4 mr-2 inline" />
-                                    {{ __('Profile') }}
+                                    {{ $t('Profile') }}
                                 </DropdownLink>
                                 <DropdownLink
                                     :href="route('logout')"
@@ -91,7 +91,7 @@ const showingNavigationDropdown = ref(false);
                                     as="button"
                                 >
                                     <LogOut class="w-4 h-4 mr-2 inline" />
-                                    {{ __('Log Out') }}
+                                    {{ $t('Log Out') }}
                                 </DropdownLink>
                             </template>
                         </Dropdown>
@@ -126,7 +126,7 @@ const showingNavigationDropdown = ref(false);
                 >
                     <div class="flex items-center">
                         <MessageSquare class="w-4 h-4 mr-2" />
-                        {{ __('Chat') }}
+                        {{ $t('Chat') }}
                     </div>
                 </ResponsiveNavLink>
                 <ResponsiveNavLink
@@ -135,7 +135,7 @@ const showingNavigationDropdown = ref(false);
                 >
                     <div class="flex items-center">
                         <FileUp class="w-4 h-4 mr-2" />
-                        {{ __('Import') }}
+                        {{ $t('Import') }}
                     </div>
                 </ResponsiveNavLink>
                 <ResponsiveNavLink
@@ -144,7 +144,7 @@ const showingNavigationDropdown = ref(false);
                 >
                     <div class="flex items-center">
                         <Truck class="w-4 h-4 mr-2" />
-                        {{ __('Providers') }}
+                        {{ $t('Providers') }}
                     </div>
                 </ResponsiveNavLink>
                 <ResponsiveNavLink
@@ -153,7 +153,7 @@ const showingNavigationDropdown = ref(false);
                 >
                     <div class="flex items-center">
                         <Package class="w-4 h-4 mr-2" />
-                        {{ __('Materials') }}
+                        {{ $t('Materials') }}
                     </div>
                 </ResponsiveNavLink>
             </div>
@@ -171,14 +171,14 @@ const showingNavigationDropdown = ref(false);
 
                 <div class="mt-3 space-y-1">
                     <ResponsiveNavLink :href="route('profile.edit')">
-                        {{ __('Profile') }}
+                        {{ $t('Profile') }}
                     </ResponsiveNavLink>
                     <ResponsiveNavLink
                         :href="route('logout')"
                         method="post"
                         as="button"
                     >
-                        {{ __('Log Out') }}
+                        {{ $t('Log Out') }}
                     </ResponsiveNavLink>
                 </div>
             </div>

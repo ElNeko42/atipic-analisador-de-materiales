@@ -28,12 +28,12 @@ const submit = () => {
 </script>
 
 <template>
-    <Head :title="__('Add Provider')" />
+    <Head :title="$t('Add Provider')" />
 
     <AuthenticatedLayout>
         <template #header>
             <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                {{ __('Add Provider') }}
+                {{ $t('Add Provider') }}
             </h2>
         </template>
 
@@ -42,7 +42,7 @@ const submit = () => {
                     <div class="p-6 text-gray-900 dark:text-gray-100">
                         <form @submit.prevent="submit" class="mt-6 space-y-6">
                             <div>
-                                <InputLabel for="name" :value="__('Name')" />
+                                <InputLabel for="name" :value="$t('Name')" />
                                 <TextInput
                                     id="name"
                                     type="text"
@@ -55,7 +55,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="address" :value="__('Address')" />
+                                <InputLabel for="address" :value="$t('Address')" />
                                 <TextInput
                                     id="address"
                                     type="text"
@@ -66,7 +66,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="nif" :value="__('NIF')" />
+                                <InputLabel for="nif" :value="$t('NIF')" />
                                 <TextInput
                                     id="nif"
                                     type="text"
@@ -78,7 +78,7 @@ const submit = () => {
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <InputLabel for="phone" :value="__('Phone')" />
+                                    <InputLabel for="phone" :value="$t('Phone')" />
                                     <TextInput
                                         id="phone"
                                         type="text"
@@ -88,7 +88,7 @@ const submit = () => {
                                     <InputError class="mt-2" :message="form.errors.phone" />
                                 </div>
                                 <div>
-                                    <InputLabel for="email" :value="__('Email')" />
+                                    <InputLabel for="email" :value="$t('Email')" />
                                     <TextInput
                                         id="email"
                                         type="email"
@@ -100,7 +100,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="website" :value="__('Website')" />
+                                <InputLabel for="website" :value="$t('Website')" />
                                 <TextInput
                                     id="website"
                                     type="text"
@@ -111,7 +111,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="notes" :value="__('Notes')" />
+                                <InputLabel for="notes" :value="$t('Notes')" />
                                 <TextAreaInput
                                     id="notes"
                                     class="mt-1 block w-full"
@@ -126,9 +126,9 @@ const submit = () => {
                                     :href="route('provider.index')"
                                     class="inline-flex items-center rounded-md border border-transparent bg-red-600 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white transition duration-150 ease-in-out hover:bg-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 active:bg-red-700 dark:focus:ring-offset-gray-800 cursor-pointer"
                                 >
-                                    {{ __('Cancel') }}
+                                    {{ $t('Cancel') }}
                                 </Link>
-                                <PrimaryButton :disabled="form.processing">{{ __('Save') }}</PrimaryButton>
+                                <PrimaryButton :disabled="form.processing">{{ $t('Save') }}</PrimaryButton>
                             </div>
                         </form>
                     </div>
@@ -138,10 +138,10 @@ const submit = () => {
 
     <ConfirmationModal
         :show="showModal"
-        :title="__('Unsaved Changes')"
-        :message="__('You have unsaved changes. Are you sure you want to leave?')"
-        :confirm-text="__('Leave Page')"
-        :cancel-text="__('Stay on Page')"
+        :title="$t('Unsaved Changes')"
+        :message="$t('You have unsaved changes. Are you sure you want to leave?')"
+        :confirm-text="$t('Leave Page')"
+        :cancel-text="$t('Stay on Page')"
         @close="cancelLeave"
         @confirm="confirmLeave"
     />

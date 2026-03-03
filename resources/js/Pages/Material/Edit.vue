@@ -35,12 +35,12 @@ const submit = () => {
 </script>
 
 <template>
-    <Head :title="__('Edit Material')" />
+    <Head :title="$t('Edit Material')" />
 
     <AuthenticatedLayout>
         <template #header>
             <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                {{ __('Edit Material') }}
+                {{ $t('Edit Material') }}
             </h2>
         </template>
 
@@ -49,7 +49,7 @@ const submit = () => {
                     <div class="p-6 text-gray-900 dark:text-gray-100">
                         <form @submit.prevent="submit" class="mt-6 space-y-6">
                             <div>
-                                <InputLabel for="name" :value="__('Name')" />
+                                <InputLabel for="name" :value="$t('Name')" />
                                 <TextInput
                                     id="name"
                                     type="text"
@@ -62,7 +62,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="model" :value="__('Model')" />
+                                <InputLabel for="model" :value="$t('Model')" />
                                 <TextInput
                                     id="model"
                                     type="text"
@@ -73,7 +73,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="description" :value="__('Description')" />
+                                <InputLabel for="description" :value="$t('Description')" />
                                 <TextAreaInput
                                     id="description"
                                     class="mt-1 block w-full"
@@ -84,7 +84,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="color" :value="__('Color')" />
+                                <InputLabel for="color" :value="$t('Color')" />
                                 <TextInput
                                     id="color"
                                     type="text"
@@ -96,7 +96,7 @@ const submit = () => {
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
-                                    <InputLabel for="dimensions" :value="__('Dimensions')" />
+                                    <InputLabel for="dimensions" :value="$t('Dimensions')" />
                                     <TextInput
                                         id="dimensions"
                                         type="text"
@@ -107,7 +107,7 @@ const submit = () => {
                                 </div>
 
                                 <div>
-                                    <InputLabel for="unit" :value="__('Unit')" />
+                                    <InputLabel for="unit" :value="$t('Unit')" />
                                     <TextInput
                                         id="unit"
                                         type="text"
@@ -120,7 +120,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="tags" :value="__('Tags (comma separated)')" />
+                                <InputLabel for="tags" :value="$t('Tags (comma separated)')" />
                                 <TextAreaInput
                                     id="tags"
                                     class="mt-1 block w-full"
@@ -136,9 +136,9 @@ const submit = () => {
                                     :href="route('material.index')"
                                     class="inline-flex items-center rounded-md border border-transparent bg-red-600 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white transition duration-150 ease-in-out hover:bg-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 active:bg-red-700 dark:focus:ring-offset-gray-800 cursor-pointer"
                                 >
-                                    {{ __('Cancel') }}
+                                    {{ $t('Cancel') }}
                                 </Link>
-                                <PrimaryButton :disabled="form.processing">{{ __('Save') }}</PrimaryButton>
+                                <PrimaryButton :disabled="form.processing">{{ $t('Save') }}</PrimaryButton>
                             </div>
                         </form>
                     </div>
@@ -148,10 +148,10 @@ const submit = () => {
 
     <ConfirmationModal
         :show="showModal"
-        :title="__('Unsaved Changes')"
-        :message="__('You have unsaved changes. Are you sure you want to leave?')"
-        :confirm-text="__('Leave Page')"
-        :cancel-text="__('Stay on Page')"
+        :title="$t('Unsaved Changes')"
+        :message="$t('You have unsaved changes. Are you sure you want to leave?')"
+        :confirm-text="$t('Leave Page')"
+        :cancel-text="$t('Stay on Page')"
         @close="cancelLeave"
         @confirm="confirmLeave"
     />

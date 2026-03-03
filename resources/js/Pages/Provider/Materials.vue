@@ -3,7 +3,6 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/Table/DataTable.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ArrowLeft } from 'lucide-vue-next';
-import { useTranslation } from '@/Composables/useTranslation';
 
 const props = defineProps({
     provider: {
@@ -23,12 +22,10 @@ const props = defineProps({
         default: () => ({}),
     },
 });
-
-const { __ } = useTranslation();
 </script>
 
 <template>
-    <Head :title="__('Materials for') + ' ' + provider.name" />
+    <Head :title="$t('Materials for') + ' ' + provider.name" />
 
     <AuthenticatedLayout>
         <template #header>
@@ -37,7 +34,7 @@ const { __ } = useTranslation();
                     <ArrowLeft class="w-6 h-6" />
                 </Link>
                 <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                    {{ __('Materials for') }}: {{ provider.name }}
+                    {{ $t('Materials for') }}: {{ provider.name }}
                 </h2>
             </div>
         </template>

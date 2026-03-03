@@ -132,7 +132,7 @@ watch(() => props.filters, (newFilters) => {
             <div v-if="!compact" class="flex items-center justify-end gap-4 mb-4">
                 <div class="flex items-center gap-2">
                     <label for="perPage" class="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        {{ __('Show') }}:
+                        {{ $t('Show') }}:
                     </label>
                     <select 
                         id="perPage"
@@ -143,7 +143,7 @@ watch(() => props.filters, (newFilters) => {
                         <option value="25">25</option>
                         <option value="50">50</option>
                         <option value="100">100</option>
-                        <option value="all">{{ __('All') }}</option>
+                        <option value="all">{{ $t('All') }}</option>
                     </select>
                 </div>
             </div>
@@ -161,7 +161,7 @@ watch(() => props.filters, (newFilters) => {
                     <div v-if="isLoading" class="absolute inset-0 z-10 flex items-center justify-center bg-white/50 dark:bg-gray-800/50 backdrop-blur-[1px]">
                         <div class="flex flex-col items-center gap-2 p-4 bg-white dark:bg-gray-900 rounded-lg shadow-xl border border-gray-100 dark:border-gray-700">
                             <Loader2 class="w-8 h-8 text-indigo-500 animate-spin" />
-                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('Loading...') }}</span>
+                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ $t('Loading...') }}</span>
                         </div>
                     </div>
                 </Transition>
@@ -192,7 +192,7 @@ watch(() => props.filters, (newFilters) => {
                         <tr class="bg-white dark:bg-gray-800">
                             <td v-for="col in columns" :key="'filter-'+col.key" :class="[compact ? 'px-3 py-1' : 'px-6 py-1']">
                                 <template v-if="col.filterable">
-                                    <label class="sr-only">{{ __('Filter by') }} {{ col.label }}</label>
+                                    <label class="sr-only">{{ $t('Filter by') }} {{ col.label }}</label>
                                     
                                     <!-- Select Filter -->
                                     <select
@@ -200,7 +200,7 @@ watch(() => props.filters, (newFilters) => {
                                         v-model="searchValues[col.key]"
                                         class="w-full text-xs rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 px-2 py-1 cursor-pointer"
                                     >
-                                        <option value="">{{ __('All') }}</option>
+                                        <option value="">{{ $t('All') }}</option>
                                         <option v-for="option in col.filterOptions" :key="option.value" :value="option.value">
                                             {{ option.label }}
                                         </option>
@@ -217,14 +217,14 @@ watch(() => props.filters, (newFilters) => {
                                                     ? 'border-indigo-500 dark:border-indigo-400 bg-indigo-50/50 dark:bg-indigo-900/20' 
                                                     : 'border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300'
                                             ]"
-                                            :title="__('Filter by') + ' ' + col.label"
-                                            :placeholder="__('Filter by') + ' ' + col.label"
+                                            :title="$t('Filter by') + ' ' + col.label"
+                                            :placeholder="$t('Filter by') + ' ' + col.label"
                                         >
                                         <button 
                                             v-if="searchValues[col.key]"
                                             @click="searchValues[col.key] = ''"
                                             class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 flex items-center justify-center w-5 h-5 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-400 hover:text-gray-600 dark:hover:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all cursor-pointer z-10 shadow-sm"
-                                            :title="__('Clear filter')"
+                                            :title="$t('Clear filter')"
                                         >
                                             <X class="w-3 h-3" />
                                         </button>
@@ -250,7 +250,7 @@ watch(() => props.filters, (newFilters) => {
                         </tr>
                         <tr v-if="items.data.length === 0">
                             <td :colspan="columns.length" :class="['text-center text-gray-500 dark:text-gray-400', compact ? 'py-5' : 'py-10']">
-                                {{ __('No records found.') }}
+                                {{ $t('No records found.') }}
                             </td>
                         </tr>
                     </tbody>
@@ -265,10 +265,10 @@ watch(() => props.filters, (newFilters) => {
     <!-- Confirmation Modal -->
     <ConfirmationModal
         :show="confirmingDeletion"
-        :title="__('Confirm Deletion')"
-        :message="__(deleteMessage)"
-        :confirm-text="__('Delete')"
-        :cancel-text="__('Cancel')"
+        :title="$t('Confirm Deletion')"
+        :message="$t(deleteMessage)"
+        :confirm-text="$t('Delete')"
+        :cancel-text="$t('Cancel')"
         @close="closeModal"
         @confirm="confirmDeletion"
     />

@@ -3,9 +3,10 @@ import './bootstrap';
 
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
-import { createApp, h } from 'vue';
+import { createApp, DefineComponent, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import { refreshCsrfToken } from './Utils/csrf';
+import { i18nVue } from 'laravel-vue-i18n';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -35,21 +36,17 @@ createInertiaApp({
     resolve: (name) =>
         resolvePageComponent(
             `./Pages/${name}.vue`,
-            import.meta.glob('./Pages/**/*.vue'),
+            import.meta.glob<DefineComponent>('./Pages/**/*.vue'),
         ),
     setup({ el, App, props, plugin }) {
         return createApp({ render: () => h(App, props) })
             .use(plugin)
             .use(ZiggyVue)
-            .mixin({
-                methods: {
-                    __(key, replacements = {}) {
-                        let translation = this.$page.props.translations[key] || key;
-                        Object.keys(replacements).forEach(r => {
-                            translation = translation.replace(`:${r}`, replacements[r]);
-                        });
-                        return translation;
-                    }
+            .use(i18nVue, {
+                lang: (props.initialPage.props as any).locale,
+                resolve: async (lang: string) => {
+                    const langs = import.meta.glob('../../lang/*.json');
+                    return await langs[`../../lang/${lang}.json`]();
                 }
             })
             .mount(el);

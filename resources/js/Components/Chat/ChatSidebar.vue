@@ -1,10 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { useTranslation } from '@/Composables/useTranslation';
 import { Plus, Pin, MoreVertical, Bookmark, Pencil, Trash2 } from 'lucide-vue-next';
-
-const { __ } = useTranslation();
 
 const props = defineProps({
     sessions: {
@@ -56,7 +53,7 @@ const deleteSession = (session) => {
                 class="w-full px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
                 <Plus class="h-5 w-5" />
-                {{ __('New Chat') }}
+                {{ $t('New Chat') }}
             </button>
         </div>
 
@@ -122,28 +119,28 @@ const deleteSession = (session) => {
                             class="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600 flex items-center gap-2"
                         >
                             <Bookmark class="h-4 w-4" />
-                            {{ session.is_pinned ? __('Unpin') : __('Pin') }}
+                            {{ session.is_pinned ? $t('Unpin') : $t('Pin') }}
                         </button>
                         <button 
                             @click="editSession(session)"
                             class="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600 flex items-center gap-2"
                         >
                             <Pencil class="h-4 w-4" />
-                            {{ __('Edit') }}
+                            {{ $t('Edit') }}
                         </button>
                         <button 
                             @click="deleteSession(session)"
                             class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2"
                         >
                             <Trash2 class="h-4 w-4" />
-                            {{ __('Delete') }}
+                            {{ $t('Delete') }}
                         </button>
                     </div>
                 </div>
             </template>
             
             <div v-if="sessions.length === 0" class="text-center p-4 text-gray-500 text-sm">
-                {{ __('No conversations yet.') }}
+                {{ $t('No conversations yet.') }}
             </div>
         </div>
     </div>
