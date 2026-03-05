@@ -7,6 +7,12 @@ use Spatie\QueryBuilder\QueryBuilder;
 
 trait HandlesTables
 {
+    /**
+     * Obtiene la configuración de la columna de acciones para las tablas.
+     *
+     * @param string $class
+     * @return array
+     */
     protected function actionsColumn(string $class = 'w-24 text-right'): array
     {
         return [
@@ -16,6 +22,12 @@ trait HandlesTables
         ];
     }
 
+    /**
+     * Obtiene los campos permitidos para ordenar en la tabla.
+     *
+     * @param array $columns
+     * @return array
+     */
     protected function getAllowedSorts(array $columns): array
     {
         return collect($columns)
@@ -25,6 +37,12 @@ trait HandlesTables
             ->toArray();
     }
 
+    /**
+     * Obtiene los campos permitidos para filtrar en la tabla.
+     *
+     * @param array $columns
+     * @return array
+     */
     protected function getAllowedFilters(array $columns): array
     {
         return collect($columns)
@@ -34,6 +52,12 @@ trait HandlesTables
             ->toArray();
     }
 
+    /**
+     * Obtiene el estado actual de la tabla (filtros, orden, paginación) a partir de la solicitud.
+     *
+     * @param Request $request
+     * @return array
+     */
     protected function getTableState(Request $request): array
     {
         return [
@@ -43,11 +67,20 @@ trait HandlesTables
         ];
     }
 
+    /**
+     * Obtiene la configuración de la tabla (columnas, orden, paginación).
+     *
+     * @param array $columns
+     * @param string $defaultSort
+     * @param int $defaultPerPage
+     * @param array $perPageOptions
+     * @return array
+     */
     protected function getTableConfig(
         array $columns,
         string $defaultSort,
-        array $perPageOptions = [10, 25, 50, 100],
-        int $defaultPerPage = 10
+        int $defaultPerPage = 10,
+        array $perPageOptions = [10, 25, 50, 100]
     ): array {
         return [
             'sorts' => collect($columns)
@@ -66,6 +99,12 @@ trait HandlesTables
         ];
     }
 
+    /**
+     * Prepara las columnas para la vista eliminando las claves de ordenamiento y filtrado.
+     *
+     * @param array $columns
+     * @return array
+     */
     protected function prepareColumns(array $columns): array
     {
         return array_map(
@@ -74,6 +113,14 @@ trait HandlesTables
         );
     }
 
+    /**
+     * Aplica paginación a una consulta de Eloquent utilizando los parámetros de la solicitud.
+     *
+     * @param QueryBuilder $query
+     * @param Request $request
+     * @param int $defaultPerPage
+     * @return object
+     */
     protected function paginateTable(QueryBuilder $query, Request $request, int $defaultPerPage = 10): object
     {
         $perPage = $request->input('perPage', $defaultPerPage);

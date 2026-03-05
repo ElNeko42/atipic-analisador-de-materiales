@@ -18,7 +18,7 @@ class MaterialController extends Controller
     use HandlesTables;
 
     /**
-     * Display a listing of the materials.
+     * Muestra la lista de materiales.
      */
     public function index(Request $request): Response
     {
@@ -31,22 +31,24 @@ class MaterialController extends Controller
             ['key' => 'unit', 'label' => __('Unit'), 'sort' => true, 'filter' => true, 'class' => 'w-32'],
             $this->actionsColumn(),
         ];
+        $defaultSort = 'name';
+        $defaultPerPage = 25;
 
         $query = QueryBuilder::for(Material::class)
             ->allowedFilters($this->getAllowedFilters($columns))
             ->allowedSorts($this->getAllowedSorts($columns))
-            ->defaultSort('name');
+            ->defaultSort($defaultSort);
 
         return Inertia::render('Materials/Index', [
             'columns' => $this->prepareColumns($columns),
-            'materials' => $this->paginateTable($query, $request),
+            'materials' => $this->paginateTable($query, $request, $defaultPerPage),
             'filters' => $this->getTableState($request),
-            'config' => $this->getTableConfig($columns, 'name', [10, 25, 50, 100], 25),
+            'config' => $this->getTableConfig($columns, $defaultSort, $defaultPerPage, [10, 25, 50, 100]),
         ]);
     }
 
     /**
-     * Show the form for creating a new material.
+     * Muestra el formulario para crear un nuevo material.
      */
     public function create(): Response
     {
@@ -54,7 +56,7 @@ class MaterialController extends Controller
     }
 
     /**
-     * Store a newly created material in storage.
+     * Almacena un nuevo material en la base de datos.
      */
     public function store(StoreMaterialRequest $request): RedirectResponse
     {
@@ -67,7 +69,7 @@ class MaterialController extends Controller
     }
 
     /**
-     * Show the form for editing the specified material.
+     * Muestra el formulario para editar el material especificado.
      */
     public function edit($id): Response|RedirectResponse
     {
@@ -86,7 +88,7 @@ class MaterialController extends Controller
     }
 
     /**
-     * Update the specified material in storage.
+     * Actualiza el material especificado en la base de datos.
      */
     public function update(UpdateMaterialRequest $request, $id): RedirectResponse
     {
@@ -108,7 +110,7 @@ class MaterialController extends Controller
     }
 
     /**
-     * Remove the specified material from storage.
+     * Elimina el material especificado de la base de datos.
      */
     public function destroy($id): RedirectResponse
     {

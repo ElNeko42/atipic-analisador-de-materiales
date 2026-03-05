@@ -9,7 +9,7 @@ trait HandlesValidationErrors
     public $groupName = null;
 
     /**
-     * Handle a failed validation attempt.
+     * Maneja un intento de validación fallido.
      *
      * @param  \Illuminate\Contracts\Validation\Validator  $validator
      * @return void

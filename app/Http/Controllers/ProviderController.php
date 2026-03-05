@@ -22,7 +22,7 @@ class ProviderController extends Controller
     use HandlesTables;
 
     /**
-     * Display a listing of the providers.
+     * Muestra la lista de proveedores.
      */
     public function index(Request $request): Response
     {
@@ -36,24 +36,25 @@ class ProviderController extends Controller
             ['key' => 'provider_materials_count', 'label' => __('Materials Count'), 'sort' => true, 'class' => 'w-32 text-center'],
             $this->actionsColumn(),
         ];
+        $defaultSort = 'name';
 
         $query = QueryBuilder::for(
             Provider::query()->withCount(['files', 'providerMaterials'])
         )
             ->allowedFilters($this->getAllowedFilters($columns))
             ->allowedSorts($this->getAllowedSorts($columns))
-            ->defaultSort('name');
+            ->defaultSort($defaultSort);
 
         return Inertia::render('Providers/Index', [
             'columns' => $this->prepareColumns($columns),
             'providers' => $this->paginateTable($query, $request),
             'filters' => $this->getTableState($request),
-            'config' => $this->getTableConfig($columns, 'name'),
+            'config' => $this->getTableConfig($columns, $defaultSort),
         ]);
     }
 
     /**
-     * Display the provider's materials.
+     * Muestra los materiales del proveedor.
      */
     public function materials(Request $request, $id): Response|RedirectResponse
     {
@@ -112,6 +113,7 @@ class ProviderController extends Controller
                 'sort' => AllowedSort::field('provPrice', 'provider_materials.price')
             ],
         ];
+        $defaultSort = 'name';
 
         $baseQuery = ProviderMaterial::query()
             ->select([
@@ -133,7 +135,7 @@ class ProviderController extends Controller
         $query = QueryBuilder::for($baseQuery)
             ->allowedFilters($this->getAllowedFilters($columns))
             ->allowedSorts($this->getAllowedSorts($columns))
-            ->defaultSort('name')
+            ->defaultSort($defaultSort)
             ->tap(fn($q) => $q->orderBy('provider_materials.id'));
 
         return Inertia::render('Providers/Materials', [
@@ -141,12 +143,12 @@ class ProviderController extends Controller
             'columns' => $this->prepareColumns($columns),
             'materials' => $this->paginateTable($query, $request),
             'filters' => $this->getTableState($request),
-            'config' => $this->getTableConfig($columns, 'name'),
+            'config' => $this->getTableConfig($columns, $defaultSort),
         ]);
     }
 
     /**
-     * Show the form for creating a new provider.
+     * Muestra el formulario para crear un nuevo proveedor.
      */
     public function create(): Response
     {
@@ -154,7 +156,7 @@ class ProviderController extends Controller
     }
 
     /**
-     * Store a newly created provider in storage.
+     * Almacena un nuevo proveedor en la base de datos.
      */
     public function store(StoreProviderRequest $request): RedirectResponse
     {
@@ -167,7 +169,7 @@ class ProviderController extends Controller
     }
 
     /**
-     * Show the form for editing the specified provider.
+     * Muestra el formulario para editar el proveedor especificado.
      */
     public function edit($id): Response|RedirectResponse
     {
@@ -186,7 +188,7 @@ class ProviderController extends Controller
     }
 
     /**
-     * Update the specified provider in storage.
+     * Actualiza el proveedor especificado en la base de datos.
      */
     public function update(UpdateProviderRequest $request, $id): RedirectResponse
     {
@@ -208,7 +210,7 @@ class ProviderController extends Controller
     }
 
     /**
-     * Remove the specified provider from storage.
+     * Elimina el proveedor especificado de la base de datos.
      */
     public function destroy($id): RedirectResponse
     {

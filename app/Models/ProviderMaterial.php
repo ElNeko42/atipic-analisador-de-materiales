@@ -23,7 +23,7 @@ class ProviderMaterial extends Model
     ];
 
     /**
-     * The attributes that should be cast.
+     * Los atributos que deben ser convertidos.
      *
      * @var array<string, string>
      */
@@ -34,7 +34,7 @@ class ProviderMaterial extends Model
     ];
 
     /**
-     * The accessors to append to the model's array form.
+     * Los accesores que se deben agregar a la forma de array del modelo.
      *
      * @var array<int, string>
      */
@@ -43,7 +43,7 @@ class ProviderMaterial extends Model
     ];
 
     /**
-     * Get the unit price (calculated).
+     * Obtiene el precio unitario (calculado).
      */
     public function getUnitPriceAttribute(): float
     {
@@ -55,7 +55,7 @@ class ProviderMaterial extends Model
     }
 
     /**
-     * Get the file it came from.
+     * Obtiene el archivo del que proviene.
      */
     public function file(): BelongsTo
     {
@@ -63,7 +63,7 @@ class ProviderMaterial extends Model
     }
 
     /**
-     * Get the material.
+     * Obtiene el material.
      */
     public function material(): BelongsTo
     {
@@ -71,7 +71,7 @@ class ProviderMaterial extends Model
     }
 
     /**
-     * Get the provider that owns the record through the file.
+     * Obtiene el proveedor que posee el registro a través del archivo.
      */
     public function provider(): HasOneThrough
     {

@@ -24,7 +24,7 @@ class Provider extends Model
     ];
 
     /**
-     * Get the files for the provider.
+     * Obtiene los archivos del proveedor.
      */
     public function files(): HasMany
     {
@@ -32,7 +32,7 @@ class Provider extends Model
     }
 
     /**
-     * Get the materials for the provider through files.
+     * Obtiene los materiales del proveedor a través de los archivos.
      */
     public function providerMaterials(): HasManyThrough
     {
@@ -47,11 +47,10 @@ class Provider extends Model
     }
 
     /**
-     * Get the original materials for the provider.
+     * Obtiene los materiales originales para el proveedor.
      */
     public function materials(): BelongsToMany
     {
-        // This is now more complex as it's through multiple levels.
         return $this->belongsToMany(Material::class, 'provider_materials', 'provider_file_id', 'material_id')
             ->whereIn('provider_file_id', $this->files()->pluck('id'));
     }

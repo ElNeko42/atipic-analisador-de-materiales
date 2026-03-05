@@ -10,11 +10,11 @@ use Illuminate\Support\Facades\Log;
 class N8nService
 {
     /**
-     * Send a message to the N8N chat webhook.
+     * Envía un mensaje al webhook de chat de N8N.
      *
-     * @param string $message The user's message.
-     * @param string|null $sessionId Optional session ID for conversation continuity.
-     * @return array The response from n8n.
+     * @param string $message El mensaje del usuario.
+     * @param string|null $sessionId ID de sesión opcional para la continuidad de la conversación.
+     * @return array La respuesta de n8n.
      * @throws \Exception
      */
     public function sendChatMessage(string $message, ?string $sessionId = null): array
@@ -50,11 +50,11 @@ class N8nService
     }
 
     /**
-     * Send a file and optional message to the N8N import webhook.
+     * Envía un archivo y un mensaje opcional al webhook de importación de N8N.
      *
-     * @param UploadedFile $file The file to be processed.
-     * @param string|null $message Optional message describing the file.
-     * @return array The response from n8n.
+     * @param UploadedFile $file El archivo a procesar.
+     * @param string|null $message Mensaje opcional que describe el archivo.
+     * @return array La respuesta de n8n.
      * @throws \Exception
      */
     public function sendImportData(UploadedFile $file, ?string $message = null): array
