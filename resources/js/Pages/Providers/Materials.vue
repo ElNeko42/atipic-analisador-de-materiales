@@ -42,10 +42,10 @@ const props = defineProps({
                             :columns="columns" 
                             :filters="filters" 
                             :route-params="{ provider: provider.id }"
-                            route-name="provider.materials"
+                            route-name="providers.materials"
                         >
                             <template #actions-top>
-                                <Link :href="route('provider.index')" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors">
+                                <Link :href="route('providers.index')" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors">
                                     <ArrowLeft class="w-6 h-6" />
                                 </Link>
                             </template>

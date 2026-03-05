@@ -10,37 +10,30 @@ import { useForm } from '@/Composables/useForm';
 import { useUnsavedChanges } from '@/Composables/useUnsavedChanges';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 
-const props = defineProps({
-    provider: {
-        type: Object,
-        required: true,
-    },
-});
-
 const form = useForm({
-    name: props.provider.name,
-    address: props.provider.address,
-    nif: props.provider.nif,
-    phone: props.provider.phone,
-    email: props.provider.email,
-    website: props.provider.website,
-    notes: props.provider.notes,
+    name: '',
+    address: '',
+    nif: '',
+    phone: '',
+    email: '',
+    website: '',
+    notes: '',
 });
 
 const { showModal, confirmLeave, cancelLeave } = useUnsavedChanges(form);
 
 const submit = () => {
-    form.patch(route('provider.update', props.provider.id));
+    form.post(route('providers.store'));
 };
 </script>
 
 <template>
-    <Head :title="$t('Edit Provider')" />
+    <Head :title="$t('Add Provider')" />
 
     <AuthenticatedLayout>
         <template #header>
             <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                {{ $t('Edit Provider') }}: {{ provider.name }}
+                {{ $t('Add Provider') }}
             </h2>
         </template>
 
@@ -130,7 +123,7 @@ const submit = () => {
 
                             <div class="flex items-center justify-end gap-4">
                                 <Link
-                                    :href="route('provider.index')"
+                                    :href="route('providers.index')"
                                     class="inline-flex items-center rounded-md border border-transparent bg-red-600 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white transition duration-150 ease-in-out hover:bg-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 active:bg-red-700 dark:focus:ring-offset-gray-800 cursor-pointer"
                                 >
                                     {{ $t('Cancel') }}

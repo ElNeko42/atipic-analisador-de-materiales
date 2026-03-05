@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Materials;
 
 use App\Traits\HandlesValidationErrors;
 use Illuminate\Foundation\Http\FormRequest;
 
-class UpdateMaterialRequest extends FormRequest
+class StoreMaterialRequest extends FormRequest
 {
     use HandlesValidationErrors;
 
@@ -25,23 +25,20 @@ class UpdateMaterialRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => 'required|string|max:255',
-            'model' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'color' => 'nullable|string|max:100',
-            'dimensions' => 'nullable|string|max:255',
-            'unit' => 'required|string|max:50',
-            'tags' => 'nullable|array',
-            'tags.*' => 'string',
+            'name' => ['required', 'string', 'max:255', 'unique:materials,name'],
+            'model' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'color' => ['nullable', 'string', 'max:100'],
+            'dimensions' => ['nullable', 'string', 'max:255'],
+            'unit' => ['required', 'string', 'max:50'],
+            'tags' => ['nullable', 'array'],
+            'tags.*' => ['string'],
         ];
     }
 
     protected function prepareForValidation()
     {
-        $material = $this->route('material');
-        $materialId = is_object($material) ? $material->id : $material;
-
-        $this->groupName = 'material-update-' . $materialId;
+        $this->groupName = 'material-store';
 
         if ($this->has('tags') && !empty($this->tags)) {
             $this->merge([

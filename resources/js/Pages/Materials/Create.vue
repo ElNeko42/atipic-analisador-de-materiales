@@ -10,37 +10,30 @@ import { useForm } from '@/Composables/useForm';
 import { useUnsavedChanges } from '@/Composables/useUnsavedChanges';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 
-const props = defineProps({
-    material: {
-        type: Object,
-        required: true,
-    },
-});
-
 const form = useForm({
-    name: props.material.name || '',
-    model: props.material.model || '',
-    description: props.material.description || '',
-    color: props.material.color || '',
-    dimensions: props.material.dimensions || '',
-    unit: props.material.unit || 'ud.',
-    tags: props.material.tags ? props.material.tags.join(', ') : '',
+    name: '',
+    model: '',
+    description: '',
+    color: '',
+    dimensions: '',
+    unit: 'ud.',
+    tags: '',
 });
 
 const { showModal, confirmLeave, cancelLeave } = useUnsavedChanges(form);
 
 const submit = () => {
-    form.put(route('material.update', props.material.id));
+    form.post(route('materials.store'));
 };
 </script>
 
 <template>
-    <Head :title="$t('Edit Material')" />
+    <Head :title="$t('Add Material')" />
 
     <AuthenticatedLayout>
         <template #header>
             <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                {{ $t('Edit Material') }}
+                {{ $t('Add Material') }}
             </h2>
         </template>
 
@@ -133,7 +126,7 @@ const submit = () => {
 
                             <div class="flex items-center justify-end gap-4">
                                 <Link
-                                    :href="route('material.index')"
+                                    :href="route('materials.index')"
                                     class="inline-flex items-center rounded-md border border-transparent bg-red-600 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white transition duration-150 ease-in-out hover:bg-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 active:bg-red-700 dark:focus:ring-offset-gray-800 cursor-pointer"
                                 >
                                     {{ $t('Cancel') }}

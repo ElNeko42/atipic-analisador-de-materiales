@@ -40,12 +40,12 @@ const tableRef = ref(null);
                     :items="materials" 
                     :columns="columns" 
                     :filters="filters" 
-                    route-name="material.index"
-                    delete-route="material.destroy"
+                    route-name="materials.index"
+                    delete-route="materials.destroy"
                     :delete-message="$t('Are you sure you want to delete this material?')""
                 >
                     <template #actions-top>
-                        <Link :href="route('material.create')">
+                        <Link :href="route('materials.create')">
                             <PrimaryButton class="flex items-center gap-2">
                                 <Plus class="w-4 h-4" />
                                 {{ $t('Add Material') }}
@@ -54,7 +54,7 @@ const tableRef = ref(null);
                     </template>
                     <template #actions="{ item }">
                         <Link 
-                            :href="route('material.edit', item.id)" 
+                            :href="route('materials.edit', item.id)" 
                             class="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors cursor-pointer" 
                             :title="$t('Edit')"
                         >

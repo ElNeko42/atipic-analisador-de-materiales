@@ -10,30 +10,37 @@ import { useForm } from '@/Composables/useForm';
 import { useUnsavedChanges } from '@/Composables/useUnsavedChanges';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 
+const props = defineProps({
+    provider: {
+        type: Object,
+        required: true,
+    },
+});
+
 const form = useForm({
-    name: '',
-    model: '',
-    description: '',
-    color: '',
-    dimensions: '',
-    unit: 'ud.',
-    tags: '',
+    name: props.provider.name,
+    address: props.provider.address,
+    nif: props.provider.nif,
+    phone: props.provider.phone,
+    email: props.provider.email,
+    website: props.provider.website,
+    notes: props.provider.notes,
 });
 
 const { showModal, confirmLeave, cancelLeave } = useUnsavedChanges(form);
 
 const submit = () => {
-    form.post(route('material.store'));
+    form.patch(route('providers.update', props.provider.id));
 };
 </script>
 
 <template>
-    <Head :title="$t('Add Material')" />
+    <Head :title="$t('Edit Provider')" />
 
     <AuthenticatedLayout>
         <template #header>
             <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                {{ $t('Add Material') }}
+                {{ $t('Edit Provider') }}: {{ provider.name }}
             </h2>
         </template>
 
@@ -55,78 +62,75 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="model" :value="$t('Model')" />
+                                <InputLabel for="address" :value="$t('Address')" />
                                 <TextInput
-                                    id="model"
+                                    id="address"
                                     type="text"
                                     class="mt-1 block w-full"
-                                    v-model="form.model"
+                                    v-model="form.address"
                                 />
-                                <InputError class="mt-2" :message="form.errors.model" />
+                                <InputError class="mt-2" :message="form.errors.address" />
                             </div>
 
                             <div>
-                                <InputLabel for="description" :value="$t('Description')" />
-                                <TextAreaInput
-                                    id="description"
+                                <InputLabel for="nif" :value="$t('NIF')" />
+                                <TextInput
+                                    id="nif"
+                                    type="text"
                                     class="mt-1 block w-full"
-                                    v-model="form.description"
+                                    v-model="form.nif"
+                                />
+                                <InputError class="mt-2" :message="form.errors.nif" />
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <InputLabel for="phone" :value="$t('Phone')" />
+                                    <TextInput
+                                        id="phone"
+                                        type="text"
+                                        class="mt-1 block w-full"
+                                        v-model="form.phone"
+                                    />
+                                    <InputError class="mt-2" :message="form.errors.phone" />
+                                </div>
+                                <div>
+                                    <InputLabel for="email" :value="$t('Email')" />
+                                    <TextInput
+                                        id="email"
+                                        type="email"
+                                        class="mt-1 block w-full"
+                                        v-model="form.email"
+                                    />
+                                    <InputError class="mt-2" :message="form.errors.email" />
+                                </div>
+                            </div>
+
+                            <div>
+                                <InputLabel for="website" :value="$t('Website')" />
+                                <TextInput
+                                    id="website"
+                                    type="text"
+                                    class="mt-1 block w-full"
+                                    v-model="form.website"
+                                />
+                                <InputError class="mt-2" :message="form.errors.website" />
+                            </div>
+
+                            <div>
+                                <InputLabel for="notes" :value="$t('Notes')" />
+                                <TextAreaInput
+                                    id="notes"
+                                    class="mt-1 block w-full"
+                                    v-model="form.notes"
                                     rows="4"
                                 />
-                                <InputError class="mt-2" :message="form.errors.description" />
-                            </div>
-
-                            <div>
-                                <InputLabel for="color" :value="$t('Color')" />
-                                <TextInput
-                                    id="color"
-                                    type="text"
-                                    class="mt-1 block w-full"
-                                    v-model="form.color"
-                                />
-                                <InputError class="mt-2" :message="form.errors.color" />
-                            </div>
-
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div>
-                                    <InputLabel for="dimensions" :value="$t('Dimensions')" />
-                                    <TextInput
-                                        id="dimensions"
-                                        type="text"
-                                        class="mt-1 block w-full"
-                                        v-model="form.dimensions"
-                                    />
-                                    <InputError class="mt-2" :message="form.errors.dimensions" />
-                                </div>
-
-                                <div>
-                                    <InputLabel for="unit" :value="$t('Unit')" />
-                                    <TextInput
-                                        id="unit"
-                                        type="text"
-                                        class="mt-1 block w-full"
-                                        v-model="form.unit"
-                                        required
-                                    />
-                                    <InputError class="mt-2" :message="form.errors.unit" />
-                                </div>
-                            </div>
-
-                            <div>
-                                <InputLabel for="tags" :value="$t('Tags (comma separated)')" />
-                                <TextAreaInput
-                                    id="tags"
-                                    class="mt-1 block w-full"
-                                    v-model="form.tags"
-                                    placeholder="tag1, tag2, tag3"
-                                    rows="2"
-                                />
-                                <InputError class="mt-2" :message="form.errors.tags" />
+                                <InputError class="mt-2" :message="form.errors.notes" />
                             </div>
 
                             <div class="flex items-center justify-end gap-4">
                                 <Link
-                                    :href="route('material.index')"
+                                    :href="route('providers.index')"
                                     class="inline-flex items-center rounded-md border border-transparent bg-red-600 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white transition duration-150 ease-in-out hover:bg-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 active:bg-red-700 dark:focus:ring-offset-gray-800 cursor-pointer"
                                 >
                                     {{ $t('Cancel') }}

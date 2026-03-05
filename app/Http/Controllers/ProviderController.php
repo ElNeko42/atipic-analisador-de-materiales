@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreProviderRequest;
-use App\Http\Requests\UpdateProviderRequest;
+use App\Http\Requests\Providers\StoreProviderRequest;
+use App\Http\Requests\Providers\UpdateProviderRequest;
 use App\Models\Provider;
 use App\Models\ProviderMaterial;
 use App\Traits\HandlesTables;
@@ -45,7 +45,7 @@ class ProviderController extends Controller
             'asc'
         );
 
-        return Inertia::render('Provider/Index', [
+        return Inertia::render('Providers/Index', [
             'columns' => $tableData['columns'],
             'providers' => $tableData['items'],
             'filters' => $tableData['filters'],
@@ -60,7 +60,7 @@ class ProviderController extends Controller
         $provider = Provider::find($id);
 
         if (!$provider) {
-            return Redirect::route('provider.index')->with([
+            return Redirect::route('providers.index')->with([
                 'error' => __('Provider not found.'),
                 'group' => 'provider-view',
             ]);
@@ -100,7 +100,7 @@ class ProviderController extends Controller
             'asc'
         );
 
-        return Inertia::render('Provider/Materials', [
+        return Inertia::render('Providers/Materials', [
             'provider' => $provider,
             'columns' => $tableData['columns'],
             'materials' => $tableData['items'],
@@ -113,7 +113,7 @@ class ProviderController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('Provider/Create');
+        return Inertia::render('Providers/Create');
     }
 
     /**
@@ -123,7 +123,7 @@ class ProviderController extends Controller
     {
         Provider::create($request->validated());
 
-        return Redirect::route('provider.index')->with([
+        return Redirect::route('providers.index')->with([
             'success' => __('Provider created successfully.'),
             'group' => 'provider-store',
         ]);
@@ -137,13 +137,13 @@ class ProviderController extends Controller
         $provider = Provider::find($id);
 
         if (!$provider) {
-            return Redirect::route('provider.index')->with([
+            return Redirect::route('providers.index')->with([
                 'error' => __('Provider not found.'),
                 'group' => 'provider',
             ]);
         }
 
-        return Inertia::render('Provider/Edit', [
+        return Inertia::render('Providers/Edit', [
             'provider' => $provider,
         ]);
     }
@@ -156,7 +156,7 @@ class ProviderController extends Controller
         $provider = Provider::find($id);
 
         if (!$provider) {
-            return Redirect::route('provider.index')->with([
+            return Redirect::route('providers.index')->with([
                 'error' => __('Provider not found.'),
                 'group' => 'provider',
             ]);
@@ -164,7 +164,7 @@ class ProviderController extends Controller
 
         $provider->update($request->validated());
 
-        return Redirect::route('provider.index')->with([
+        return Redirect::route('providers.index')->with([
             'success' => __('Provider updated successfully.'),
             'group' => 'provider-update-' . $provider->id,
         ]);
@@ -178,7 +178,7 @@ class ProviderController extends Controller
         $provider = Provider::find($id);
 
         if (!$provider) {
-            return Redirect::route('provider.index')->with([
+            return Redirect::route('providers.index')->with([
                 'error' => __('Provider not found or already deleted.'),
                 'group' => 'provider',
             ]);
@@ -186,7 +186,7 @@ class ProviderController extends Controller
 
         $provider->delete();
 
-        return Redirect::route('provider.index')->with([
+        return Redirect::route('providers.index')->with([
             'success' => __('Provider deleted successfully.'),
             'group' => 'provider-delete-' . $id,
         ]);

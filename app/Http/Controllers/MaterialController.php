@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreMaterialRequest;
-use App\Http\Requests\UpdateMaterialRequest;
+use App\Http\Requests\Materials\StoreMaterialRequest;
+use App\Http\Requests\Materials\UpdateMaterialRequest;
 use App\Models\Material;
 use App\Traits\HandlesTables;
 use Illuminate\Http\Request;
@@ -41,7 +41,7 @@ class MaterialController extends Controller
             'asc'
         );
 
-        return Inertia::render('Material/Index', [
+        return Inertia::render('Materials/Index', [
             'columns' => $tableData['columns'],
             'materials' => $tableData['items'],
             'filters' => $tableData['filters'],
@@ -53,7 +53,7 @@ class MaterialController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('Material/Create');
+        return Inertia::render('Materials/Create');
     }
 
     /**
@@ -63,7 +63,7 @@ class MaterialController extends Controller
     {
         Material::create($request->validated());
 
-        return Redirect::route('material.index')->with([
+        return Redirect::route('materials.index')->with([
             'success' => __('Material created successfully.'),
             'group' => 'material-store',
         ]);
@@ -77,13 +77,13 @@ class MaterialController extends Controller
         $material = Material::find($id);
 
         if (!$material) {
-            return Redirect::route('material.index')->with([
+            return Redirect::route('materials.index')->with([
                 'error' => __('Material not found.'),
                 'group' => 'material',
             ]);
         }
 
-        return Inertia::render('Material/Edit', [
+        return Inertia::render('Materials/Edit', [
             'material' => $material,
         ]);
     }
@@ -96,7 +96,7 @@ class MaterialController extends Controller
         $material = Material::find($id);
 
         if (!$material) {
-            return Redirect::route('material.index')->with([
+            return Redirect::route('materials.index')->with([
                 'error' => __('Material not found.'),
                 'group' => 'material',
             ]);
@@ -104,7 +104,7 @@ class MaterialController extends Controller
 
         $material->update($request->validated());
 
-        return Redirect::route('material.index')->with([
+        return Redirect::route('materials.index')->with([
             'success' => __('Material updated successfully.'),
             'group' => 'material-update-' . $material->id,
         ]);
@@ -118,7 +118,7 @@ class MaterialController extends Controller
         $material = Material::find($id);
 
         if (!$material) {
-            return Redirect::route('material.index')->with([
+            return Redirect::route('materials.index')->with([
                 'error' => __('Material not found or already deleted.'),
                 'group' => 'material',
             ]);
@@ -126,7 +126,7 @@ class MaterialController extends Controller
 
         $material->delete();
 
-        return Redirect::route('material.index')->with([
+        return Redirect::route('materials.index')->with([
             'success' => __('Material deleted successfully.'),
             'group' => 'material-delete-' . $id,
         ]);

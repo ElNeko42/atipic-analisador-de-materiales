@@ -40,12 +40,12 @@ const tableRef = ref(null);
                     :items="providers" 
                     :columns="columns" 
                     :filters="filters" 
-                    route-name="provider.index"
-                    delete-route="provider.destroy"
+                    route-name="providers.index"
+                    delete-route="providers.destroy"
                     :delete-message="$t('Are you sure you want to delete this provider?')"
                 >
                     <template #actions-top>
-                        <Link :href="route('provider.create')">
+                        <Link :href="route('providers.create')">
                             <PrimaryButton class="flex items-center gap-2">
                                 <Plus class="w-4 h-4" />
                                 {{ $t('Add Provider') }}
@@ -54,14 +54,14 @@ const tableRef = ref(null);
                     </template>
                     <template #actions="{ item }">
                         <Link 
-                            :href="route('provider.materials', item.id)" 
+                            :href="route('providers.materials', item.id)" 
                             class="text-emerald-600 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-300 transition-colors cursor-pointer" 
                             :title="$t('View Materials')"
                         >
                             <Eye class="w-4 h-4" />
                         </Link>
                         <Link 
-                            :href="route('provider.edit', item.id)" 
+                            :href="route('providers.edit', item.id)" 
                             class="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors cursor-pointer" 
                             :title="$t('Edit')"
                         >

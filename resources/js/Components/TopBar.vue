@@ -47,15 +47,15 @@ const showingNavigationDropdown = ref(false);
                             {{ $t('Import') }}
                         </NavLink>
                         <NavLink
-                            :href="route('provider.index')"
-                            :active="route().current('provider.*')"
+                            :href="route('providers.index')"
+                            :active="route().current('providers.*')"
                         >
                             <Users class="w-4 h-4 mr-2" />
                             {{ $t('Providers') }}
                         </NavLink>
                         <NavLink
-                            :href="route('material.index')"
-                            :active="route().current('material.*')"
+                            :href="route('materials.index')"
+                            :active="route().current('materials.*')"
                         >
                             <Package class="w-4 h-4 mr-2" />
                             {{ $t('Materials') }}
@@ -140,8 +140,8 @@ const showingNavigationDropdown = ref(false);
                     </div>
                 </ResponsiveNavLink>
                 <ResponsiveNavLink
-                    :href="route('provider.index')"
-                    :active="route().current('provider.*')"
+                    :href="route('providers.index')"
+                    :active="route().current('providers.*')"
                 >
                     <div class="flex items-center">
                         <Users class="w-4 h-4 mr-2" />
@@ -149,8 +149,8 @@ const showingNavigationDropdown = ref(false);
                     </div>
                 </ResponsiveNavLink>
                 <ResponsiveNavLink
-                    :href="route('material.index')"
-                    :active="route().current('material.*')"
+                    :href="route('materials.index')"
+                    :active="route().current('materials.*')"
                 >
                     <div class="flex items-center">
                         <Package class="w-4 h-4 mr-2" />
