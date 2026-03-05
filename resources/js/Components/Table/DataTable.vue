@@ -1,6 +1,6 @@
 <script setup>
-import { ref, watch, useSlots } from 'vue';
-import { router, usePage } from '@inertiajs/vue3';
+import { ref, watch, computed } from 'vue';
+import { router } from '@inertiajs/vue3';
 import { X, Loader2 } from 'lucide-vue-next';
 import Pagination from '@/Components/Table/Pagination.vue';
 import TableHeaderCellSort from '@/Components/Table/TableHeaderCellSort.vue';
@@ -9,23 +9,45 @@ import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 const props = defineProps({
     items: { type: Object, required: true },
     columns: { type: Array, required: true },
+    config: { type: Object, default: () => ({}) },
     filters: { type: Object, default: () => ({}) },
     routeName: { type: String, required: true },
     routeParams: { type: Object, default: () => ({}) },
     deleteRoute: { type: String, default: null },
     deleteMessage: { type: String, default: 'Are you sure you want to delete this item?' },
     compact: { type: Boolean, default: false },
-    perPageName: { type: String, default: 'perPage' },
-    sortName: { type: String, default: 'sort' },
-    directionName: { type: String, default: 'direction' },
-    filterPrefix: { type: String, default: '' },
 });
 
-const localFilters = ref(props.filters || {});
-const isLoading = ref(false);
+const perPageOptions = computed(() => props.config.perPageOptions || [10, 25, 50, 100]);
+const defaultPerPage = computed(() => props.config.defaultPerPage || 10);
 
+const configSorts = computed(() => props.config.sorts || []);
+const configFilters = computed(() => props.config.filters || []);
+const isSortable = (col) => configSorts.value.includes(col.key);
+const isFilterable = (col) => configFilters.value.includes(col.key);
+
+const isLoading = ref(false);
 const confirmingDeletion = ref(false);
 const itemToDelete = ref(null);
+
+const currentSort = computed(() => {
+    const sort = props.filters.sort || '';
+    return sort.startsWith('-') ? sort.substring(1) : sort;
+});
+const currentDirection = computed(() => {
+    const sort = props.filters.sort || '';
+    return sort.startsWith('-') ? 'desc' : 'asc';
+});
+
+// Initialize search values from filter[key] params
+const searchValues = ref({});
+props.columns.forEach(col => {
+    if (isFilterable(col)) {
+        searchValues.value[col.key] = props.filters.filter?.[col.key] || '';
+    }
+});
+
+const perPage = ref(props.filters.perPage || defaultPerPage.value);
 
 const deleteItem = (id) => {
     itemToDelete.value = id;
@@ -58,46 +80,46 @@ const handlePageChange = (url) => {
     });
 };
 
-const handleSort = (field, direction) => {
-    localFilters.value[props.sortName] = field;
-    localFilters.value[props.directionName] = direction;
-    handleFilter();
-}
+// Build Spatie sort string: field + direction -> "field" or "-field"
+let sortValue = props.filters.sort || '';
+
+const handleSort = (field) => {
+    if (currentSort.value === field) {
+        sortValue = currentDirection.value === 'asc' ? `-${field}` : field;
+    } else {
+        sortValue = field;
+    }
+    applyFilters();
+};
 
 defineExpose({ deleteItem });
 
-// Initialize search values from filters
-const searchValues = ref({});
-props.columns.forEach(col => {
-    if (col.filterable) {
-        const filterKey = props.filterPrefix + col.key;
-        searchValues.value[col.key] = localFilters.value[filterKey] || '';
-    }
-});
-
-const perPage = ref(localFilters.value[props.perPageName] || 10);
-
 let timeout = null;
-const handleFilter = () => {
+const applyFilters = () => {
     clearTimeout(timeout);
     timeout = setTimeout(() => {
-        const query = {
-            ...props.filters,
-        };
-        
+        const query = {};
+
+        // Build filter[key] params
+        const filter = {};
         props.columns.forEach(col => {
-            if (col.filterable) {
-                const filterKey = props.filterPrefix + col.key;
-                query[filterKey] = searchValues.value[col.key];
+            if (isFilterable(col) && searchValues.value[col.key]) {
+                filter[col.key] = searchValues.value[col.key];
             }
         });
-        
-        query[props.sortName] = localFilters.value[props.sortName];
-        query[props.directionName] = localFilters.value[props.directionName];
-        query[props.perPageName] = perPage.value;
-        
-        // Remove undefined/null/empty
-        Object.keys(query).forEach(key => (query[key] == null || query[key] === '') && delete query[key]);
+        if (Object.keys(filter).length) {
+            query.filter = filter;
+        }
+
+        // Sort
+        if (sortValue) {
+            query.sort = sortValue;
+        }
+
+        // Per page
+        if (perPage.value && perPage.value !== defaultPerPage.value) {
+            query.perPage = perPage.value;
+        }
 
         router.get(
             route(props.routeName, props.routeParams),
@@ -114,11 +136,21 @@ const handleFilter = () => {
 };
 
 watch([searchValues, perPage], () => {
-    handleFilter();
+    applyFilters();
 }, { deep: true });
 
 watch(() => props.filters, (newFilters) => {
-    localFilters.value = newFilters;
+    // Sync sort value when filters change externally
+    sortValue = newFilters.sort || '';
+    
+    // Sync search values
+    props.columns.forEach(col => {
+        if (isFilterable(col)) {
+            searchValues.value[col.key] = newFilters.filter?.[col.key] || '';
+        }
+    });
+
+    perPage.value = newFilters.perPage || defaultPerPage.value;
 }, { deep: true });
 </script>
 
@@ -138,10 +170,7 @@ watch(() => props.filters, (newFilters) => {
                         v-model="perPage"
                         class="text-sm rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 px-3 py-1 cursor-pointer"
                     >
-                        <option value="10">10</option>
-                        <option value="25">25</option>
-                        <option value="50">50</option>
-                        <option value="100">100</option>
+                        <option v-for="opt in perPageOptions" :key="opt" :value="opt">{{ opt }}</option>
                         <option value="all">{{ $t('All') }}</option>
                     </select>
                 </div>
@@ -170,16 +199,12 @@ watch(() => props.filters, (newFilters) => {
                         <tr>
                             <template v-for="col in columns" :key="col.key">
                                 <TableHeaderCellSort 
-                                    v-if="col.sortable"
+                                    v-if="isSortable(col)"
                                     :class="[col.class || '', compact ? 'px-3 py-2' : '']"
                                     :label="col.label" 
                                     :field="col.key" 
-                                    :current-sort="localFilters[sortName]" 
-                                    :current-direction="localFilters[directionName]" 
-                                    :query-params="localFilters"
-                                    :route-params="routeParams"
-                                    :sort-name="sortName"
-                                    :direction-name="directionName"
+                                    :current-sort="currentSort" 
+                                    :current-direction="currentDirection"
                                     @sort="handleSort"
                                 />
                                 <th v-else :class="['px-6 py-3 border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider', col.class || '', compact ? 'px-3 py-2' : '']">
@@ -190,7 +215,7 @@ watch(() => props.filters, (newFilters) => {
                         <!-- Filter Row -->
                         <tr class="bg-white dark:bg-gray-800">
                             <td v-for="col in columns" :key="'filter-'+col.key" :class="[compact ? 'px-3 py-1' : 'px-6 py-1']">
-                                <template v-if="col.filterable">
+                                <template v-if="isFilterable(col)">
                                     <label class="sr-only">{{ $t('Filter by') }} {{ col.label }}</label>
                                     
                                     <!-- Select Filter -->
@@ -255,7 +280,15 @@ watch(() => props.filters, (newFilters) => {
                     </tbody>
                 </table>
             </div>
-            <div :class="compact ? 'mt-2' : ''">
+            <div :class="['flex items-center', compact ? 'mt-2' : 'mt-4', 'justify-between']">
+                <div v-if="items.total !== undefined" class="text-sm text-gray-500 dark:text-gray-400">
+                    <span v-if="items.data.length > 0">
+                        {{ $t('Showing :from to :to of :total entries', { from: items.from, to: items.to, total: items.total }) }}
+                    </span>
+                    <span v-else>
+                        {{ $t(':total entries', { total: items.total }) }}
+                    </span>
+                </div>
                 <Pagination :links="items.links" :compact="compact" @page-change="handlePageChange" />
             </div>
         </div>

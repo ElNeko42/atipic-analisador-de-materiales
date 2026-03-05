@@ -21,6 +21,10 @@ const props = defineProps({
         type: Object,
         default: () => ({}),
     },
+    config: {
+        type: Object,
+        default: () => ({}),
+    },
 });
 </script>
 
@@ -40,7 +44,8 @@ const props = defineProps({
                     <DataTable 
                             :items="materials" 
                             :columns="columns" 
-                            :filters="filters" 
+                            :filters="filters"
+                            :config="config" 
                             :route-params="{ provider: provider.id }"
                             route-name="providers.materials"
                         >

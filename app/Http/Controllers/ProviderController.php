@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Http\RedirectResponse;
+use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedSort;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class ProviderController extends Controller
 {
@@ -23,32 +26,29 @@ class ProviderController extends Controller
      */
     public function index(Request $request): Response
     {
-        $query = Provider::query()
-            ->withCount(['files', 'providerMaterials']);
-
         $columns = [
-            ['key' => 'name', 'label' => __('Name'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'address', 'label' => __('Address'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'nif', 'label' => __('NIF'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'phone', 'label' => __('Phone'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'email', 'label' => __('Email'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'files_count', 'label' => __('Files Count'), 'sortable' => true, 'filterable' => false, 'class' => 'w-32 text-center'],
-            ['key' => 'provider_materials_count', 'label' => __('Materials Count'), 'sortable' => true, 'filterable' => false, 'class' => 'w-32 text-center'],
+            ['key' => 'name', 'label' => __('Name'), 'sort' => true, 'filter' => true],
+            ['key' => 'address', 'label' => __('Address'), 'sort' => true, 'filter' => true],
+            ['key' => 'nif', 'label' => __('NIF'), 'sort' => true, 'filter' => true],
+            ['key' => 'phone', 'label' => __('Phone'), 'sort' => true, 'filter' => true],
+            ['key' => 'email', 'label' => __('Email'), 'sort' => true, 'filter' => true],
+            ['key' => 'files_count', 'label' => __('Files Count'), 'sort' => true, 'class' => 'w-32 text-center'],
+            ['key' => 'provider_materials_count', 'label' => __('Materials Count'), 'sort' => true, 'class' => 'w-32 text-center'],
             $this->actionsColumn(),
         ];
 
-        $tableData = $this->buildTableData(
-            $query,
-            $request,
-            $columns,
-            'name',
-            'asc'
-        );
+        $query = QueryBuilder::for(
+            Provider::query()->withCount(['files', 'providerMaterials'])
+        )
+            ->allowedFilters($this->getAllowedFilters($columns))
+            ->allowedSorts($this->getAllowedSorts($columns))
+            ->defaultSort('name');
 
         return Inertia::render('Providers/Index', [
-            'columns' => $tableData['columns'],
-            'providers' => $tableData['items'],
-            'filters' => $tableData['filters'],
+            'columns' => $this->prepareColumns($columns),
+            'providers' => $this->paginateTable($query, $request),
+            'filters' => $this->getTableState($request),
+            'config' => $this->getTableConfig($columns, 'name'),
         ]);
     }
 
@@ -66,15 +66,63 @@ class ProviderController extends Controller
             ]);
         }
 
-        $query = ProviderMaterial::query()
+        $columns = [
+            [
+                'key' => 'name',
+                'label' => __('Material'),
+                'sort' => AllowedSort::field('name', 'materials.name'),
+                'filter' => AllowedFilter::partial('name', 'materials.name')
+            ],
+            [
+                'key' => 'fileName',
+                'label' => __('File'),
+                'sort' => AllowedSort::field('fileName', 'provider_files.filename'),
+                'filter' => AllowedFilter::partial('fileName', 'provider_files.filename')
+            ],
+            [
+                'key' => 'provReference',
+                'label' => __('Reference'),
+                'sort' => AllowedSort::field('provReference', 'provider_materials.reference'),
+                'filter' => AllowedFilter::partial('provReference', 'provider_materials.reference')
+            ],
+            [
+                'key' => 'provDescription',
+                'label' => __('Description'),
+                'sort' => AllowedSort::field('provDescription', 'provider_materials.description'),
+                'filter' => AllowedFilter::partial('provDescription', 'provider_materials.description')
+            ],
+            [
+                'key' => 'provQuantity',
+                'label' => __('Quantity'),
+                'class' => 'w-32 text-right',
+                'sort' => AllowedSort::field('provQuantity', 'provider_materials.quantity'),
+                'filter' => AllowedFilter::partial('provQuantity', 'provider_materials.quantity')
+            ],
+            [
+                'key' => 'provDiscount',
+                'label' => __('Discount'),
+                'class' => 'w-32 text-right',
+                'sort' => AllowedSort::field('provDiscount', 'provider_materials.discount'),
+                'filter' => AllowedFilter::partial('provDiscount', 'provider_materials.discount')
+            ],
+            [
+                'key' => 'provPrice',
+                'label' => __('Price'),
+                'class' => 'w-32 text-right',
+                'sort' => AllowedSort::field('provPrice', 'provider_materials.price')
+            ],
+        ];
+
+        $baseQuery = ProviderMaterial::query()
             ->select([
-                'materials.*',
+                'provider_materials.id',
+                'materials.name',
                 'provider_files.filename AS fileName',
                 'provider_materials.reference AS provReference',
                 'provider_materials.description AS provDescription',
                 'provider_materials.quantity AS provQuantity',
                 'provider_materials.discount AS provDiscount',
-                'provider_materials.price AS provPrice'
+                'provider_materials.price AS provPrice',
             ])
             ->join('provider_files', 'provider_materials.provider_file_id', '=', 'provider_files.id')
             ->join('materials', 'provider_materials.material_id', '=', 'materials.id')
@@ -82,29 +130,18 @@ class ProviderController extends Controller
                 $q->where('provider_id', $provider->id);
             });
 
-        $columns = [
-            ['key' => 'name', 'label' => __('Material'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'materials.name'],
-            ['key' => 'fileName', 'label' => __('File'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'provider_files.filename'],
-            ['key' => 'provReference', 'label' => __('Reference'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'provider_materials.reference'],
-            ['key' => 'provDescription', 'label' => __('Description'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'provider_materials.description'],
-            ['key' => 'provQuantity', 'label' => __('Quantity'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'provider_materials.quantity', 'class' => 'w-32 text-right'],
-            ['key' => 'provDiscount', 'label' => __('Discount'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'provider_materials.discount', 'class' => 'w-32 text-right'],
-            ['key' => 'provPrice', 'label' => __('Price'), 'sortable' => true, 'filterable' => false, 'operator' => 'like', 'db_column' => 'provider_materials.price', 'class' => 'w-32 text-right'],
-        ];
-
-        $tableData = $this->buildTableData(
-            $query,
-            $request,
-            $columns,
-            'name',
-            'asc'
-        );
+        $query = QueryBuilder::for($baseQuery)
+            ->allowedFilters($this->getAllowedFilters($columns))
+            ->allowedSorts($this->getAllowedSorts($columns))
+            ->defaultSort('name')
+            ->tap(fn($q) => $q->orderBy('provider_materials.id'));
 
         return Inertia::render('Providers/Materials', [
             'provider' => $provider,
-            'columns' => $tableData['columns'],
-            'materials' => $tableData['items'],
-            'filters' => $tableData['filters'],
+            'columns' => $this->prepareColumns($columns),
+            'materials' => $this->paginateTable($query, $request),
+            'filters' => $this->getTableState($request),
+            'config' => $this->getTableConfig($columns, 'name'),
         ]);
     }
 

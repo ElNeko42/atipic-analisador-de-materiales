@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Http\RedirectResponse;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class MaterialController extends Controller
 {
@@ -21,30 +22,26 @@ class MaterialController extends Controller
      */
     public function index(Request $request): Response
     {
-        $query = Material::query();
-
         $columns = [
-            ['key' => 'name', 'label' => __('Name'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'model', 'label' => __('Model'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'description', 'label' => __('Description'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'color', 'label' => __('Color'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'dimensions', 'label' => __('Dimensions'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'unit', 'label' => __('Unit'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-32'],
+            ['key' => 'name', 'label' => __('Name'), 'sort' => true, 'filter' => true],
+            ['key' => 'model', 'label' => __('Model'), 'sort' => true, 'filter' => true],
+            ['key' => 'description', 'label' => __('Description'), 'sort' => true, 'filter' => true],
+            ['key' => 'color', 'label' => __('Color'), 'sort' => true, 'filter' => true],
+            ['key' => 'dimensions', 'label' => __('Dimensions'), 'sort' => true, 'filter' => true],
+            ['key' => 'unit', 'label' => __('Unit'), 'sort' => true, 'filter' => true, 'class' => 'w-32'],
             $this->actionsColumn(),
         ];
 
-        $tableData = $this->buildTableData(
-            $query,
-            $request,
-            $columns,
-            'name',
-            'asc'
-        );
+        $query = QueryBuilder::for(Material::class)
+            ->allowedFilters($this->getAllowedFilters($columns))
+            ->allowedSorts($this->getAllowedSorts($columns))
+            ->defaultSort('name');
 
         return Inertia::render('Materials/Index', [
-            'columns' => $tableData['columns'],
-            'materials' => $tableData['items'],
-            'filters' => $tableData['filters'],
+            'columns' => $this->prepareColumns($columns),
+            'materials' => $this->paginateTable($query, $request),
+            'filters' => $this->getTableState($request),
+            'config' => $this->getTableConfig($columns, 'name', [10, 25, 50, 100], 25),
         ]);
     }
 

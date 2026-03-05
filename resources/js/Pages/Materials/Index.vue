@@ -19,6 +19,10 @@ const props = defineProps({
         type: Object,
         default: () => ({}),
     },
+    config: {
+        type: Object,
+        default: () => ({}),
+    },
 });
 
 const tableRef = ref(null);
@@ -39,7 +43,8 @@ const tableRef = ref(null);
                     ref="tableRef"
                     :items="materials" 
                     :columns="columns" 
-                    :filters="filters" 
+                    :filters="filters"
+                    :config="config" 
                     route-name="materials.index"
                     delete-route="materials.destroy"
                     :delete-message="$t('Are you sure you want to delete this material?')""

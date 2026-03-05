@@ -282,6 +282,8 @@
     "Show :name": "Show :name",
     "Show All": "Show All",
     "Showing": "Showing",
+    "Showing :from to :to of :total entries": "Showing :from to :to of :total entries",
+    ":total entries": ":total entries",
     "Sign In": "Sign In",
     "Solve": "Solve",
     "Sources:": "Sources:",

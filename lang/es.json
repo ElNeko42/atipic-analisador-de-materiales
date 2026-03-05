@@ -281,6 +281,8 @@
     "Show :name": "Mostrar :name",
     "Show All": "Mostrar todo",
     "Showing": "Mostrando",
+    "Showing :from to :to of :total entries": "Mostrando :from a :to de :total registros",
+    ":total entries": ":total registros",
     "Sign In": "Iniciar sesión",
     "Solve": "Resolver",
     "Sources:": "Fuentes:",
