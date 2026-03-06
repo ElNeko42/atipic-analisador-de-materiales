@@ -10,31 +10,33 @@ const { state, add, remove, pauseTimer, resumeTimer } = useToast();
 
 const flash = computed(() => page.props.flash);
 
-watch(flash, (newValue) => {
-    if (!newValue) return;
-    const hasMessages = newValue.success || newValue.error || newValue.warning || newValue.info || newValue.message;
-    
-    if (!hasMessages) return;
-    
-    const group = newValue.group ?? null;
+const titleMap = {
+    success: 'Success',
+    error: 'Error',
+    warning: 'Warning',
+    info: 'Info',
+};
 
-    if (newValue.success) {
-        add({ type: 'success', title: trans('Success'), message: newValue.success, duration: 5000, group });
-    }
-    if (newValue.error) {
-        add({ type: 'error', title: trans('Error'), message: newValue.error, duration: 15000, group });
-    }
-    if (newValue.warning) {
-        add({ type: 'warning', title: trans('Warning'), message: newValue.warning, duration: 7000, group });
-    }
-    if (newValue.info) {
-        add({ type: 'info', title: trans('Info'), message: newValue.info, duration: 3000, group });
-    }
-    if (newValue.message) {
-        add({ type: 'info', title: trans('Message'), message: newValue.message, duration: 3000, group });
-    }
-    
-    page.props.flash = { success: null, error: null, warning: null, info: null, message: null };
+const durationMap = {
+    success: 5000,
+    error: 15000,
+    warning: 7000,
+    info: 3000,
+};
+
+watch(flash, (newValue) => {
+    if (!newValue?.toastType || !newValue?.toastMessage) return;
+
+    const type = newValue.toastType;
+    add({
+        type,
+        title: trans(titleMap[type] ?? 'Info'),
+        message: newValue.toastMessage,
+        duration: durationMap[type] ?? 5000,
+        group: newValue.toastGroup ?? null,
+    });
+
+    page.props.flash = { toastType: null, toastMessage: null, toastGroup: null };
 }, { deep: true, immediate: true });
 
 function removeToast(id) {

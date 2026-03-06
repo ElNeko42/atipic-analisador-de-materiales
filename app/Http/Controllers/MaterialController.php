@@ -62,10 +62,7 @@ class MaterialController extends Controller
     {
         Material::create($request->validated());
 
-        return Redirect::route('materials.index')->with([
-            'success' => __('materials.created'),
-            'group' => 'material-store',
-        ]);
+        return Redirect::route('materials.index')->with($this->createToast('success', __('materials.created'), 'material-store'));
     }
 
     /**
@@ -76,10 +73,7 @@ class MaterialController extends Controller
         $material = Material::find($id);
 
         if (!$material) {
-            return Redirect::route('materials.index')->with([
-                'error' => __('materials.not_found'),
-                'group' => 'material',
-            ]);
+            return Redirect::route('materials.index')->with($this->createToast('error', __('materials.not_found'), 'material'));
         }
 
         return Inertia::render('Materials/Edit', [
@@ -95,18 +89,12 @@ class MaterialController extends Controller
         $material = Material::find($id);
 
         if (!$material) {
-            return Redirect::route('materials.index')->with([
-                'error' => __('materials.not_found'),
-                'group' => 'material',
-            ]);
+            return Redirect::route('materials.index')->with($this->createToast('error', __('materials.not_found'), 'material'));
         }
 
         $material->update($request->validated());
 
-        return Redirect::route('materials.index')->with([
-            'success' => __('materials.updated'),
-            'group' => 'material-update-' . $material->id,
-        ]);
+        return Redirect::route('materials.index')->with($this->createToast('success', __('materials.updated'), 'material-update-' . $material->id));
     }
 
     /**
@@ -117,17 +105,11 @@ class MaterialController extends Controller
         $material = Material::find($id);
 
         if (!$material) {
-            return Redirect::route('materials.index')->with([
-                'error' => __('materials.not_found_deleted'),
-                'group' => 'material',
-            ]);
+            return Redirect::route('materials.index')->with($this->createToast('error', __('materials.not_found_deleted'), 'material'));
         }
 
         $material->delete();
 
-        return Redirect::route('materials.index')->with([
-            'success' => __('materials.deleted'),
-            'group' => 'material-delete-' . $id,
-        ]);
+        return Redirect::route('materials.index')->with($this->createToast('success', __('materials.deleted'), 'material-delete-' . $id));
     }
 }

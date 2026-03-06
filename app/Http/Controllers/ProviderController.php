@@ -61,10 +61,7 @@ class ProviderController extends Controller
         $provider = Provider::find($id);
 
         if (!$provider) {
-            return Redirect::route('providers.index')->with([
-                'error' => __('providers.not_found'),
-                'group' => 'provider-view',
-            ]);
+            return Redirect::route('providers.index')->with($this->createToast('error', __('providers.not_found'), 'provider-view'));
         }
 
         $columns = [
@@ -162,10 +159,7 @@ class ProviderController extends Controller
     {
         Provider::create($request->validated());
 
-        return Redirect::route('providers.index')->with([
-            'success' => __('providers.created'),
-            'group' => 'provider-store',
-        ]);
+        return Redirect::route('providers.index')->with($this->createToast('success', __('providers.created'), 'provider-store'));
     }
 
     /**
@@ -176,10 +170,7 @@ class ProviderController extends Controller
         $provider = Provider::find($id);
 
         if (!$provider) {
-            return Redirect::route('providers.index')->with([
-                'error' => __('providers.not_found'),
-                'group' => 'provider',
-            ]);
+            return Redirect::route('providers.index')->with($this->createToast('error', __('providers.not_found'), 'provider'));
         }
 
         return Inertia::render('Providers/Edit', [
@@ -195,18 +186,12 @@ class ProviderController extends Controller
         $provider = Provider::find($id);
 
         if (!$provider) {
-            return Redirect::route('providers.index')->with([
-                'error' => __('providers.not_found'),
-                'group' => 'provider',
-            ]);
+            return Redirect::route('providers.index')->with($this->createToast('error', __('providers.not_found'), 'provider'));
         }
 
         $provider->update($request->validated());
 
-        return Redirect::route('providers.index')->with([
-            'success' => __('providers.updated'),
-            'group' => 'provider-update-' . $provider->id,
-        ]);
+        return Redirect::route('providers.index')->with($this->createToast('success', __('providers.updated'), 'provider-update-' . $provider->id));
     }
 
     /**
@@ -217,17 +202,11 @@ class ProviderController extends Controller
         $provider = Provider::find($id);
 
         if (!$provider) {
-            return Redirect::route('providers.index')->with([
-                'error' => __('providers.not_found_deleted'),
-                'group' => 'provider',
-            ]);
+            return Redirect::route('providers.index')->with($this->createToast('error', __('providers.not_found_deleted'), 'provider'));
         }
 
         $provider->delete();
 
-        return Redirect::route('providers.index')->with([
-            'success' => __('providers.deleted'),
-            'group' => 'provider-delete-' . $id,
-        ]);
+        return Redirect::route('providers.index')->with($this->createToast('success', __('providers.deleted'), 'provider-delete-' . $id));
     }
 }
