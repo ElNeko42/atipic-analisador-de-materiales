@@ -27,13 +27,13 @@ class ProviderController extends Controller
     public function index(Request $request): Response
     {
         $columns = [
-            ['key' => 'name', 'label' => __('Name'), 'sort' => true, 'filter' => true],
-            ['key' => 'address', 'label' => __('Address'), 'sort' => true, 'filter' => true],
-            ['key' => 'nif', 'label' => __('NIF'), 'sort' => true, 'filter' => true],
-            ['key' => 'phone', 'label' => __('Phone'), 'sort' => true, 'filter' => true],
-            ['key' => 'email', 'label' => __('Email'), 'sort' => true, 'filter' => true],
-            ['key' => 'files_count', 'label' => __('Files Count'), 'sort' => true, 'class' => 'w-32 text-center'],
-            ['key' => 'provider_materials_count', 'label' => __('Materials Count'), 'sort' => true, 'class' => 'w-32 text-center'],
+            ['key' => 'name', 'label' => __('providers.name'), 'sort' => true, 'filter' => true],
+            ['key' => 'address', 'label' => __('providers.address'), 'sort' => true, 'filter' => true],
+            ['key' => 'nif', 'label' => __('providers.nif'), 'sort' => true, 'filter' => true],
+            ['key' => 'phone', 'label' => __('providers.phone'), 'sort' => true, 'filter' => true],
+            ['key' => 'email', 'label' => __('providers.email'), 'sort' => true, 'filter' => true],
+            ['key' => 'files_count', 'label' => __('providers.files_count'), 'sort' => true, 'class' => 'w-32 text-center'],
+            ['key' => 'provider_materials_count', 'label' => __('providers.materials_count'), 'sort' => true, 'class' => 'w-32 text-center'],
             $this->actionsColumn(),
         ];
         $defaultSort = 'name';
@@ -62,7 +62,7 @@ class ProviderController extends Controller
 
         if (!$provider) {
             return Redirect::route('providers.index')->with([
-                'error' => __('Provider not found.'),
+                'error' => __('providers.not_found'),
                 'group' => 'provider-view',
             ]);
         }
@@ -70,45 +70,45 @@ class ProviderController extends Controller
         $columns = [
             [
                 'key' => 'name',
-                'label' => __('Material'),
+                'label' => __('providers.materials.name'),
                 'sort' => AllowedSort::field('name', 'materials.name'),
                 'filter' => AllowedFilter::partial('name', 'materials.name')
             ],
             [
                 'key' => 'fileName',
-                'label' => __('File'),
+                'label' => __('providers.materials.file'),
                 'sort' => AllowedSort::field('fileName', 'provider_files.filename'),
                 'filter' => AllowedFilter::partial('fileName', 'provider_files.filename')
             ],
             [
                 'key' => 'provReference',
-                'label' => __('Reference'),
+                'label' => __('providers.materials.reference'),
                 'sort' => AllowedSort::field('provReference', 'provider_materials.reference'),
                 'filter' => AllowedFilter::partial('provReference', 'provider_materials.reference')
             ],
             [
                 'key' => 'provDescription',
-                'label' => __('Description'),
+                'label' => __('providers.materials.description'),
                 'sort' => AllowedSort::field('provDescription', 'provider_materials.description'),
                 'filter' => AllowedFilter::partial('provDescription', 'provider_materials.description')
             ],
             [
                 'key' => 'provQuantity',
-                'label' => __('Quantity'),
+                'label' => __('providers.materials.quantity'),
                 'class' => 'w-32 text-right',
                 'sort' => AllowedSort::field('provQuantity', 'provider_materials.quantity'),
                 'filter' => AllowedFilter::partial('provQuantity', 'provider_materials.quantity')
             ],
             [
                 'key' => 'provDiscount',
-                'label' => __('Discount'),
+                'label' => __('providers.materials.discount'),
                 'class' => 'w-32 text-right',
                 'sort' => AllowedSort::field('provDiscount', 'provider_materials.discount'),
                 'filter' => AllowedFilter::partial('provDiscount', 'provider_materials.discount')
             ],
             [
                 'key' => 'provPrice',
-                'label' => __('Price'),
+                'label' => __('providers.materials.price'),
                 'class' => 'w-32 text-right',
                 'sort' => AllowedSort::field('provPrice', 'provider_materials.price')
             ],
@@ -163,7 +163,7 @@ class ProviderController extends Controller
         Provider::create($request->validated());
 
         return Redirect::route('providers.index')->with([
-            'success' => __('Provider created successfully.'),
+            'success' => __('providers.created'),
             'group' => 'provider-store',
         ]);
     }
@@ -177,7 +177,7 @@ class ProviderController extends Controller
 
         if (!$provider) {
             return Redirect::route('providers.index')->with([
-                'error' => __('Provider not found.'),
+                'error' => __('providers.not_found'),
                 'group' => 'provider',
             ]);
         }
@@ -196,7 +196,7 @@ class ProviderController extends Controller
 
         if (!$provider) {
             return Redirect::route('providers.index')->with([
-                'error' => __('Provider not found.'),
+                'error' => __('providers.not_found'),
                 'group' => 'provider',
             ]);
         }
@@ -204,7 +204,7 @@ class ProviderController extends Controller
         $provider->update($request->validated());
 
         return Redirect::route('providers.index')->with([
-            'success' => __('Provider updated successfully.'),
+            'success' => __('providers.updated'),
             'group' => 'provider-update-' . $provider->id,
         ]);
     }
@@ -218,7 +218,7 @@ class ProviderController extends Controller
 
         if (!$provider) {
             return Redirect::route('providers.index')->with([
-                'error' => __('Provider not found or already deleted.'),
+                'error' => __('providers.not_found_deleted'),
                 'group' => 'provider',
             ]);
         }
@@ -226,7 +226,7 @@ class ProviderController extends Controller
         $provider->delete();
 
         return Redirect::route('providers.index')->with([
-            'success' => __('Provider deleted successfully.'),
+            'success' => __('providers.deleted'),
             'group' => 'provider-delete-' . $id,
         ]);
     }

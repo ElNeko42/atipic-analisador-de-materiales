@@ -3,6 +3,7 @@ import Modal from '@/Components/Modal.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import { AlertTriangle } from 'lucide-vue-next';
+import { trans } from 'laravel-vue-i18n';
 
 const props = defineProps({
     show: {
@@ -11,19 +12,19 @@ const props = defineProps({
     },
     title: {
         type: String,
-        default: 'Confirm Action',
+        default: trans('Confirm Action'),
     },
     message: {
         type: String,
-        default: 'Are you sure you want to perform this action? This cannot be undone.',
+        default: trans('Are you sure you want to perform this action? This cannot be undone.'),
     },
     confirmText: {
         type: String,
-        default: 'Delete',
+        default: trans('Delete'),
     },
     cancelText: {
         type: String,
-        default: 'Cancel',
+        default: trans('Cancel'),
     },
     maxWidth: {
         type: String,

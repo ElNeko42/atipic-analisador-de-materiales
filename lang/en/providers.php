@@ -1,0 +1,37 @@
+<?php
+
+return [
+    'title' => 'Providers',
+    'single' => 'Provider',
+    'add' => 'Add Provider',
+    'edit' => 'Edit Provider',
+    'delete' => 'Delete Provider',
+    'delete_confirm_title' => 'Confirm Provider Deletion',
+    'delete_confirm_message' => 'Are you sure you want to delete this provider?',
+    'created' => 'Provider created successfully.',
+    'updated' => 'Provider updated successfully.',
+    'deleted' => 'Provider deleted successfully.',
+    'name' => 'Name',
+    'address' => 'Address',
+    'nif' => 'NIF',
+    'phone' => 'Phone',
+    'email' => 'Email',
+    'files_count' => 'No. of Files',
+    'materials_count' => 'No. of Materials',
+    'website' => 'Website',
+    'notes' => 'Notes',
+    'not_found' => 'Provider not found.',
+    'not_found_deleted' => 'Provider not found or already deleted.',
+    'none_found' => 'No providers found.',
+    'view_materials' => 'View Materials',
+    'materials' => [
+        'name' => 'Name',
+        'file' => 'File',
+        'reference' => 'Reference',
+        'description' => 'Description',
+        'quantity' => 'Quantity',
+        'discount' => 'Discount',
+        'price' => 'Price',
+        'for' => 'Materials of',
+    ]
+];

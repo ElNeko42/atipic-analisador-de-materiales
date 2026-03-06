@@ -28,12 +28,12 @@ const submit = () => {
 </script>
 
 <template>
-    <Head :title="$t('Add Provider')" />
+    <Head :title="$t('providers.add')" />
 
     <AuthenticatedLayout>
         <template #header>
             <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                {{ $t('Add Provider') }}
+                {{ $t('providers.add') }}
             </h2>
         </template>
 
@@ -42,7 +42,7 @@ const submit = () => {
                     <div class="p-6 text-gray-900 dark:text-gray-100">
                         <form @submit.prevent="submit" class="mt-6 space-y-6">
                             <div>
-                                <InputLabel for="name" :value="$t('Name')" />
+                                <InputLabel for="name" :value="$t('providers.name')" />
                                 <TextInput
                                     id="name"
                                     type="text"
@@ -55,7 +55,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="address" :value="$t('Address')" />
+                                <InputLabel for="address" :value="$t('providers.address')" />
                                 <TextInput
                                     id="address"
                                     type="text"
@@ -66,7 +66,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="nif" :value="$t('NIF')" />
+                                <InputLabel for="nif" :value="$t('providers.nif')" />
                                 <TextInput
                                     id="nif"
                                     type="text"
@@ -78,7 +78,7 @@ const submit = () => {
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <InputLabel for="phone" :value="$t('Phone')" />
+                                    <InputLabel for="phone" :value="$t('providers.phone')" />
                                     <TextInput
                                         id="phone"
                                         type="text"
@@ -88,7 +88,7 @@ const submit = () => {
                                     <InputError class="mt-2" :message="form.errors.phone" />
                                 </div>
                                 <div>
-                                    <InputLabel for="email" :value="$t('Email')" />
+                                    <InputLabel for="email" :value="$t('providers.email')" />
                                     <TextInput
                                         id="email"
                                         type="email"
@@ -100,7 +100,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="website" :value="$t('Website')" />
+                                <InputLabel for="website" :value="$t('providers.website')" />
                                 <TextInput
                                     id="website"
                                     type="text"
@@ -111,7 +111,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="notes" :value="$t('Notes')" />
+                                <InputLabel for="notes" :value="$t('providers.notes')" />
                                 <TextAreaInput
                                     id="notes"
                                     class="mt-1 block w-full"

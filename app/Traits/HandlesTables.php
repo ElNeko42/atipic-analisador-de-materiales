@@ -13,12 +13,14 @@ trait HandlesTables
      * @param string $class
      * @return array
      */
-    protected function actionsColumn(string $class = 'w-24 text-right'): array
+    protected function actionsColumn(string $class = ''): array
     {
         return [
             'key' => 'actions',
             'label' => __('Actions'),
             'class' => $class,
+            'sort' => false,
+            'filter' => false,
         ];
     }
 
@@ -100,17 +102,31 @@ trait HandlesTables
     }
 
     /**
-     * Prepara las columnas para la vista eliminando las claves de ordenamiento y filtrado.
+     * Prepara las columnas en un formato adecuado para el plugin @tanstack/vue-table.
      *
      * @param array $columns
      * @return array
      */
     protected function prepareColumns(array $columns): array
     {
-        return array_map(
-            fn($col) => array_diff_key($col, array_flip(['sortable', 'filterable', 'sort', 'filter'])),
-            $columns
-        );
+        return array_map(function ($col) {
+            $prepared = [
+                'id' => $col['key'],
+                'header' => $col['label'],
+                'enableSorting' => array_key_exists('sort', $col) && $col['sort'] !== false,
+                'enableColumnFilter' => array_key_exists('filter', $col) && $col['filter'] !== false,
+            ];
+
+            if ($col['key'] !== 'actions') {
+                $prepared['accessorKey'] = $col['key'];
+            }
+
+            if (isset($col['class'])) {
+                $prepared['meta'] = ['class' => $col['class']];
+            }
+
+            return $prepared;
+        }, $columns);
     }
 
     /**
@@ -126,7 +142,9 @@ trait HandlesTables
         $perPage = $request->input('perPage', $defaultPerPage);
 
         if ($perPage === 'all') {
-            $perPage = $query->count() ?: 1000;
+            $perPage = 1000;
+        } else {
+            $perPage = is_numeric($perPage) ? min((int) $perPage, 100) : $defaultPerPage;
         }
 
         return $query->paginate($perPage)->appends($request->query());

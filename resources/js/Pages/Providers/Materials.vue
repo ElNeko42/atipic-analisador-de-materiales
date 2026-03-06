@@ -1,6 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import DataTable from '@/Components/Table/DataTable.vue';
+import DataTable from '@/Components/DataTable.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ArrowLeft } from 'lucide-vue-next';
 
@@ -29,12 +29,12 @@ const props = defineProps({
 </script>
 
 <template>
-    <Head :title="$t('Materials for') + ' ' + provider.name" />
+    <Head :title="$t('providers.materials.for') + ' ' + provider.name" />
 
     <AuthenticatedLayout>
         <template #header>              
             <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                {{ $t('Materials for') }}: {{ provider.name }}
+                {{ $t('providers.materials.for') }}: {{ provider.name }}
             </h2>
         </template>
 
@@ -42,26 +42,25 @@ const props = defineProps({
             <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm rounded-lg border border-gray-200 dark:border-gray-700">
                 <div class="p-6 text-gray-900 dark:text-gray-100">
                     <DataTable 
-                            :items="materials" 
+                            :data="materials" 
                             :columns="columns" 
                             :filters="filters"
-                            :config="config" 
-                            :route-params="{ provider: provider.id }"
-                            route-name="providers.materials"
+                            :config="config"
+                            :only="['materials', 'filters', 'config']"
                         >
-                            <template #actions-top>
+                            <template #header-left>
                                 <Link :href="route('providers.index')" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors">
                                     <ArrowLeft class="w-6 h-6" />
                                 </Link>
                             </template>
-                            <template #cell-provQuantity="{ item }">
-                                {{ item.provQuantity ? item.provQuantity + ' ' + item.unit : '-' }}
+                            <template #cell-provQuantity="{ row }">
+                                {{ row.provQuantity ? row.provQuantity + ' ' + row.unit : '-' }}
                             </template>
-                            <template #cell-provDiscount="{ item }">
-                                {{ item.provDiscount ? item.provDiscount + ' %' : '' }}
+                            <template #cell-provDiscount="{ row }">
+                                {{ row.provDiscount ? row.provDiscount + ' %' : '' }}
                             </template>
-                            <template #cell-provPrice="{ item }">
-                                {{ item.provPrice ? item.provPrice + ' €' : '' }}
+                            <template #cell-provPrice="{ row }">
+                                {{ row.provPrice ? row.provPrice + ' €' : '' }}
                             </template>
                         </DataTable>
                 </div>

@@ -32,7 +32,7 @@ const submit = () => {
 
 <template>
     <GuestLayout>
-        <Head :title="$t('Log in')" />
+        <Head :title="$t('Log In')" />
 
         <div v-if="status" class="mb-4 text-sm font-medium text-green-600">
             {{ status }}
@@ -89,7 +89,7 @@ const submit = () => {
                     :class="{ 'opacity-25': form.processing }"
                     :disabled="form.processing"
                 >
-                    {{ $t('Log in') }}
+                    {{ $t('Log In') }}
                 </PrimaryButton>
             </div>
         </form>

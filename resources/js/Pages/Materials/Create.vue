@@ -28,12 +28,12 @@ const submit = () => {
 </script>
 
 <template>
-    <Head :title="$t('Add Material')" />
+    <Head :title="$t('materials.add')" />
 
     <AuthenticatedLayout>
         <template #header>
             <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                {{ $t('Add Material') }}
+                {{ $t('materials.add') }}
             </h2>
         </template>
 
@@ -42,7 +42,7 @@ const submit = () => {
                     <div class="p-6 text-gray-900 dark:text-gray-100">
                         <form @submit.prevent="submit" class="mt-6 space-y-6">
                             <div>
-                                <InputLabel for="name" :value="$t('Name')" />
+                                <InputLabel for="name" :value="$t('materials.name')" />
                                 <TextInput
                                     id="name"
                                     type="text"
@@ -55,7 +55,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="model" :value="$t('Model')" />
+                                <InputLabel for="model" :value="$t('materials.model')" />
                                 <TextInput
                                     id="model"
                                     type="text"
@@ -66,7 +66,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="description" :value="$t('Description')" />
+                                <InputLabel for="description" :value="$t('materials.description')" />
                                 <TextAreaInput
                                     id="description"
                                     class="mt-1 block w-full"
@@ -77,7 +77,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="color" :value="$t('Color')" />
+                                <InputLabel for="color" :value="$t('materials.color')" />
                                 <TextInput
                                     id="color"
                                     type="text"
@@ -89,7 +89,7 @@ const submit = () => {
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
-                                    <InputLabel for="dimensions" :value="$t('Dimensions')" />
+                                    <InputLabel for="dimensions" :value="$t('materials.dimensions')" />
                                     <TextInput
                                         id="dimensions"
                                         type="text"
@@ -100,7 +100,7 @@ const submit = () => {
                                 </div>
 
                                 <div>
-                                    <InputLabel for="unit" :value="$t('Unit')" />
+                                    <InputLabel for="unit" :value="$t('materials.unit')" />
                                     <TextInput
                                         id="unit"
                                         type="text"
@@ -113,7 +113,7 @@ const submit = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="tags" :value="$t('Tags (comma separated)')" />
+                                <InputLabel for="tags" :value="$t('materials.tags')" />
                                 <TextAreaInput
                                     id="tags"
                                     class="mt-1 block w-full"

@@ -23,12 +23,12 @@ class MaterialController extends Controller
     public function index(Request $request): Response
     {
         $columns = [
-            ['key' => 'name', 'label' => __('Name'), 'sort' => true, 'filter' => true],
-            ['key' => 'model', 'label' => __('Model'), 'sort' => true, 'filter' => true],
-            ['key' => 'description', 'label' => __('Description'), 'sort' => true, 'filter' => true],
-            ['key' => 'color', 'label' => __('Color'), 'sort' => true, 'filter' => true],
-            ['key' => 'dimensions', 'label' => __('Dimensions'), 'sort' => true, 'filter' => true],
-            ['key' => 'unit', 'label' => __('Unit'), 'sort' => true, 'filter' => true, 'class' => 'w-32'],
+            ['key' => 'name', 'label' => __('materials.name'), 'sort' => true, 'filter' => true],
+            ['key' => 'model', 'label' => __('materials.model'), 'sort' => true, 'filter' => true],
+            ['key' => 'description', 'label' => __('materials.description'), 'sort' => true, 'filter' => true],
+            ['key' => 'color', 'label' => __('materials.color'), 'sort' => true, 'filter' => true],
+            ['key' => 'dimensions', 'label' => __('materials.dimensions'), 'sort' => true, 'filter' => true],
+            ['key' => 'unit', 'label' => __('materials.unit'), 'sort' => true, 'filter' => true, 'class' => 'w-32'],
             $this->actionsColumn(),
         ];
         $defaultSort = 'name';
@@ -63,7 +63,7 @@ class MaterialController extends Controller
         Material::create($request->validated());
 
         return Redirect::route('materials.index')->with([
-            'success' => __('Material created successfully.'),
+            'success' => __('materials.created'),
             'group' => 'material-store',
         ]);
     }
@@ -77,7 +77,7 @@ class MaterialController extends Controller
 
         if (!$material) {
             return Redirect::route('materials.index')->with([
-                'error' => __('Material not found.'),
+                'error' => __('materials.not_found'),
                 'group' => 'material',
             ]);
         }
@@ -96,7 +96,7 @@ class MaterialController extends Controller
 
         if (!$material) {
             return Redirect::route('materials.index')->with([
-                'error' => __('Material not found.'),
+                'error' => __('materials.not_found'),
                 'group' => 'material',
             ]);
         }
@@ -104,7 +104,7 @@ class MaterialController extends Controller
         $material->update($request->validated());
 
         return Redirect::route('materials.index')->with([
-            'success' => __('Material updated successfully.'),
+            'success' => __('materials.updated'),
             'group' => 'material-update-' . $material->id,
         ]);
     }
@@ -118,7 +118,7 @@ class MaterialController extends Controller
 
         if (!$material) {
             return Redirect::route('materials.index')->with([
-                'error' => __('Material not found or already deleted.'),
+                'error' => __('materials.not_found_deleted'),
                 'group' => 'material',
             ]);
         }
@@ -126,7 +126,7 @@ class MaterialController extends Controller
         $material->delete();
 
         return Redirect::route('materials.index')->with([
-            'success' => __('Material deleted successfully.'),
+            'success' => __('materials.deleted'),
             'group' => 'material-delete-' . $id,
         ]);
     }

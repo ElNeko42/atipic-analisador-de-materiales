@@ -1,10 +1,11 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import DataTable from '@/Components/Table/DataTable.vue';
+import DataTable from '@/Components/DataTable.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { Plus, Pencil, Trash2, Eye } from 'lucide-vue-next';
-import { ref } from 'vue';
+import { useTableActions } from '@/Composables/useTableActions';
 
 const props = defineProps({
     providers: {
@@ -25,62 +26,71 @@ const props = defineProps({
     },
 });
 
-const tableRef = ref(null);
+const { deleteState, confirmDelete, executeDelete, closeDeleteModal } = useTableActions();
 </script>
 
 <template>
-    <Head :title="$t('Providers')" />
+    <Head :title="$t('providers.title')" />
 
     <AuthenticatedLayout>
         <template #header>
             <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                {{ $t('Providers') }}
+                {{ $t('providers.title') }}
             </h2>
         </template>
 
         <div class="p-6">
             <DataTable 
-                    ref="tableRef"
-                    :items="providers" 
+                    :data="providers" 
                     :columns="columns" 
                     :filters="filters"
-                    :config="config" 
-                    route-name="providers.index"
-                    delete-route="providers.destroy"
-                    :delete-message="$t('Are you sure you want to delete this provider?')"
+                    :config="config"
+                    :only="['providers', 'filters', 'config']"
                 >
-                    <template #actions-top>
-                        <Link :href="route('providers.create')">
-                            <PrimaryButton class="flex items-center gap-2">
-                                <Plus class="w-4 h-4" />
-                                {{ $t('Add Provider') }}
-                            </PrimaryButton>
-                        </Link>
-                    </template>
-                    <template #actions="{ item }">
+                <template #header-left>
+                    <Link :href="route('providers.create')">
+                        <PrimaryButton class="flex items-center gap-2">
+                            <Plus class="w-4 h-4" />
+                            {{ $t('providers.add') }}
+                        </PrimaryButton>
+                    </Link>
+                </template>
+                <template #cell-actions="{ row }">
+                    <div class="flex justify-end gap-2">
                         <Link 
-                            :href="route('providers.materials', item.id)" 
+                            :href="route('providers.materials', row.id)" 
                             class="text-emerald-600 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-300 transition-colors cursor-pointer" 
-                            :title="$t('View Materials')"
+                            :title="$t('providers.view_materials')"
                         >
                             <Eye class="w-4 h-4" />
                         </Link>
                         <Link 
-                            :href="route('providers.edit', item.id)" 
+                            :href="route('providers.edit', row.id)" 
                             class="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors cursor-pointer" 
-                            :title="$t('Edit')"
+                            :title="$t('providers.edit')"
                         >
                             <Pencil class="w-4 h-4" />
                         </Link>
                         <button 
-                            @click="tableRef.deleteItem(item.id)" 
+                            @click="confirmDelete('providers.destroy', row.id, {
+                                    title: $t('providers.delete_confirm_title'),
+                                    message: $t('providers.delete_confirm_message')
+                                })" 
                             class="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 transition-colors cursor-pointer" 
-                            :title="$t('Delete')"
+                            :title="$t('providers.delete')"
                         >
                             <Trash2 class="w-4 h-4" />
                         </button>
-                    </template>
-                </DataTable>
+                    </div>
+                </template>
+            </DataTable>
         </div>
+        <ConfirmationModal
+            :show="deleteState.show"
+            :title="deleteState.title"
+            :message="deleteState.message"
+            @close="closeDeleteModal"
+            @confirm="executeDelete"
+        />
     </AuthenticatedLayout>
 </template>

@@ -51,14 +51,14 @@ const showingNavigationDropdown = ref(false);
                             :active="route().current('providers.*')"
                         >
                             <Users class="w-4 h-4 mr-2" />
-                            {{ $t('Providers') }}
+                            {{ $t('providers.title') }}
                         </NavLink>
                         <NavLink
                             :href="route('materials.index')"
                             :active="route().current('materials.*')"
                         >
                             <Package class="w-4 h-4 mr-2" />
-                            {{ $t('Materials') }}
+                            {{ $t('materials.title') }}
                         </NavLink>
                     </div>
                 </div>
@@ -145,7 +145,7 @@ const showingNavigationDropdown = ref(false);
                 >
                     <div class="flex items-center">
                         <Users class="w-4 h-4 mr-2" />
-                        {{ $t('Providers') }}
+                        {{ $t('providers.title') }}
                     </div>
                 </ResponsiveNavLink>
                 <ResponsiveNavLink
@@ -154,7 +154,7 @@ const showingNavigationDropdown = ref(false);
                 >
                     <div class="flex items-center">
                         <Package class="w-4 h-4 mr-2" />
-                        {{ $t('Materials') }}
+                        {{ $t('materials.title') }}
                     </div>
                 </ResponsiveNavLink>
             </div>
