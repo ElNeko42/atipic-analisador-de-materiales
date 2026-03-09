@@ -21,6 +21,7 @@ trait HandlesTables
             'class' => $class,
             'sort' => false,
             'filter' => false,
+            'notHidable' => true,
         ];
     }
 
@@ -55,7 +56,8 @@ trait HandlesTables
     }
 
     /**
-     * Obtiene el estado actual de la tabla (filtros, orden, paginación) a partir de la solicitud.
+     * Obtiene el estado actual de filtros y ordenamiento desde la solicitud.
+     * Usamos esto para preservar el estado en las respuestas de Inertia.
      *
      * @param Request $request
      * @return array
@@ -65,39 +67,32 @@ trait HandlesTables
         return [
             'filter' => $request->input('filter', []),
             'sort' => $request->input('sort', ''),
-            'perPage' => $request->input('perPage', ''),
         ];
     }
 
     /**
-     * Obtiene la configuración de la tabla (columnas, orden, paginación).
+     * Genera el objeto de configuración para el componente DataTable en el frontend.
      *
-     * @param array $columns
      * @param string $defaultSort
-     * @param int $defaultPerPage
+     * @param mixed $defaultPerPage
      * @param array $perPageOptions
+     * @param bool $selectable
+     * @param bool $showColumnsToggle
      * @return array
      */
     protected function getTableConfig(
-        array $columns,
         string $defaultSort,
-        int $defaultPerPage = 10,
-        array $perPageOptions = [10, 25, 50, 100]
+        mixed $defaultPerPage = 10,
+        array $perPageOptions = [10, 25, 50, 100],
+        bool $selectable = false,
+        bool $showColumnsToggle = false,
     ): array {
         return [
-            'sorts' => collect($columns)
-                ->filter(fn($col) => array_key_exists('sort', $col))
-                ->pluck('key')
-                ->values()
-                ->toArray(),
-            'filters' => collect($columns)
-                ->filter(fn($col) => array_key_exists('filter', $col))
-                ->pluck('key')
-                ->values()
-                ->toArray(),
             'defaultSort' => $defaultSort,
             'perPageOptions' => $perPageOptions,
             'defaultPerPage' => $defaultPerPage,
+            'selectable' => $selectable,
+            'showColumnsToggle' => $showColumnsToggle,
         ];
     }
 
@@ -115,16 +110,14 @@ trait HandlesTables
                 'header' => $col['label'],
                 'enableSorting' => array_key_exists('sort', $col) && $col['sort'] !== false,
                 'enableColumnFilter' => array_key_exists('filter', $col) && $col['filter'] !== false,
+                'enableHiding' => !array_key_exists('notHidable', $col) || $col['notHidable'] !== true
             ];
-
             if ($col['key'] !== 'actions') {
                 $prepared['accessorKey'] = $col['key'];
             }
-
             if (isset($col['class'])) {
                 $prepared['meta'] = ['class' => $col['class']];
             }
-
             return $prepared;
         }, $columns);
     }
@@ -134,10 +127,10 @@ trait HandlesTables
      *
      * @param QueryBuilder $query
      * @param Request $request
-     * @param int $defaultPerPage
+     * @param mixed $defaultPerPage
      * @return object
      */
-    protected function paginateTable(QueryBuilder $query, Request $request, int $defaultPerPage = 10): object
+    protected function paginateTable(QueryBuilder $query, Request $request, mixed $defaultPerPage = 10): object
     {
         $perPage = $request->input('perPage', $defaultPerPage);
 

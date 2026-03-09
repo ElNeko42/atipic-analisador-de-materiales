@@ -8,12 +8,12 @@ import { Plus, Pencil, Trash2, Eye } from 'lucide-vue-next';
 import { useTableActions } from '@/Composables/useTableActions';
 
 const props = defineProps({
-    providers: {
-        type: Object,
-        required: true,
-    },
     columns: {
         type: Array,
+        required: true,
+    },
+    data: {
+        type: Object,
         required: true,
     },
     filters: {
@@ -41,11 +41,10 @@ const { deleteState, confirmDelete, executeDelete, closeDeleteModal } = useTable
 
         <div class="p-6">
             <DataTable 
-                    :data="providers" 
                     :columns="columns" 
+                    :data="data" 
                     :filters="filters"
                     :config="config"
-                    :only="['providers', 'filters', 'config']"
                 >
                 <template #header-left>
                     <Link :href="route('providers.create')">

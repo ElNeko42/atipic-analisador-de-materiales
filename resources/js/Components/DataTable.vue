@@ -10,24 +10,18 @@ import { ChevronUp, ChevronDown, ChevronsUpDown, X, Columns, Loader2 } from 'luc
 import Dropdown from '@/Components/Dropdown.vue';
 
 const props = defineProps({
-  data: { type: Object, required: true },
   columns: { type: Array, required: true },
+  data: { type: Object, required: true },
   filters: { type: Object, required: true },
-  config: { type: Object, default: () => ({}) },
-  only: { type: Array, default: () => [] },
-  selectable: { type: Boolean, default: false },
-  showColumnsToggle: { type: Boolean, default: false },
+  config: { type: Object, required: true }
 });
 
 const emit = defineEmits(['selection-change']);
-
 const isLoading = ref(false);
-
 const checkboxClass = 'rounded border-gray-300 text-indigo-600 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 dark:bg-gray-900 dark:border-gray-600';
-
 const tableColumns = computed(() => {
     const cols = [...props.columns];
-    if (props.selectable) {
+    if (props.config.selectable) {
         cols.unshift({
             id: 'selection',
             header: ({ table }) => h('input', {
@@ -56,7 +50,7 @@ const filterState = ref({ ...props.filters.filter });
 const perPage = ref(
     new URLSearchParams(globalThis.location.search).get('perPage') === 'all'
         ? 'all'
-        : (props.data.per_page || props.config?.defaultPerPage || 10)
+        : (props.data.per_page || props.config.defaultPerPage)
 );
 
 // Sincronizar filtros si cambian externamente
@@ -71,7 +65,7 @@ const fetchTableData = (params, url = route(route().current(), route().params)) 
         preserveState: true,
         replace: true,
         preserveScroll: true,
-        only: props.only,
+        only: ['data', 'filters'],
         onBefore: () => { isLoading.value = true; },
         onFinish: () => { isLoading.value = false; }
     });
@@ -101,7 +95,7 @@ const parseSortString = (sortStr) => {
 };
 
 // Estados de la tabla
-const sorting = ref(parseSortString(props.filters.sort || props.config?.defaultSort || ''));
+const sorting = ref(parseSortString(props.filters.sort || props.config.defaultSort));
 const columnVisibility = ref({});
 const rowSelection = ref({});
 
@@ -120,7 +114,7 @@ const table = useVueTable({
     get rowSelection() { return rowSelection.value; }
   },
   enableSortingRemoval: false,
-  enableRowSelection: props.selectable,
+  enableRowSelection: props.config.selectable,
   onRowSelectionChange: (updaterOrValue) => {
     rowSelection.value = typeof updaterOrValue === 'function' ? updaterOrValue(rowSelection.value) : updaterOrValue;
   },
@@ -154,7 +148,7 @@ const changePage = (url) => {
             <slot name="header-left"></slot>
         </div>
         <div class="flex-none flex items-center gap-4">
-            <Dropdown v-if="showColumnsToggle" align="right" width="48" content-classes="p-2 bg-white dark:bg-gray-800" :close-on-content-click="false">
+            <Dropdown v-if="props.config.showColumnsToggle" align="right" width="48" content-classes="p-2 bg-white dark:bg-gray-800" :close-on-content-click="false">
                 <template #trigger>
                     <button class="inline-flex cursor-pointer items-center gap-2 rounded-md bg-white dark:bg-gray-800 px-3 py-2 text-sm font-semibold text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-inset ring-gray-300 dark:ring-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700">
                         <Columns class="h-4 w-4" />
@@ -164,19 +158,19 @@ const changePage = (url) => {
                 <template #content>
                     <label v-for="column in table.getAllLeafColumns().filter(c => c.getCanHide())" :key="column.id" class="flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 rounded cursor-pointer text-gray-700 dark:text-gray-300">
                         <input type="checkbox" :checked="column.getIsVisible()" @change="column.toggleVisibility()" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-600 dark:bg-gray-900 dark:border-gray-600" />
-                        <span class="capitalize">{{ column.columnDef.meta?.label || column.id.replace(/_/g, ' ') }}</span>
+                        <span>{{ column.columnDef.header }}</span>
                     </label>
                 </template>
             </Dropdown>
 
-            <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <label v-if="props.config.perPageOptions.length > 0" class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                 {{ $t('Per page:') }}
                 <select
                     v-model="perPage"
                     @change="handlePerPageChange"
                     class="block rounded-md border-0 py-1.5 pl-3 pr-10 text-gray-900 dark:text-gray-100 ring-1 ring-inset ring-gray-300 dark:ring-gray-600 focus:ring-2 focus:ring-indigo-600 dark:focus:ring-indigo-500 sm:text-sm sm:leading-6 bg-white dark:bg-gray-800"
                 >
-                    <option v-for="option in (props.config?.perPageOptions || [10, 25, 50, 100])" :key="option" :value="option">
+                    <option v-for="option in (props.config.perPageOptions)" :key="option" :value="option">
                         {{ option }}
                     </option>
                     <option value="all">{{ $t('All') }}</option>
@@ -187,7 +181,7 @@ const changePage = (url) => {
     <div class="relative overflow-x-auto ring-1 ring-gray-200 dark:ring-gray-700 sm:rounded-lg bg-white dark:bg-gray-800">
       <!-- Loading Overlay -->
       <div v-if="isLoading" class="absolute inset-0 z-10 flex items-center justify-center bg-white/50 dark:bg-gray-900/50 backdrop-blur-[1px]">
-        <Loader2 class="h-8 w-8 animate-spin text-indigo-600 dark:text-indigo-400" />
+        <Loader2 class="h-12 w-12 animate-spin text-indigo-600 dark:text-indigo-400" />
       </div>
 
       <table class="min-w-full divide-y divide-gray-300 dark:divide-gray-600">

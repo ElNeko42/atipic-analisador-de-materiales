@@ -47,9 +47,9 @@ class ProviderController extends Controller
 
         return Inertia::render('Providers/Index', [
             'columns' => $this->prepareColumns($columns),
-            'providers' => $this->paginateTable($query, $request),
+            'data' => $this->paginateTable($query, $request),
             'filters' => $this->getTableState($request),
-            'config' => $this->getTableConfig($columns, $defaultSort),
+            'config' => $this->getTableConfig($defaultSort),
         ]);
     }
 
@@ -138,9 +138,9 @@ class ProviderController extends Controller
         return Inertia::render('Providers/Materials', [
             'provider' => $provider,
             'columns' => $this->prepareColumns($columns),
-            'materials' => $this->paginateTable($query, $request),
+            'data' => $this->paginateTable($query, $request, 'all'),
             'filters' => $this->getTableState($request),
-            'config' => $this->getTableConfig($columns, $defaultSort),
+            'config' => $this->getTableConfig($defaultSort, 'all', []),
         ]);
     }
 

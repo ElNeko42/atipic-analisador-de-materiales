@@ -13,7 +13,7 @@ const props = defineProps({
         type: Array,
         required: true,
     },
-    materials: {
+    data: {
         type: Object,
         required: true,
     },
@@ -42,11 +42,10 @@ const props = defineProps({
             <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm rounded-lg border border-gray-200 dark:border-gray-700">
                 <div class="p-6 text-gray-900 dark:text-gray-100">
                     <DataTable 
-                            :data="materials" 
                             :columns="columns" 
+                            :data="data" 
                             :filters="filters"
                             :config="config"
-                            :only="['materials', 'filters', 'config']"
                         >
                             <template #header-left>
                                 <Link :href="route('providers.index')" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors">
