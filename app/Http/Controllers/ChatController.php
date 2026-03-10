@@ -32,7 +32,7 @@ class ChatController extends Controller
         $sessions = $user->chatSessions()
             ->withMax('messages as latest_message_at', 'created_at')
             ->orderBy('is_pinned', 'desc')
-            ->orderByRaw('COALESCE(latest_message_at, updated_at) DESC')
+            ->orderByRaw('COALESCE((SELECT MAX(created_at) FROM chat_messages WHERE chat_messages.session_id = chat_sessions.session_id), updated_at) DESC')
             ->get();
 
         $messages = [];
