@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue';
 import { X, CheckCircle, AlertTriangle, Info, XCircle } from 'lucide-vue-next';
-import { useTranslation } from '@/Composables/useTranslation';
 
 const props = defineProps({
     message: String,
@@ -17,7 +16,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['remove', 'pause', 'resume']);
-const { __ } = useTranslation();
 
 const icon = computed(() => {
     switch (props.type) {
@@ -73,7 +71,7 @@ const iconColorClass = computed(() => {
                         @click="$emit('remove')"
                         class="inline-flex rounded-md bg-white text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 cursor-pointer"
                     >
-                        <span class="sr-only">{{ __('Close') }}</span>
+                        <span class="sr-only">{{ $t('Close') }}</span>
                         <X class="h-5 w-5" aria-hidden="true" />
                     </button>
                 </div>

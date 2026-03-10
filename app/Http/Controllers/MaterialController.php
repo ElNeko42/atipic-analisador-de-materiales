@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreMaterialRequest;
-use App\Http\Requests\UpdateMaterialRequest;
+use App\Http\Requests\Materials\StoreMaterialRequest;
+use App\Http\Requests\Materials\UpdateMaterialRequest;
 use App\Models\Material;
 use App\Traits\HandlesTables;
 use Illuminate\Http\Request;
@@ -11,124 +11,105 @@ use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Http\RedirectResponse;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class MaterialController extends Controller
 {
     use HandlesTables;
 
     /**
-     * Display a listing of the materials.
+     * Muestra la lista de materiales.
      */
     public function index(Request $request): Response
     {
-        $query = Material::query();
-
         $columns = [
-            ['key' => 'name', 'label' => __('Name'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'model', 'label' => __('Model'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'description', 'label' => __('Description'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'color', 'label' => __('Color'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'dimensions', 'label' => __('Dimensions'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'unit', 'label' => __('Unit'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'class' => 'w-32'],
+            ['key' => 'name', 'label' => __('materials.name'), 'sort' => true, 'filter' => true],
+            ['key' => 'model', 'label' => __('materials.model'), 'sort' => true, 'filter' => true],
+            ['key' => 'description', 'label' => __('materials.description'), 'sort' => true, 'filter' => true],
+            ['key' => 'color', 'label' => __('materials.color'), 'sort' => true, 'filter' => true],
+            ['key' => 'dimensions', 'label' => __('materials.dimensions'), 'sort' => true, 'filter' => true],
+            ['key' => 'unit', 'label' => __('materials.unit'), 'sort' => true, 'filter' => true, 'class' => 'w-32'],
             $this->actionsColumn(),
         ];
+        $defaultSort = 'name';
+        $defaultPerPage = 25;
 
-        $tableData = $this->buildTableData(
-            $query,
-            $request,
-            $columns,
-            'name',
-            'asc'
-        );
+        $query = QueryBuilder::for(Material::class)
+            ->allowedFilters($this->getAllowedFilters($columns))
+            ->allowedSorts($this->getAllowedSorts($columns))
+            ->defaultSort($defaultSort);
 
-        return Inertia::render('Material/Index', [
-            'columns' => $tableData['columns'],
-            'materials' => $tableData['items'],
-            'filters' => $tableData['filters'],
+        return Inertia::render('Materials/Index', [
+            'columns' => $this->prepareColumns($columns),
+            'data' => $this->paginateTable($query, $request, $defaultPerPage),
+            'filters' => $this->getTableState($request),
+            'config' => $this->getTableConfig($defaultSort, $defaultPerPage, [25, 50, 100], false, true),
         ]);
     }
 
     /**
-     * Show the form for creating a new material.
+     * Muestra el formulario para crear un nuevo material.
      */
     public function create(): Response
     {
-        return Inertia::render('Material/Create');
+        return Inertia::render('Materials/Create');
     }
 
     /**
-     * Store a newly created material in storage.
+     * Almacena un nuevo material en la base de datos.
      */
     public function store(StoreMaterialRequest $request): RedirectResponse
     {
         Material::create($request->validated());
 
-        return Redirect::route('material.index')->with([
-            'success' => __('Material created successfully.'),
-            'group' => 'material-store',
-        ]);
+        return Redirect::route('materials.index')->with($this->createToast('success', __('materials.created'), 'material-store'));
     }
 
     /**
-     * Show the form for editing the specified material.
+     * Muestra el formulario para editar el material especificado.
      */
     public function edit($id): Response|RedirectResponse
     {
         $material = Material::find($id);
 
         if (!$material) {
-            return Redirect::route('material.index')->with([
-                'error' => __('Material not found.'),
-                'group' => 'material',
-            ]);
+            return Redirect::route('materials.index')->with($this->createToast('error', __('materials.not_found'), 'material'));
         }
 
-        return Inertia::render('Material/Edit', [
+        return Inertia::render('Materials/Edit', [
             'material' => $material,
         ]);
     }
 
     /**
-     * Update the specified material in storage.
+     * Actualiza el material especificado en la base de datos.
      */
     public function update(UpdateMaterialRequest $request, $id): RedirectResponse
     {
         $material = Material::find($id);
 
         if (!$material) {
-            return Redirect::route('material.index')->with([
-                'error' => __('Material not found.'),
-                'group' => 'material',
-            ]);
+            return Redirect::route('materials.index')->with($this->createToast('error', __('materials.not_found'), 'material'));
         }
 
         $material->update($request->validated());
 
-        return Redirect::route('material.index')->with([
-            'success' => __('Material updated successfully.'),
-            'group' => 'material-update-' . $material->id,
-        ]);
+        return Redirect::route('materials.index')->with($this->createToast('success', __('materials.updated'), 'material-update-' . $material->id));
     }
 
     /**
-     * Remove the specified material from storage.
+     * Elimina el material especificado de la base de datos.
      */
     public function destroy($id): RedirectResponse
     {
         $material = Material::find($id);
 
         if (!$material) {
-            return Redirect::route('material.index')->with([
-                'error' => __('Material not found or already deleted.'),
-                'group' => 'material',
-            ]);
+            return Redirect::route('materials.index')->with($this->createToast('error', __('materials.not_found_deleted'), 'material'));
         }
 
         $material->delete();
 
-        return Redirect::route('material.index')->with([
-            'success' => __('Material deleted successfully.'),
-            'group' => 'material-delete-' . $id,
-        ]);
+        return Redirect::route('materials.index')->with($this->createToast('success', __('materials.deleted'), 'material-delete-' . $id));
     }
 }

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreProviderRequest;
-use App\Http\Requests\UpdateProviderRequest;
+use App\Http\Requests\Providers\StoreProviderRequest;
+use App\Http\Requests\Providers\UpdateProviderRequest;
 use App\Models\Provider;
 use App\Models\ProviderMaterial;
 use App\Traits\HandlesTables;
@@ -13,68 +13,115 @@ use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Http\RedirectResponse;
+use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedSort;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class ProviderController extends Controller
 {
     use HandlesTables;
 
     /**
-     * Display a listing of the providers.
+     * Muestra la lista de proveedores.
      */
     public function index(Request $request): Response
     {
-        $query = Provider::query()
-            ->withCount(['files', 'providerMaterials']);
-
         $columns = [
-            ['key' => 'name', 'label' => __('Name'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'address', 'label' => __('Address'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'nif', 'label' => __('NIF'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'phone', 'label' => __('Phone'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'email', 'label' => __('Email'), 'sortable' => true, 'filterable' => true, 'operator' => 'like'],
-            ['key' => 'files_count', 'label' => __('Files Count'), 'sortable' => true, 'filterable' => false, 'class' => 'w-32 text-center'],
-            ['key' => 'provider_materials_count', 'label' => __('Materials Count'), 'sortable' => true, 'filterable' => false, 'class' => 'w-32 text-center'],
+            ['key' => 'name', 'label' => __('providers.name'), 'sort' => true, 'filter' => true],
+            ['key' => 'address', 'label' => __('providers.address'), 'sort' => true, 'filter' => true],
+            ['key' => 'nif', 'label' => __('providers.nif'), 'sort' => true, 'filter' => true],
+            ['key' => 'phone', 'label' => __('providers.phone'), 'sort' => true, 'filter' => true],
+            ['key' => 'email', 'label' => __('providers.email'), 'sort' => true, 'filter' => true],
+            ['key' => 'files_count', 'label' => __('providers.files_count'), 'sort' => true, 'class' => 'w-32 text-center'],
+            ['key' => 'provider_materials_count', 'label' => __('providers.materials_count'), 'sort' => true, 'class' => 'w-32 text-center'],
             $this->actionsColumn(),
         ];
+        $defaultSort = 'name';
 
-        $tableData = $this->buildTableData(
-            $query,
-            $request,
-            $columns,
-            'name',
-            'asc'
-        );
+        $query = QueryBuilder::for(
+            Provider::query()->withCount(['files', 'providerMaterials'])
+        )
+            ->allowedFilters($this->getAllowedFilters($columns))
+            ->allowedSorts($this->getAllowedSorts($columns))
+            ->defaultSort($defaultSort);
 
-        return Inertia::render('Provider/Index', [
-            'columns' => $tableData['columns'],
-            'providers' => $tableData['items'],
-            'filters' => $tableData['filters'],
+        return Inertia::render('Providers/Index', [
+            'columns' => $this->prepareColumns($columns),
+            'data' => $this->paginateTable($query, $request),
+            'filters' => $this->getTableState($request),
+            'config' => $this->getTableConfig($defaultSort),
         ]);
     }
 
     /**
-     * Display the provider's materials.
+     * Muestra los materiales del proveedor.
      */
     public function materials(Request $request, $id): Response|RedirectResponse
     {
         $provider = Provider::find($id);
 
         if (!$provider) {
-            return Redirect::route('provider.index')->with([
-                'error' => __('Provider not found.'),
-                'group' => 'provider-view',
-            ]);
+            return Redirect::route('providers.index')->with($this->createToast('error', __('providers.not_found'), 'provider-view'));
         }
 
-        $query = ProviderMaterial::query()
+        $columns = [
+            [
+                'key' => 'name',
+                'label' => __('providers.materials.name'),
+                'sort' => AllowedSort::field('name', 'materials.name'),
+                'filter' => AllowedFilter::partial('name', 'materials.name')
+            ],
+            [
+                'key' => 'fileName',
+                'label' => __('providers.materials.file'),
+                'sort' => AllowedSort::field('fileName', 'provider_files.filename'),
+                'filter' => AllowedFilter::partial('fileName', 'provider_files.filename')
+            ],
+            [
+                'key' => 'provReference',
+                'label' => __('providers.materials.reference'),
+                'sort' => AllowedSort::field('provReference', 'provider_materials.reference'),
+                'filter' => AllowedFilter::partial('provReference', 'provider_materials.reference')
+            ],
+            [
+                'key' => 'provDescription',
+                'label' => __('providers.materials.description'),
+                'sort' => AllowedSort::field('provDescription', 'provider_materials.description'),
+                'filter' => AllowedFilter::partial('provDescription', 'provider_materials.description')
+            ],
+            [
+                'key' => 'provQuantity',
+                'label' => __('providers.materials.quantity'),
+                'class' => 'w-32 text-right',
+                'sort' => AllowedSort::field('provQuantity', 'provider_materials.quantity'),
+                'filter' => AllowedFilter::partial('provQuantity', 'provider_materials.quantity')
+            ],
+            [
+                'key' => 'provDiscount',
+                'label' => __('providers.materials.discount'),
+                'class' => 'w-32 text-right',
+                'sort' => AllowedSort::field('provDiscount', 'provider_materials.discount'),
+                'filter' => AllowedFilter::partial('provDiscount', 'provider_materials.discount')
+            ],
+            [
+                'key' => 'provPrice',
+                'label' => __('providers.materials.price'),
+                'class' => 'w-32 text-right',
+                'sort' => AllowedSort::field('provPrice', 'provider_materials.price')
+            ],
+        ];
+        $defaultSort = 'name';
+
+        $baseQuery = ProviderMaterial::query()
             ->select([
-                'materials.*',
+                'provider_materials.id',
+                'materials.name',
                 'provider_files.filename AS fileName',
                 'provider_materials.reference AS provReference',
                 'provider_materials.description AS provDescription',
                 'provider_materials.quantity AS provQuantity',
                 'provider_materials.discount AS provDiscount',
-                'provider_materials.price AS provPrice'
+                'provider_materials.price AS provPrice',
             ])
             ->join('provider_files', 'provider_materials.provider_file_id', '=', 'provider_files.id')
             ->join('materials', 'provider_materials.material_id', '=', 'materials.id')
@@ -82,113 +129,84 @@ class ProviderController extends Controller
                 $q->where('provider_id', $provider->id);
             });
 
-        $columns = [
-            ['key' => 'name', 'label' => __('Material'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'materials.name'],
-            ['key' => 'fileName', 'label' => __('File'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'provider_files.filename'],
-            ['key' => 'provReference', 'label' => __('Reference'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'provider_materials.reference'],
-            ['key' => 'provDescription', 'label' => __('Description'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'provider_materials.description'],
-            ['key' => 'provQuantity', 'label' => __('Quantity'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'provider_materials.quantity', 'class' => 'w-32 text-right'],
-            ['key' => 'provDiscount', 'label' => __('Discount'), 'sortable' => true, 'filterable' => true, 'operator' => 'like', 'db_column' => 'provider_materials.discount', 'class' => 'w-32 text-right'],
-            ['key' => 'provPrice', 'label' => __('Price'), 'sortable' => true, 'filterable' => false, 'operator' => 'like', 'db_column' => 'provider_materials.price', 'class' => 'w-32 text-right'],
-        ];
+        $query = QueryBuilder::for($baseQuery)
+            ->allowedFilters($this->getAllowedFilters($columns))
+            ->allowedSorts($this->getAllowedSorts($columns))
+            ->defaultSort($defaultSort)
+            ->tap(fn($q) => $q->orderBy('provider_materials.id'));
 
-        $tableData = $this->buildTableData(
-            $query,
-            $request,
-            $columns,
-            'name',
-            'asc'
-        );
-
-        return Inertia::render('Provider/Materials', [
+        return Inertia::render('Providers/Materials', [
             'provider' => $provider,
-            'columns' => $tableData['columns'],
-            'materials' => $tableData['items'],
-            'filters' => $tableData['filters'],
+            'columns' => $this->prepareColumns($columns),
+            'data' => $this->paginateTable($query, $request, 'all'),
+            'filters' => $this->getTableState($request),
+            'config' => $this->getTableConfig($defaultSort, 'all', []),
         ]);
     }
 
     /**
-     * Show the form for creating a new provider.
+     * Muestra el formulario para crear un nuevo proveedor.
      */
     public function create(): Response
     {
-        return Inertia::render('Provider/Create');
+        return Inertia::render('Providers/Create');
     }
 
     /**
-     * Store a newly created provider in storage.
+     * Almacena un nuevo proveedor en la base de datos.
      */
     public function store(StoreProviderRequest $request): RedirectResponse
     {
         Provider::create($request->validated());
 
-        return Redirect::route('provider.index')->with([
-            'success' => __('Provider created successfully.'),
-            'group' => 'provider-store',
-        ]);
+        return Redirect::route('providers.index')->with($this->createToast('success', __('providers.created'), 'provider-store'));
     }
 
     /**
-     * Show the form for editing the specified provider.
+     * Muestra el formulario para editar el proveedor especificado.
      */
     public function edit($id): Response|RedirectResponse
     {
         $provider = Provider::find($id);
 
         if (!$provider) {
-            return Redirect::route('provider.index')->with([
-                'error' => __('Provider not found.'),
-                'group' => 'provider',
-            ]);
+            return Redirect::route('providers.index')->with($this->createToast('error', __('providers.not_found'), 'provider'));
         }
 
-        return Inertia::render('Provider/Edit', [
+        return Inertia::render('Providers/Edit', [
             'provider' => $provider,
         ]);
     }
 
     /**
-     * Update the specified provider in storage.
+     * Actualiza el proveedor especificado en la base de datos.
      */
     public function update(UpdateProviderRequest $request, $id): RedirectResponse
     {
         $provider = Provider::find($id);
 
         if (!$provider) {
-            return Redirect::route('provider.index')->with([
-                'error' => __('Provider not found.'),
-                'group' => 'provider',
-            ]);
+            return Redirect::route('providers.index')->with($this->createToast('error', __('providers.not_found'), 'provider'));
         }
 
         $provider->update($request->validated());
 
-        return Redirect::route('provider.index')->with([
-            'success' => __('Provider updated successfully.'),
-            'group' => 'provider-update-' . $provider->id,
-        ]);
+        return Redirect::route('providers.index')->with($this->createToast('success', __('providers.updated'), 'provider-update-' . $provider->id));
     }
 
     /**
-     * Remove the specified provider from storage.
+     * Elimina el proveedor especificado de la base de datos.
      */
     public function destroy($id): RedirectResponse
     {
         $provider = Provider::find($id);
 
         if (!$provider) {
-            return Redirect::route('provider.index')->with([
-                'error' => __('Provider not found or already deleted.'),
-                'group' => 'provider',
-            ]);
+            return Redirect::route('providers.index')->with($this->createToast('error', __('providers.not_found_deleted'), 'provider'));
         }
 
         $provider->delete();
 
-        return Redirect::route('provider.index')->with([
-            'success' => __('Provider deleted successfully.'),
-            'group' => 'provider-delete-' . $id,
-        ]);
+        return Redirect::route('providers.index')->with($this->createToast('success', __('providers.deleted'), 'provider-delete-' . $id));
     }
 }

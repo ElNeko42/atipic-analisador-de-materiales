@@ -54,29 +54,27 @@ const updatePassword = () => {
 </script>
 
 <template>
-    <Head :title="__('Profile')" />
+    <Head :title="$t('Profile')" />
 
     <AuthenticatedLayout>
         <template #header>
-            <h2
-                class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200"
-            >
-                {{ __('Profile') }}
+            <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
+                {{ $t('Profile') }}
             </h2>
         </template>
 
-        <div class="py-12">
+        <div class="p-6">
             <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
                 <!-- Update Profile Information -->
                 <div class="bg-white dark:bg-gray-800 p-4 shadow sm:rounded-lg sm:p-8">
                     <section class="max-w-xl">
                         <header>
                             <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-                                {{ __('Update Profile Information') }}
+                                {{ $t('Update Profile Information') }}
                             </h2>
 
                             <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                                {{ __("Update your account's profile information and email address.") }}
+                                {{ $t("Update your account's profile information and email address.") }}
                             </p>
                         </header>
 
@@ -85,7 +83,7 @@ const updatePassword = () => {
                             class="mt-6 space-y-6"
                         >
                             <div>
-                                <InputLabel for="name" :value="__('Name')" />
+                                <InputLabel for="name" :value="$t('Name')" />
                                 <TextInput
                                     id="name"
                                     type="text"
@@ -99,7 +97,7 @@ const updatePassword = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="email" :value="__('Email')" />
+                                <InputLabel for="email" :value="$t('Email')" />
                                 <TextInput
                                     id="email"
                                     type="email"
@@ -113,14 +111,14 @@ const updatePassword = () => {
 
                             <div v-if="mustVerifyEmail && user.email_verified_at === null">
                                 <p class="mt-2 text-sm text-gray-800 dark:text-gray-200">
-                                    {{ __('Your email address is unverified.') }}
+                                    {{ $t('Your email address is unverified.') }}
                                     <Link
                                         :href="route('verification.send')"
                                         method="post"
                                         as="button"
                                         class="rounded-md text-sm text-gray-600 dark:text-gray-400 underline hover:text-gray-900 dark:hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
                                     >
-                                        {{ __('Click here to re-send the verification email.') }}
+                                        {{ $t('Click here to re-send the verification email.') }}
                                     </Link>
                                 </p>
 
@@ -128,12 +126,12 @@ const updatePassword = () => {
                                     v-show="status === 'verification-link-sent'"
                                     class="mt-2 text-sm font-medium text-green-600 dark:text-green-400"
                                 >
-                                    {{ __('A new verification link has been sent to your email address.') }}
+                                    {{ $t('A new verification link has been sent to your email address.') }}
                                 </div>
                             </div>
 
                             <div class="flex items-center gap-4">
-                                <PrimaryButton :disabled="profileForm.processing">{{ __('Save') }}</PrimaryButton>
+                                <PrimaryButton :disabled="profileForm.processing">{{ $t('Save') }}</PrimaryButton>
 
                                 <Transition
                                     enter-active-class="transition ease-in-out"
@@ -145,7 +143,7 @@ const updatePassword = () => {
                                         v-if="profileForm.recentlySuccessful"
                                         class="text-sm text-gray-600 dark:text-gray-400"
                                     >
-                                        {{ __('Saved.') }}
+                                        {{ $t('Saved.') }}
                                     </p>
                                 </Transition>
                             </div>
@@ -158,17 +156,17 @@ const updatePassword = () => {
                     <section class="max-w-xl">
                         <header>
                             <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-                                {{ __('Update Password') }}
+                                {{ $t('Update Password') }}
                             </h2>
 
                             <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                                {{ __('Ensure your account is using a long, random password to stay secure.') }}
+                                {{ $t('Ensure your account is using a long, random password to stay secure.') }}
                             </p>
                         </header>
 
                         <form @submit.prevent="updatePassword" class="mt-6 space-y-6">
                             <div>
-                                <InputLabel for="current_password" :value="__('Current Password')" />
+                                <InputLabel for="current_password" :value="$t('Current Password')" />
                                 <TextInput
                                     id="current_password"
                                     ref="currentPasswordInput"
@@ -184,7 +182,7 @@ const updatePassword = () => {
                             </div>
 
                             <div>
-                                <InputLabel for="password" :value="__('New Password')" />
+                                <InputLabel for="password" :value="$t('New Password')" />
                                 <TextInput
                                     id="password"
                                     ref="passwordInput"
@@ -199,7 +197,7 @@ const updatePassword = () => {
                             <div>
                                 <InputLabel
                                     for="password_confirmation"
-                                    :value="__('Confirm Password')"
+                                    :value="$t('Confirm Password')"
                                 />
 
                                 <TextInput
@@ -217,7 +215,7 @@ const updatePassword = () => {
                             </div>
 
                             <div class="flex items-center gap-4">
-                                <PrimaryButton :disabled="passwordForm.processing">{{ __('Save') }}</PrimaryButton>
+                                <PrimaryButton :disabled="passwordForm.processing">{{ $t('Save') }}</PrimaryButton>
 
                                 <Transition
                                     enter-active-class="transition ease-in-out"
@@ -229,7 +227,7 @@ const updatePassword = () => {
                                         v-if="passwordForm.recentlySuccessful"
                                         class="text-sm text-gray-600 dark:text-gray-400"
                                     >
-                                        {{ __('Saved.') }}
+                                        {{ $t('Saved.') }}
                                     </p>
                                 </Transition>
                             </div>

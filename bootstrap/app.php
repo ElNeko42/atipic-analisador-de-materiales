@@ -25,8 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (NotFoundHttpException $e, Request $request) {
             if ($request->header('X-Inertia')) {
                 return back()->with([
-                    'error' => __('The requested resource was not found.'),
-                    'group' => 'not-found',
+                    'toastType' => 'error',
+                    'toastMessage' => __('The requested resource was not found.'),
                 ]);
             }
         });

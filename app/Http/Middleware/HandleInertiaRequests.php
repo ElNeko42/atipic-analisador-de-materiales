@@ -37,18 +37,10 @@ class HandleInertiaRequests extends Middleware
             'locale' => function () {
                 return app()->getLocale();
             },
-            'translations' => function () {
-                $locale = app()->getLocale();
-                $file = base_path("lang/$locale.json");
-                return file_exists($file) ? json_decode(file_get_contents($file), true) : [];
-            },
             'flash' => [
-                'message' => fn() => $request->session()->get('message'),
-                'success' => fn() => $request->session()->get('success'),
-                'error' => fn() => $request->session()->get('error'),
-                'warning' => fn() => $request->session()->get('warning'),
-                'info' => fn() => $request->session()->get('info'),
-                'group' => fn() => $request->session()->get('group'),
+                'toastType' => fn() => $request->session()->get('toastType'),
+                'toastMessage' => fn() => $request->session()->get('toastMessage'),
+                'toastGroup' => fn() => $request->session()->get('toastGroup'),
             ],
         ];
     }

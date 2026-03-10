@@ -4,9 +4,6 @@ import TextInput from '@/Components/TextInput.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import { ref, watch } from 'vue';
-import { useTranslation } from '@/Composables/useTranslation';
-
-const { __ } = useTranslation();
 
 const props = defineProps({
     show: {
@@ -38,7 +35,7 @@ const confirm = () => {
     <Modal :show="show" @close="emit('close')">
         <div class="p-6">
             <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-                {{ __('Edit Conversation Title') }}
+                {{ $t('Edit Conversation Title') }}
             </h2>
 
             <div class="mt-4">
@@ -46,17 +43,17 @@ const confirm = () => {
                     v-model="title"
                     type="text"
                     class="mt-1 block w-full"
-                    :placeholder="__('New Title')"
+                    :placeholder="$t('New Title')"
                     @keyup.enter="confirm"
                 />
             </div>
 
             <div class="mt-6 flex justify-end gap-3">
                 <SecondaryButton @click="emit('close')">
-                    {{ __('Cancel') }}
+                    {{ $t('Cancel') }}
                 </SecondaryButton>
                 <PrimaryButton @click="confirm">
-                    {{ __('Save') }}
+                    {{ $t('Save') }}
                 </PrimaryButton>
             </div>
         </div>

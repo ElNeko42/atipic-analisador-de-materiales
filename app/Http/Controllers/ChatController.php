@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\ChatSession;
-use App\Models\ChatMessage;
 use App\Services\N8nService;
 use Exception;
 use Illuminate\Http\Request;
@@ -22,13 +21,13 @@ class ChatController extends Controller
     }
 
     /**
-     * Display the chat interface.
+     * Muestra la interfaz de chat.
      */
     public function index($sessionId = null)
     {
         $user = Auth::user();
 
-        // Get all user sessions ordered by pinned first, then latest activity
+        // Obtiene todas las sesiones del usuario ordenadas por fijadas primero, luego por la última actividad
         $sessions = $user->chatSessions()
             ->withMax('messages as latest_message_at', 'created_at')
             ->orderBy('is_pinned', 'desc')
@@ -41,7 +40,7 @@ class ChatController extends Controller
             $currentSession = $user->chatSessions()->where('session_id', $sessionId)->first();
 
             if ($currentSession) {
-                // Load messages for this session
+                // Carga los mensajes de esta sesión
                 $dbMessages = $currentSession->messages()
                     ->orderBy('created_at', 'asc')
                     ->get();
@@ -50,7 +49,7 @@ class ChatController extends Controller
                     $content = '';
                     $isUser = false;
 
-                    // Parse message content based on structure
+                    // Analiza el contenido del mensaje según su estructura
                     if (is_array($msg->message)) {
                         $type = $msg->message['type'] ?? 'unknown';
 
@@ -59,14 +58,14 @@ class ChatController extends Controller
                             $content = trim($msg->message['content'] ?? '');
                         } else if ($type === 'ai') {
                             $isUser = false;
-                            // Try to extract the actual output text from nested JSON string if present
+                            // Intenta extraer el texto de salida real de una cadena JSON anidada si está presente
                             $rawContent = $msg->message['content'] ?? '';
 
-                            // Check if content is a JSON string (double encoded)
+                            // Verifica si el contenido es una cadena JSON (doblemente codificada)
                             if (is_string($rawContent) && (str_starts_with($rawContent, '{') || str_starts_with($rawContent, '['))) {
                                 try {
                                     $parsed = json_decode($rawContent, true);
-                                    // Handle deeply nested output structure from data example
+                                    // Maneja la estructura de salida profundamente anidada del ejemplo de datos
                                     $content = $parsed['output']['output'] ?? ($parsed['output'] ?? $rawContent);
                                 } catch (\Exception $e) {
                                     $content = $rawContent;
@@ -92,11 +91,17 @@ class ChatController extends Controller
             'sessions' => $sessions,
             'currentSessionId' => $sessionId,
             'initialMessages' => $messages,
+            'agent' => [
+                'name' => 'ValerIAn',
+                'description' => 'analista de precios',
+                'avatar' => 'https://ui-avatars.com/api/?name=ValerIAn',
+                'welcome_message' => 'Hola. Soy <b>ValerIAn</b>, tu asistente premium de Atipic. Mi función principal es optimizar tu cadena de suministro localizando los mejores precios y proveedores en nuestra base de datos. ¿En qué comparativa de productos puedo ayudarte hoy?',
+            ],
         ]);
     }
 
     /**
-     * Handle incoming chat messages.
+     * Maneja los mensajes de chat entrantes.
      */
     public function send(Request $request)
     {
@@ -109,20 +114,20 @@ class ChatController extends Controller
         $messageText = $request->input('message');
         $user = Auth::user();
 
-        // 1. Ensure ChatSession exists or create it
+        // 1. Asegura que la sesión de chat exista o créala
         $session = ChatSession::firstOrCreate(
             ['session_id' => $sessionId],
             [
                 'user_id' => $user->id,
-                'title' => Str::limit($messageText, 30) // Initial title from first message
+                'title' => Str::limit($messageText, 30)
             ]
         );
 
-        // Update timestamp for sorting
+        // Actualiza la marca de tiempo para la clasificación
         $session->touch();
 
         try {
-            // 2. Send to N8N
+            // 2. Enviar a N8N
             $n8nResponse = $this->n8nService->sendChatMessage(
                 $messageText,
                 $sessionId
@@ -136,7 +141,7 @@ class ChatController extends Controller
     }
 
     /**
-     * Update session title.
+     * Actualiza el título de la sesión.
      */
     public function update(Request $request, $sessionId)
     {
@@ -156,7 +161,7 @@ class ChatController extends Controller
     }
 
     /**
-     * Pin/Unpin session.
+     * Fija/Desfija la sesión.
      */
     public function pin($sessionId)
     {
@@ -172,7 +177,7 @@ class ChatController extends Controller
     }
 
     /**
-     * Soft delete session.
+     * Elimina la sesión.
      */
     public function destroy($sessionId)
     {

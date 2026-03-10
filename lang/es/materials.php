@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'title' => 'Materiales',
+    'single' => 'Material',
+    'add' => 'Añadir Material',
+    'edit' => 'Editar Material',
+    'delete' => 'Eliminar Material',
+    'delete_confirm_title' => 'Confirmar eliminación material',
+    'delete_confirm_message' => '¿Estás seguro de que deseas eliminar este material?',
+    'created' => 'Material creado correctamente.',
+    'updated' => 'Material actualizado correctamente.',
+    'deleted' => 'Material eliminado correctamente.',
+    'name' => 'Nombre',
+    'model' => 'Modelo',
+    'description' => 'Descripción',
+    'color' => 'Color',
+    'dimensions' => 'Dimensiones',
+    'tags' => 'Etiquetas (separadas por comas)',
+    'unit' => 'Unidad',
+    'not_found' => 'Material no encontrado.',
+    'not_found_deleted' => 'Material no encontrado o ya eliminado.',
+    'count' => 'Nº Materiales',
+    'none_found' => 'No se encontraron materiales.',
+];

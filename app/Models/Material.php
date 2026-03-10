@@ -22,7 +22,7 @@ class Material extends Model
     ];
 
     /**
-     * The attributes that should be cast.
+     * Los atributos que deben ser convertidos.
      *
      * @var array<string, string>
      */
@@ -31,7 +31,7 @@ class Material extends Model
     ];
 
     /**
-     * Get the provider materials for this material.
+     * Obtiene los materiales del proveedor para este material.
      */
     public function providerMaterials(): HasMany
     {

@@ -1,0 +1,37 @@
+<?php
+
+return [
+    'title' => 'Proveedores',
+    'single' => 'Proveedor',
+    'add' => 'Añadir Proveedor',
+    'edit' => 'Editar Proveedor',
+    'delete' => 'Eliminar Proveedor',
+    'delete_confirm_title' => 'Confirmar eliminación proveedor',
+    'delete_confirm_message' => '¿Estás seguro de que deseas eliminar este proveedor?',
+    'created' => 'Proveedor creado correctamente.',
+    'updated' => 'Proveedor actualizado correctamente.',
+    'deleted' => 'Proveedor eliminado correctamente.',
+    'name' => 'Nombre',
+    'address' => 'Dirección',
+    'nif' => 'NIF',
+    'phone' => 'Teléfono',
+    'email' => 'Correo electrónico',
+    'files_count' => 'Nº Archivos',
+    'materials_count' => 'Nº Materiales',
+    'website' => 'Sitio web',
+    'notes' => 'Notas',
+    'not_found' => 'Proveedor no encontrado.',
+    'not_found_deleted' => 'Proveedor no encontrado o ya eliminado.',
+    'none_found' => 'No se encontraron proveedores.',
+    'view_materials' => 'Ver materiales',
+    'materials' => [
+        'name' => 'Nombre',
+        'file' => 'Archivo',
+        'reference' => 'Referencia',
+        'description' => 'Descripción',
+        'quantity' => 'Cantidad',
+        'discount' => 'Descuento',
+        'price' => 'Precio',
+        'for' => 'Materiales de',
+    ]
+];

@@ -3,19 +3,22 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router } from '@inertiajs/vue3';
 import { ref, onMounted, nextTick } from 'vue';
 import axios from 'axios';
-import { useTranslation } from '@/Composables/useTranslation';
+import { trans } from 'laravel-vue-i18n';
 import ChatSidebar from '@/Components/Chat/ChatSidebar.vue';
 import ChatMessageList from '@/Components/Chat/ChatMessageList.vue';
 import ChatInput from '@/Components/Chat/ChatInput.vue';
 import EditSessionModal from '@/Components/Chat/EditSessionModal.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
-
-const { __ } = useTranslation();
+import { Download } from 'lucide-vue-next';
 
 const props = defineProps({
     sessions: Array,
     currentSessionId: String,
     initialMessages: Array,
+    agent: {
+        type: Object,
+        required: true,
+    },
 });
 
 // ── State ────────────────────────────────────────────────────────────────────
@@ -38,7 +41,7 @@ onMounted(async () => {
         sessionId.value = generateSessionId();
         messages.value.push({
             id: Date.now(),
-            text: __('Hello! I am your AI assistant. How can I help you today?'),
+            text: props.agent.welcome_message,
             isUser: false,
             timestamp: new Date(),
         });
@@ -109,7 +112,7 @@ const sendMessage = async () => {
         console.error('Chat error:', error);
         messages.value.push({
             id: Date.now() + 1,
-            text: __('Sorry, I encountered an error communicating with the server.'),
+            text: trans('Sorry, I encountered an error communicating with the server.'),
             isUser: false,
             timestamp: new Date(),
             isError: true,
@@ -120,7 +123,7 @@ const sendMessage = async () => {
     }
 };
 
-const createNewChat = () => router.visit(route('chat'));
+const createNewConversation = () => router.visit(route('chat'));
 
 // ── Sidebar Actions ──────────────────────────────────────────────────────────
 const pinSession = (session) => {
@@ -173,55 +176,72 @@ const deleteSession = () => {
 </script>
 
 <template>
-    <Head title="Chat IA" />
+    <Head :title="$t('Chat IA')" />
 
     <AuthenticatedLayout>
         <template #header>
             <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                {{ __('Chat IA') }}
+                {{ $t('Chat IA') }}
             </h2>
         </template>
 
-        <div class="h-[calc(100vh-190px)] min-h-[500px]">
-            <div class="w-full mx-auto h-full">
-                <div class="flex h-full gap-4 overflow-hidden">
-                    
-                    <!-- Sidebar -->
-                    <ChatSidebar
-                        :sessions="sessions"
-                        :current-session-id="sessionId"
-                        @new-chat="createNewChat"
-                        @pin="pinSession"
-                        @edit="openEditModal"
-                        @delete="confirmDeletion"
-                    />
+        <div class="flex h-[calc(100vh-70px)] overflow-hidden">
+            <!-- Sidebar -->
+            <ChatSidebar
+                :sessions="sessions"
+                :current-session-id="sessionId"
+                @new-chat="createNewConversation"
+                @pin="pinSession"
+                @edit="openEditModal"
+                @delete="confirmDeletion"
+            />
 
-                    <!-- Main Chat Area -->
-                    <div class="flex-1 bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg flex flex-col overflow-hidden border border-gray-200 dark:border-gray-700">
-                        <div class="p-6 flex flex-col h-full overflow-hidden">
-                            <!-- Empty state -->
-                            <div v-if="!sessionId && messages.length === 0" class="flex-1 flex items-center justify-center">
-                                <div class="text-center text-gray-500">
-                                    <p>{{ __('Start a new conversation') }}</p>
-                                </div>
+            <!-- Main Chat Area -->
+            <div class="flex-1 flex flex-col overflow-hidden">
+                <!-- Header Chat -->
+                <div class="flex items-center justify-between px-8 py-4 border-b border-slate-200 dark:border-white/5 bg-white/30 dark:bg-transparent backdrop-blur-md">
+                    <div class="flex items-center gap-4">
+                        <div class="relative">
+                            <img :alt="agent.description" class="h-12 w-12 rounded-xl object-cover ring-2 ring-white/10" :src="agent.avatar">
+                            <div class="absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full bg-emerald-500 border-2 border-[#0f172a]">
                             </div>
-                            
-                            <!-- Messages -->
-                            <ChatMessageList
-                                v-else
-                                ref="chatContainer"
-                                :messages="messages"
-                                :is-processing="isProcessing"
-                            />
-
-                            <!-- Input -->
-                            <ChatInput
-                                v-model="userInput"
-                                :is-processing="isProcessing"
-                                @send="sendMessage"
-                            />
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold leading-none text-slate-800 dark:text-slate-100">{{ agent.name }}</h3>
+                            <p class="text-xs text-[#64748b] font-medium mt-1">{{ agent.description }}</p>
                         </div>
                     </div>
+                    <div class="flex items-center gap-2">
+                        <button class="flex h-10 px-4 items-center gap-2 rounded-xl glass-card hover:bg-[#64748b]/10 transition-colors text-slate-700 dark:text-slate-200 cursor-not-allowed">
+                            <Download class="w-4 h-4" />
+                            <span class="text-xs font-bold">{{ $t('Export') }}</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex-1 flex flex-col h-full overflow-hidden p-2">
+                    <!-- Empty state -->
+                    <div v-if="!sessionId && messages.length === 0" class="flex-1 flex items-center justify-center">
+                        <div class="text-center text-gray-500">
+                            <p>{{ $t('Start a new conversation') }}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Messages -->
+                    <ChatMessageList
+                        v-else
+                        ref="chatContainer"
+                        :messages="messages"
+                        :is-processing="isProcessing"
+                        :agent="agent"
+                    />
+
+                    <!-- Input -->                    
+                    <ChatInput
+                        v-model="userInput"
+                        :is-processing="isProcessing"
+                        @send="sendMessage"
+                    />
                 </div>
             </div>
         </div>
@@ -237,10 +257,10 @@ const deleteSession = () => {
         <!-- Delete Confirmation Modal -->
         <ConfirmationModal
             :show="showDeleteModal"
-            :title="__('Are you sure you want to delete this conversation?')"
-            :message="__('This action cannot be undone and the conversation will be moved to the trash.')"
-            :confirm-text="__('Delete Conversation')"
-            :cancel-text="__('Cancel')"
+            :title="$t('Are you sure you want to delete this conversation?')"
+            :message="$t('This action cannot be undone and the conversation will be moved to the trash.')"
+            :confirm-text="$t('Delete Conversation')"
+            :cancel-text="$t('Cancel')"
             @close="showDeleteModal = false"
             @confirm="deleteSession"
         />

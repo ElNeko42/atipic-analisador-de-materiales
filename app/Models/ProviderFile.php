@@ -22,7 +22,7 @@ class ProviderFile extends Model
     ];
 
     /**
-     * The attributes that should be cast.
+     * Los atributos que deben ser convertidos.
      *
      * @var array<string, string>
      */
@@ -32,7 +32,7 @@ class ProviderFile extends Model
     ];
 
     /**
-     * Get the provider that owns the file.
+     * Obtiene el proveedor que posee el archivo.
      */
     public function provider(): BelongsTo
     {
@@ -40,7 +40,7 @@ class ProviderFile extends Model
     }
 
     /**
-     * Get the provider materials associated with this file.
+     * Obtiene los materiales del proveedor asociados con este archivo.
      */
     public function providerMaterials(): HasMany
     {

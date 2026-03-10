@@ -9,7 +9,7 @@ trait HandlesValidationErrors
     public $groupName = null;
 
     /**
-     * Handle a failed validation attempt.
+     * Maneja un intento de validación fallido.
      *
      * @param  \Illuminate\Contracts\Validation\Validator  $validator
      * @return void
@@ -18,8 +18,9 @@ trait HandlesValidationErrors
      */
     protected function failedValidation(Validator $validator)
     {
-        session()->flash('error', __('The given data was invalid.'));
-        session()->flash('group', $this->groupName);
+        session()->flash('toastType', 'error');
+        session()->flash('toastMessage', __('The given data was invalid.'));
+        session()->flash('toastGroup', $this->groupName);
 
         parent::failedValidation($validator);
     }

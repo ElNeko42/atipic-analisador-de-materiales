@@ -25,10 +25,10 @@ const submit = () => {
 
 <template>
     <GuestLayout>
-        <Head :title="__('Forgot Password')" />
+        <Head :title="$t('Forgot Password')" />
 
         <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-            {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
+            {{ $t('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
         </div>
 
         <div
@@ -40,7 +40,7 @@ const submit = () => {
 
         <form @submit.prevent="submit">
             <div>
-                <InputLabel for="email" :value="__('Email')" />
+                <InputLabel for="email" :value="$t('Email')" />
                 <TextInput
                     id="email"
                     type="email"
@@ -58,7 +58,7 @@ const submit = () => {
                     :class="{ 'opacity-25': form.processing }"
                     :disabled="form.processing"
                 >
-                    {{ __('Email Password Reset Link') }}
+                    {{ $t('Email Password Reset Link') }}
                 </PrimaryButton>
             </div>
         </form>
@@ -66,7 +66,7 @@ const submit = () => {
         <div class="mt-8 pt-6 border-t border-gray-100 dark:border-gray-800 flex justify-center">
             <Link :href="route('login')">
                 <SecondaryButton>
-                    {{ __('Back to Login') }}
+                    {{ $t('Back to Login') }}
                 </SecondaryButton>
             </Link>
         </div>

@@ -19,7 +19,7 @@ class ImportController extends Controller
     }
 
     /**
-     * Display the import view.
+     * Muestra la vista de importación de archivos.
      */
     public function index(): Response
     {
@@ -27,7 +27,7 @@ class ImportController extends Controller
     }
 
     /**
-     * Handle the import file upload to n8n for processing.
+     * Maneja la carga de archivos de importación a n8n para su procesamiento.
      */
     public function send(Request $request)
     {
@@ -50,12 +50,12 @@ class ImportController extends Controller
 
             return back()->with('data', [
                 'success' => true,
-                'message' => 'Files sent to AI for processing.',
+                'message' => __('Files sent to AI for processing.'),
                 'results' => $results
             ]);
         } catch (Exception $e) {
             Log::error('Import processing error: ' . $e->getMessage());
-            return back()->withErrors(['error' => 'Failed to process files with AI service.']);
+            return back()->withErrors(['error' => __('Failed to process files with AI service.')]);
         }
     }
 }

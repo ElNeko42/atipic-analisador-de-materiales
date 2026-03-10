@@ -20,15 +20,15 @@ const submit = () => {
 
 <template>
     <GuestLayout>
-        <Head :title="__('Confirm Password')" />
+        <Head :title="$t('Confirm Password')" />
 
         <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-            {{ __('This is a secure area of the application. Please confirm your password before continuing.') }}
+            {{ $t('This is a secure area of the application. Please confirm your password before continuing.') }}
         </div>
 
         <form @submit.prevent="submit">
             <div>
-                <InputLabel for="password" :value="__('Password')" />
+                <InputLabel for="password" :value="$t('Password')" />
                 <TextInput
                     id="password"
                     type="password"
@@ -47,7 +47,7 @@ const submit = () => {
                     :class="{ 'opacity-25': form.processing }"
                     :disabled="form.processing"
                 >
-                    {{ __('Confirm') }}
+                    {{ $t('Confirm') }}
                 </PrimaryButton>
             </div>
         </form>

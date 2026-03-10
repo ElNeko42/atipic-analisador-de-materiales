@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'title' => 'Materials',
+    'single' => 'Material',
+    'add' => 'Add Material',
+    'edit' => 'Edit Material',
+    'delete' => 'Delete Material',
+    'delete_confirm_title' => 'Confirm Material Deletion',
+    'delete_confirm_message' => 'Are you sure you want to delete this material?',
+    'created' => 'Material created successfully.',
+    'updated' => 'Material updated successfully.',
+    'deleted' => 'Material deleted successfully.',
+    'name' => 'Name',
+    'model' => 'Model',
+    'description' => 'Description',
+    'color' => 'Color',
+    'dimensions' => 'Dimensions',
+    'tags' => 'Tags (comma separated)',
+    'unit' => 'Unit',
+    'not_found' => 'Material not found.',
+    'not_found_deleted' => 'Material not found or already deleted.',
+    'count' => 'No. of Materials',
+    'none_found' => 'No materials found.',
+];

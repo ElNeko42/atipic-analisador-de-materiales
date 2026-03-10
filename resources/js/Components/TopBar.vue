@@ -5,11 +5,8 @@ import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
-import { Link, usePage } from '@inertiajs/vue3';
-import { MessageSquare, FileUp, Truck, Package, User, LogOut, Settings, ChevronDown, Menu, X } from 'lucide-vue-next';
-
-const page = usePage();
-const __ = (key) => page.props.translations[key] || key;
+import { Link } from '@inertiajs/vue3';
+import { MessageSquareText, ArrowDownUp, Users, Package, User, LogOut, Settings, ChevronDown, Menu, X } from 'lucide-vue-next';
 
 const showingNavigationDropdown = ref(false);
 </script>
@@ -19,13 +16,17 @@ const showingNavigationDropdown = ref(false);
         <!-- Primary Navigation Menu -->
         <div class="px-4 sm:px-6 lg:px-8 w-full">
             <div class="flex h-16 justify-between items-center">
-                <!-- Logo (Left) -->
-                <div class="flex shrink-0 items-center w-1/4">
+
+                <!-- Logo + Page Title (Left) -->
+                <div class="flex items-center w-1/4 gap-4">
                     <Link :href="route('chat')">
                         <ApplicationLogo
                             class="block h-9 w-auto fill-current text-gray-800 dark:text-gray-200"
                         />
                     </Link>
+                    <span v-if="$slots.header">
+                        <slot name="header" />
+                    </span>
                 </div>
 
                 <!-- Navigation Links (Centered) -->
@@ -35,29 +36,29 @@ const showingNavigationDropdown = ref(false);
                             :href="route('chat')"
                             :active="route().current('chat')"
                         >
-                            <MessageSquare class="w-4 h-4 mr-2" />
-                            {{ __('Chat') }}
+                            <MessageSquareText class="w-4 h-4 mr-2" />
+                            {{ $t('Chat') }}
                         </NavLink>
                         <NavLink
                             :href="route('import')"
                             :active="route().current('import')"
                         >
-                            <FileUp class="w-4 h-4 mr-2" />
-                            {{ __('Import') }}
+                            <ArrowDownUp class="w-4 h-4 mr-2" />
+                            {{ $t('Import') }}
                         </NavLink>
                         <NavLink
-                            :href="route('provider.index')"
-                            :active="route().current('provider.*')"
+                            :href="route('providers.index')"
+                            :active="route().current('providers.*')"
                         >
-                            <Truck class="w-4 h-4 mr-2" />
-                            {{ __('Providers') }}
+                            <Users class="w-4 h-4 mr-2" />
+                            {{ $t('providers.title') }}
                         </NavLink>
                         <NavLink
-                            :href="route('material.index')"
-                            :active="route().current('material.*')"
+                            :href="route('materials.index')"
+                            :active="route().current('materials.*')"
                         >
                             <Package class="w-4 h-4 mr-2" />
-                            {{ __('Materials') }}
+                            {{ $t('materials.title') }}
                         </NavLink>
                     </div>
                 </div>
@@ -83,7 +84,7 @@ const showingNavigationDropdown = ref(false);
                             <template #content>
                                 <DropdownLink :href="route('profile.edit')">
                                     <Settings class="w-4 h-4 mr-2 inline" />
-                                    {{ __('Profile') }}
+                                    {{ $t('Profile') }}
                                 </DropdownLink>
                                 <DropdownLink
                                     :href="route('logout')"
@@ -91,7 +92,7 @@ const showingNavigationDropdown = ref(false);
                                     as="button"
                                 >
                                     <LogOut class="w-4 h-4 mr-2 inline" />
-                                    {{ __('Log Out') }}
+                                    {{ $t('Log Out') }}
                                 </DropdownLink>
                             </template>
                         </Dropdown>
@@ -125,8 +126,8 @@ const showingNavigationDropdown = ref(false);
                     :active="route().current('chat')"
                 >
                     <div class="flex items-center">
-                        <MessageSquare class="w-4 h-4 mr-2" />
-                        {{ __('Chat') }}
+                        <MessageSquareText class="w-4 h-4 mr-2" />
+                        {{ $t('Chat') }}
                     </div>
                 </ResponsiveNavLink>
                 <ResponsiveNavLink
@@ -134,26 +135,26 @@ const showingNavigationDropdown = ref(false);
                     :active="route().current('import')"
                 >
                     <div class="flex items-center">
-                        <FileUp class="w-4 h-4 mr-2" />
-                        {{ __('Import') }}
+                        <ArrowDownUp class="w-4 h-4 mr-2" />
+                        {{ $t('Import') }}
                     </div>
                 </ResponsiveNavLink>
                 <ResponsiveNavLink
-                    :href="route('provider.index')"
-                    :active="route().current('provider.*')"
+                    :href="route('providers.index')"
+                    :active="route().current('providers.*')"
                 >
                     <div class="flex items-center">
-                        <Truck class="w-4 h-4 mr-2" />
-                        {{ __('Providers') }}
+                        <Users class="w-4 h-4 mr-2" />
+                        {{ $t('providers.title') }}
                     </div>
                 </ResponsiveNavLink>
                 <ResponsiveNavLink
-                    :href="route('material.index')"
-                    :active="route().current('material.*')"
+                    :href="route('materials.index')"
+                    :active="route().current('materials.*')"
                 >
                     <div class="flex items-center">
                         <Package class="w-4 h-4 mr-2" />
-                        {{ __('Materials') }}
+                        {{ $t('materials.title') }}
                     </div>
                 </ResponsiveNavLink>
             </div>
@@ -171,14 +172,14 @@ const showingNavigationDropdown = ref(false);
 
                 <div class="mt-3 space-y-1">
                     <ResponsiveNavLink :href="route('profile.edit')">
-                        {{ __('Profile') }}
+                        {{ $t('Profile') }}
                     </ResponsiveNavLink>
                     <ResponsiveNavLink
                         :href="route('logout')"
                         method="post"
                         as="button"
                     >
-                        {{ __('Log Out') }}
+                        {{ $t('Log Out') }}
                     </ResponsiveNavLink>
                 </div>
             </div>

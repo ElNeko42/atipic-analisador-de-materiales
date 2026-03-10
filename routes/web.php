@@ -6,7 +6,6 @@ use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\ChatController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::middleware('auth')->group(function () {
     Route::get('/', function () {
@@ -19,9 +18,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/chat/{sessionId}/pin', [ChatController::class, 'pin'])->name('chat.pin');
     Route::delete('/chat/{sessionId}', [ChatController::class, 'destroy'])->name('chat.destroy');
 
-    Route::resource('provider', ProviderController::class);
-    Route::get('/provider/{provider}/materials', [ProviderController::class, 'materials'])->name('provider.materials');
-    Route::resource('material', MaterialController::class);
+    Route::resource('providers', ProviderController::class);
+    Route::get('/providers/{provider}/materials', [ProviderController::class, 'materials'])->name('providers.materials');
+    Route::resource('materials', MaterialController::class);
 
     Route::get('/import', [ImportController::class, 'index'])->name('import');
     Route::post('/import', [ImportController::class, 'send'])->name('import.send');

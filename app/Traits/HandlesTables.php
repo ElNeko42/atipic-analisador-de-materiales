@@ -2,101 +2,144 @@
 
 namespace App\Traits;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Spatie\QueryBuilder\QueryBuilder;
 
 trait HandlesTables
 {
     /**
-     * Get a default actions column configuration.
+     * Obtiene la configuración de la columna de acciones para las tablas.
      *
      * @param string $class
      * @return array
      */
-    protected function actionsColumn(string $class = 'w-24 text-right'): array
+    protected function actionsColumn(string $class = ''): array
     {
         return [
             'key' => 'actions',
             'label' => __('Actions'),
-            'sortable' => false,
-            'filterable' => false,
-            'class' => $class
+            'class' => $class,
+            'sort' => false,
+            'filter' => false,
+            'notHidable' => true,
         ];
     }
 
     /**
-     * Build a paginated table response.
+     * Obtiene los campos permitidos para ordenar en la tabla.
      *
-     * @param Builder $query
-     * @param Request $request
      * @param array $columns
-     * @param string $defaultSort
-     * @param string $defaultDirection
-     * @param string $filterPrefix
-     * @param string $perPageName
-     * @param string $pageName
-     * @param string $sortName
-     * @param string $directionName
      * @return array
      */
-    protected function buildTableData(
-        Builder $query,
-        Request $request,
-        array $columns = [],
-        string $defaultSort = 'id',
-        string $defaultDirection = 'asc',
-        string $filterPrefix = '',
-        string $perPageName = 'perPage',
-        string $pageName = 'page',
-        string $sortName = 'sort',
-        string $directionName = 'direction'
-    ): array {
-        $frontendColumns = [];
-        $filterKeys = [];
+    protected function getAllowedSorts(array $columns): array
+    {
+        return collect($columns)
+            ->filter(fn($col) => array_key_exists('sort', $col))
+            ->map(fn($col) => $col['sort'] === true ? $col['key'] : $col['sort'])
+            ->values()
+            ->toArray();
+    }
 
-        // Filtrado
-        foreach ($columns as $column) {
-            if ($column['filterable'] ?? false) {
-                $inputKey = $filterPrefix . $column['key'];
-                $filterKeys[] = $inputKey;
+    /**
+     * Obtiene los campos permitidos para filtrar en la tabla.
+     *
+     * @param array $columns
+     * @return array
+     */
+    protected function getAllowedFilters(array $columns): array
+    {
+        return collect($columns)
+            ->filter(fn($col) => array_key_exists('filter', $col))
+            ->map(fn($col) => $col['filter'] === true ? $col['key'] : $col['filter'])
+            ->values()
+            ->toArray();
+    }
 
-                $query->when($request->input($inputKey), function ($q, $val) use ($column) {
-                    $dbColumn = $column['db_column'] ?? $column['key'];
-                    $operator = $column['operator'] ?? '=';
-
-                    if ($operator === 'like') {
-                        $q->where($dbColumn, 'like', "%{$val}%");
-                    } else {
-                        $q->where($dbColumn, $operator, $val);
-                    }
-                });
-            }
-
-            unset($column['operator'], $column['db_column']);
-            $frontendColumns[] = $column;
-        }
-
-        // Ordenación
-        $sortField = $request->input($sortName, $defaultSort);
-        $sortDirection = $request->input($directionName, $defaultDirection);
-        $query->orderBy($sortField, $sortDirection);
-
-        // Paginación
-        $perPage = $request->input($perPageName, 10);
-        if ($perPage === 'all') {
-            $perPage = $query->count() ?: 1000;
-        }
-
+    /**
+     * Obtiene el estado actual de filtros y ordenamiento desde la solicitud.
+     * Usamos esto para preservar el estado en las respuestas de Inertia.
+     *
+     * @param Request $request
+     * @return array
+     */
+    protected function getTableState(Request $request): array
+    {
         return [
-            'items' => $query->paginate($perPage, ['*'], $pageName)->withQueryString(),
-            'filters' => (object) array_merge(
-                $request->only(array_merge($filterKeys, [$perPageName])),
-                [
-                    $sortName => $sortField,
-                    $directionName => $sortDirection,
-                ]
-            ),
-            'columns' => $frontendColumns,
+            'filter' => $request->input('filter', []),
+            'sort' => $request->input('sort', ''),
         ];
+    }
+
+    /**
+     * Genera el objeto de configuración para el componente DataTable en el frontend.
+     *
+     * @param string $defaultSort
+     * @param mixed $defaultPerPage
+     * @param array $perPageOptions
+     * @param bool $selectable
+     * @param bool $showColumnsToggle
+     * @return array
+     */
+    protected function getTableConfig(
+        string $defaultSort,
+        mixed $defaultPerPage = 10,
+        array $perPageOptions = [10, 25, 50, 100],
+        bool $selectable = false,
+        bool $showColumnsToggle = false,
+    ): array {
+        return [
+            'defaultSort' => $defaultSort,
+            'perPageOptions' => $perPageOptions,
+            'defaultPerPage' => $defaultPerPage,
+            'selectable' => $selectable,
+            'showColumnsToggle' => $showColumnsToggle,
+        ];
+    }
+
+    /**
+     * Prepara las columnas en un formato adecuado para el plugin @tanstack/vue-table.
+     *
+     * @param array $columns
+     * @return array
+     */
+    protected function prepareColumns(array $columns): array
+    {
+        return array_map(function ($col) {
+            $prepared = [
+                'id' => $col['key'],
+                'header' => $col['label'],
+                'enableSorting' => array_key_exists('sort', $col) && $col['sort'] !== false,
+                'enableColumnFilter' => array_key_exists('filter', $col) && $col['filter'] !== false,
+                'enableHiding' => !array_key_exists('notHidable', $col) || $col['notHidable'] !== true
+            ];
+            if ($col['key'] !== 'actions') {
+                $prepared['accessorKey'] = $col['key'];
+            }
+            if (isset($col['class'])) {
+                $prepared['meta'] = ['class' => $col['class']];
+            }
+            return $prepared;
+        }, $columns);
+    }
+
+    /**
+     * Aplica paginación a una consulta de Eloquent utilizando los parámetros de la solicitud.
+     *
+     * @param QueryBuilder $query
+     * @param Request $request
+     * @param mixed $defaultPerPage
+     * @return object
+     */
+    protected function paginateTable(QueryBuilder $query, Request $request, mixed $defaultPerPage = 10): object
+    {
+        $perPage = $request->input('perPage', $defaultPerPage);
+
+        if ($perPage === 'all') {
+            $perPage = 1000;
+        } else {
+            $perPage = is_numeric($perPage) ? min((int) $perPage, 100) : $defaultPerPage;
+        }
+
+        return $query->paginate($perPage)->appends($request->query());
     }
 }
