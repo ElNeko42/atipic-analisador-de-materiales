@@ -52,12 +52,13 @@ class N8nService
     /**
      * Envía un archivo y un mensaje opcional al webhook de importación de N8N.
      *
-     * @param UploadedFile $file El archivo a procesar.
+     * @param UploadedFile|null $file El archivo a procesar.
      * @param string|null $message Mensaje opcional que describe el archivo.
+     * @param string|null $sessionId ID de sesión para continuidad de la conversación.
      * @return array La respuesta de n8n.
      * @throws \Exception
      */
-    public function sendImportData(UploadedFile $file, ?string $message = null): array
+    public function sendImportData(?UploadedFile $file, ?string $message = null, ?string $sessionId = null): array
     {
         $url = config('services.n8n.import_webhook');
 
@@ -66,16 +67,21 @@ class N8nService
         }
 
         try {
-            $response = Http::timeout(60)
-                ->attach(
+            $http = Http::timeout(60);
+
+            if ($file) {
+                $http = $http->attach(
                     'file',
                     file_get_contents($file->getRealPath()),
                     $file->getClientOriginalName()
-                )
-                ->post($url, [
-                    'message' => $message ?? '',
-                    'timestamp' => now()->toIso8601String(),
-                ]);
+                );
+            }
+
+            $response = $http->post($url, [
+                'message' => $message ?? '',
+                'sessionId' => $sessionId,
+                'timestamp' => now()->toIso8601String(),
+            ]);
 
             if ($response->successful()) {
                 return $response->json() ?? ['message' => 'File processed successfully'];

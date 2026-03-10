@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class ChatSession extends Model
 {
     use SoftDeletes;
+    protected $table = 'chat_sessions';
 
     protected $fillable = [
         'session_id',

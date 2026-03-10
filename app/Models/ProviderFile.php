@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class ProviderFile extends Model
 {
     use HasFactory;
-
     protected $table = 'provider_files';
     public $timestamps = false;
 

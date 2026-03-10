@@ -39,6 +39,11 @@ class User extends Authenticatable
         return $this->hasMany(ChatSession::class);
     }
 
+    public function importSessions()
+    {
+        return $this->hasMany(ImportSession::class);
+    }
+
     /**
      * Get the attributes that should be cast.
      *

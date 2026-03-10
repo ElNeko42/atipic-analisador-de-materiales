@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('chat_sessions', function (Blueprint $table) {
             $table->id();
             $table->string('session_id')->unique();
-            $table->foreignId('user_id')->nullable()->constrained()->onDelete('set null');
+            $table->foreignId('user_id')->constrained();
             $table->string('title')->nullable();
             $table->boolean('is_pinned')->default(false);
             $table->json('metadata')->nullable();

@@ -29,7 +29,6 @@ class ChatController extends Controller
 
         // Obtiene todas las sesiones del usuario ordenadas por fijadas primero, luego por la última actividad
         $sessions = $user->chatSessions()
-            ->withMax('messages as latest_message_at', 'created_at')
             ->orderBy('is_pinned', 'desc')
             ->orderByRaw('COALESCE((SELECT MAX(created_at) FROM chat_messages WHERE chat_messages.session_id = chat_sessions.session_id), updated_at) DESC')
             ->get();
@@ -93,9 +92,9 @@ class ChatController extends Controller
             'initialMessages' => $messages,
             'agent' => [
                 'name' => 'ValerIAn',
-                'description' => 'analista de precios',
-                'avatar' => 'https://ui-avatars.com/api/?name=ValerIAn',
-                'welcome_message' => 'Hola. Soy <b>ValerIAn</b>, tu asistente premium de Atipic. Mi función principal es optimizar tu cadena de suministro localizando los mejores precios y proveedores en nuestra base de datos. ¿En qué comparativa de productos puedo ayudarte hoy?',
+                'description' => __('Price analyst'),
+                'avatar' => asset('images/valerian-avatar.png'),
+                'welcome_message' => __('Hello! I am ValerIAn, your premium Atipic assistant. My main function is to optimize your supply chain by finding the best prices and suppliers in our database. How can I help you with your product comparison today?'),
             ],
         ]);
     }

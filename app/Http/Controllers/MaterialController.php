@@ -23,6 +23,7 @@ class MaterialController extends Controller
     public function index(Request $request): Response
     {
         $columns = [
+            ['key' => 'id', 'label' => __('materials.id'), 'sort' => true, 'filter' => false, 'class' => 'w-16'],
             ['key' => 'name', 'label' => __('materials.name'), 'sort' => true, 'filter' => true],
             ['key' => 'model', 'label' => __('materials.model'), 'sort' => true, 'filter' => true],
             ['key' => 'description', 'label' => __('materials.description'), 'sort' => true, 'filter' => true],

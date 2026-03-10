@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'id' => 'ID',
     'title' => 'Materiales',
     'single' => 'Material',
     'add' => 'Añadir Material',
