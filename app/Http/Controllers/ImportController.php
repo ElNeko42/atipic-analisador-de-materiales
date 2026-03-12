@@ -72,86 +72,143 @@ class ImportController extends Controller
                     }
 
                     return [
-                        'id' => $msg->id,
-                        'text' => $content,
-                        'isUser' => $isUser,
+                        'id'        => $msg->id,
+                        'text'      => $content,
+                        'isUser'    => $isUser,
                         'timestamp' => $msg->created_at,
-                        'metadata' => $msg->metadata,
+                        'metadata'  => $msg->metadata ?? null,
                     ];
-                });
+                })->filter(fn($m) => $m['text'] !== '')->values();
             }
         }
 
         return Inertia::render('Import', [
-            'sessions' => $sessions,
+            'sessions'         => $sessions,
             'currentSessionId' => $sessionId,
-            'initialMessages' => $messages,
+            'initialMessages'  => $messages,
             'agent' => [
-                'name' => 'ValerIAn',
-                'description' => __('File importer'),
-                'avatar' => asset('images/valerian-avatar.png'),
+                'name'            => 'ValerIAn',
+                'description'     => __('File importer'),
+                'avatar'          => asset('images/valerian-avatar.png'),
                 'welcome_message' => __('Hello! I am the import assistant. Upload an Excel or PDF file and I will help you process suppliers and materials.'),
             ],
         ]);
     }
 
-    /**
-     * Maneja el envío de un archivo de importación y/o mensaje de conversación.
-     */
-    public function send(Request $request)
+
+    public function processMessage(Request $request)
     {
-        $request->validate([
-            'file' => 'nullable|file|mimes:xlsx,xls,pdf|max:10240',
-            'message' => 'nullable|string',
-            'sessionId' => 'required|string',
+        set_time_limit(300);
+
+        $user = Auth::user();
+        if (!$user) {
+            return response()->json(['error' => 'No autenticado'], 401);
+        }
+
+        $validated = $request->validate([
+            'session_id' => 'required|string|max:255',
+            'message'    => 'nullable|string|max:5000',
+            'file_name'  => 'nullable|string|max:255',
+            'mime_type'  => 'nullable|string|max:100',
+            'data'       => 'nullable|string',
         ]);
 
-        $sessionId = $request->input('sessionId');
-        $messageText = $request->input('message', '');
-        $user = Auth::user();
+        $sessionId   = $validated['session_id'];
+        $messageText = $validated['message'] ?? '';
+        $hasFile     = !empty($validated['data']);
+
+        if (!$hasFile && !$messageText) {
+            return response()->json([
+                'error'          => 'Debes escribir un mensaje o adjuntar un fichero.',
+                'message_status' => 'empty_request',
+            ], 422);
+        }
+
+        if ($hasFile) {
+            $allowedMimes = [
+                'application/pdf',
+                'application/vnd.ms-excel',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'text/csv',
+            ];
+
+            if (!in_array($validated['mime_type'] ?? '', $allowedMimes)) {
+                return response()->json([
+                    'error'          => 'Tipo de fichero no permitido. Se admiten: PDF, Excel, CSV.',
+                    'message_status' => 'invalid_file_type',
+                ], 422);
+            }
+
+            $estimatedSize = (int) (strlen($validated['data']) * 0.75);
+            $maxBytes      = 10 * 1024 * 1024; // 10 MB
+            if ($estimatedSize > $maxBytes) {
+                return response()->json([
+                    'error'          => 'El fichero supera el tamaño máximo de 10 MB.',
+                    'message_status' => 'file_too_large',
+                ], 422);
+            }
+        }
 
         $session = ImportSession::firstOrCreate(
             ['session_id' => $sessionId],
             [
                 'user_id' => $user->id,
-                'title' => Str::limit($messageText ?: __('New Import'), 30),
+                'title'   => Str::limit($messageText ?: ($validated['file_name'] ?? __('New Import')), 80),
             ]
         );
 
         $session->touch();
 
+        $n8nPayload = [
+            'sessionId'       => $sessionId,
+            'importSessionId' => $session->id,
+            'userId'          => $user->id,
+            'message'         => $messageText,
+            'data'            => $validated['data'] ?? null,
+            'fileName'        => $validated['file_name'] ?? null,
+            'mimeType'        => $validated['mime_type'] ?? null,
+        ];
+
         try {
-            if ($request->hasFile('file')) {
-                $n8nResponse = $this->n8nService->sendImportData(
-                    $request->file('file'),
-                    $messageText,
-                    $sessionId
-                );
-
-                if (!empty($n8nResponse['title'])) {
-                    $session->update(['title' => Str::limit($n8nResponse['title'], 50)]);
-                }
-
-                return response()->json($n8nResponse);
-            }
-
-            // Mensaje de texto sin archivo (conversación de seguimiento)
-            $n8nResponse = $this->n8nService->sendImportData(
-                null,
-                $messageText,
-                $sessionId
-            );
-
-            return response()->json($n8nResponse);
+            $responseData = $this->n8nService->sendImportMessage($n8nPayload);
         } catch (Exception $e) {
-            Log::error('Import processing error: ' . $e->getMessage());
-            return response()->json(['error' => __('Failed to process files with AI service.')], 500);
+            Log::error('ValerIAn: excepción al llamar a n8n', [
+                'session_id' => $sessionId,
+                'error'      => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'error'          => 'Error inesperado al procesar el mensaje.',
+                'message_status' => 'unexpected_error',
+            ], 500);
         }
+
+        if (is_array($responseData) && isset($responseData[0])) {
+            $responseData = $responseData[0];
+        }
+
+        $output = $responseData['output']
+            ?? $responseData['output']['output']
+            ?? $responseData['message']
+            ?? null;
+
+        if (!$output) {
+            Log::warning('ValerIAn: respuesta de n8n sin campo output', [
+                'session_id' => $sessionId,
+                'response'   => $responseData,
+            ]);
+            $output = __('The assistant has processed your request but returned no response.');
+        }
+
+        return response()->json([
+            'output'            => $output,
+            'session_id'        => $sessionId,
+            'import_session_id' => $session->id,
+            'message_status'    => 'ok',
+        ]);
     }
 
-    /**
-     * Elimina la sesión de importación.
-     */
+
     public function destroy($sessionId)
     {
         $session = Auth::user()->importSessions()

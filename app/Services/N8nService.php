@@ -58,6 +58,33 @@ class N8nService
      * @return array La respuesta de n8n.
      * @throws \Exception
      */
+    public function sendImportMessage(array $payload): array
+    {
+        $url = config('services.n8n.import_webhook');
+
+        if (!$url) {
+            throw new Exception('N8N Import configuration missing.');
+        }
+
+        try {
+            $response = Http::timeout(180)->post($url, $payload);
+
+            if ($response->successful()) {
+                return $response->json() ?? [];
+            }
+
+            Log::error('N8N Import API Error', [
+                'status' => $response->status(),
+                'body'   => $response->body(),
+            ]);
+
+            throw new Exception('Error communicating with AI service.');
+        } catch (Exception $e) {
+            Log::error('N8N Import Exception', ['error' => $e->getMessage()]);
+            throw $e;
+        }
+    }
+
     public function sendImportData(?UploadedFile $file, ?string $message = null, ?string $sessionId = null): array
     {
         $url = config('services.n8n.import_webhook');
