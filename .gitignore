@@ -25,3 +25,4 @@ Thumbs.db
 # Añadidos
 composer.lock
 package-lock.json
+/lang/php_*.json
