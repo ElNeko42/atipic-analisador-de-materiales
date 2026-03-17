@@ -1,9 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
+import FormGroup from '@/Components/Forms/FormGroup.vue';
+import PrimaryButton from '@/Components/Buttons/PrimaryButton.vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { useForm } from '@/Composables/useForm';
 import { ref } from 'vue';
@@ -82,32 +80,25 @@ const updatePassword = () => {
                             @submit.prevent="profileForm.patch(route('profile.update'))"
                             class="mt-6 space-y-6"
                         >
-                            <div>
-                                <InputLabel for="name" :value="$t('Name')" />
-                                <TextInput
-                                    id="name"
-                                    type="text"
-                                    class="mt-1 block w-full"
-                                    v-model="profileForm.name"
-                                    required
-                                    autofocus
-                                    autocomplete="off"
-                                />
-                                <InputError class="mt-2" :message="profileForm.errors.name" />
-                            </div>
+                            <FormGroup
+                                id="name"
+                                :label="$t('Name')"
+                                v-model="profileForm.name"
+                                :error="profileForm.errors.name"
+                                required
+                                autofocus
+                                autocomplete="off"
+                            />
 
-                            <div>
-                                <InputLabel for="email" :value="$t('Email')" />
-                                <TextInput
-                                    id="email"
-                                    type="email"
-                                    class="mt-1 block w-full"
-                                    v-model="profileForm.email"
-                                    required
-                                    autocomplete="off"
-                                />
-                                <InputError class="mt-2" :message="profileForm.errors.email" />
-                            </div>
+                            <FormGroup
+                                id="email"
+                                type="email"
+                                :label="$t('Email')"
+                                v-model="profileForm.email"
+                                :error="profileForm.errors.email"
+                                required
+                                autocomplete="off"
+                            />
 
                             <div v-if="mustVerifyEmail && user.email_verified_at === null">
                                 <p class="mt-2 text-sm text-gray-800 dark:text-gray-200">
@@ -165,54 +156,34 @@ const updatePassword = () => {
                         </header>
 
                         <form @submit.prevent="updatePassword" class="mt-6 space-y-6">
-                            <div>
-                                <InputLabel for="current_password" :value="$t('Current Password')" />
-                                <TextInput
-                                    id="current_password"
-                                    ref="currentPasswordInput"
-                                    v-model="passwordForm.current_password"
-                                    type="password"
-                                    class="mt-1 block w-full"
-                                    autocomplete="new-password"
-                                />
-                                <InputError
-                                    :message="passwordForm.errors.current_password"
-                                    class="mt-2"
-                                />
-                            </div>
+                            <FormGroup
+                                id="current_password"
+                                ref="currentPasswordInput"
+                                :label="$t('Current Password')"
+                                v-model="passwordForm.current_password"
+                                :error="passwordForm.errors.current_password"
+                                type="password"
+                                autocomplete="new-password"
+                            />
 
-                            <div>
-                                <InputLabel for="password" :value="$t('New Password')" />
-                                <TextInput
-                                    id="password"
-                                    ref="passwordInput"
-                                    v-model="passwordForm.password"
-                                    type="password"
-                                    class="mt-1 block w-full"
-                                    autocomplete="new-password"
-                                />
-                                <InputError :message="passwordForm.errors.password" class="mt-2" />
-                            </div>
+                            <FormGroup
+                                id="password"
+                                ref="passwordInput"
+                                :label="$t('New Password')"
+                                v-model="passwordForm.password"
+                                :error="passwordForm.errors.password"
+                                type="password"
+                                autocomplete="new-password"
+                            />
 
-                            <div>
-                                <InputLabel
-                                    for="password_confirmation"
-                                    :value="$t('Confirm Password')"
-                                />
-
-                                <TextInput
-                                    id="password_confirmation"
-                                    v-model="passwordForm.password_confirmation"
-                                    type="password"
-                                    class="mt-1 block w-full"
-                                    autocomplete="new-password"
-                                />
-
-                                <InputError
-                                    :message="passwordForm.errors.password_confirmation"
-                                    class="mt-2"
-                                />
-                            </div>
+                            <FormGroup
+                                id="password_confirmation"
+                                :label="$t('Confirm Password')"
+                                v-model="passwordForm.password_confirmation"
+                                :error="passwordForm.errors.password_confirmation"
+                                type="password"
+                                autocomplete="new-password"
+                            />
 
                             <div class="flex items-center gap-4">
                                 <PrimaryButton :disabled="passwordForm.processing">{{ $t('Save') }}</PrimaryButton>

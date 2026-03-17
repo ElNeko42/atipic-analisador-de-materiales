@@ -1,9 +1,7 @@
 <script setup>
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
+import FormGroup from '@/Components/Forms/FormGroup.vue';
+import PrimaryButton from '@/Components/Buttons/PrimaryButton.vue';
 import { Head } from '@inertiajs/vue3';
 import { useForm } from '@/Composables/useForm';
 
@@ -36,54 +34,37 @@ const submit = () => {
     <GuestLayout>
         <Head :title="$t('Reset Password')" />
 
-        <form @submit.prevent="submit">
-            <div>
-                <InputLabel for="email" :value="$t('Email')" />
-                <TextInput
-                    id="email"
-                    type="email"
-                    class="mt-1 block w-full"
-                    v-model="form.email"
-                    required
-                    autofocus
-                    autocomplete="username"
-                />
-                <InputError class="mt-2" :message="form.errors.email" />
-            </div>
+        <form @submit.prevent="submit" class="space-y-4">
+            <FormGroup
+                id="email"
+                type="email"
+                :label="$t('Email')"
+                v-model="form.email"
+                :error="form.errors.email"
+                required
+                autofocus
+                autocomplete="username"
+            />
 
-            <div class="mt-4">
-                <InputLabel for="password" :value="$t('Password')" />
-                <TextInput
-                    id="password"
-                    type="password"
-                    class="mt-1 block w-full"
-                    v-model="form.password"
-                    required
-                    autocomplete="new-password"
-                />
-                <InputError class="mt-2" :message="form.errors.password" />
-            </div>
+            <FormGroup
+                id="password"
+                type="password"
+                :label="$t('Password')"
+                v-model="form.password"
+                :error="form.errors.password"
+                required
+                autocomplete="new-password"
+            />
 
-            <div class="mt-4">
-                <InputLabel
-                    for="password_confirmation"
-                    :value="$t('Confirm Password')"
-                />
-
-                <TextInput
-                    id="password_confirmation"
-                    type="password"
-                    class="mt-1 block w-full"
-                    v-model="form.password_confirmation"
-                    required
-                    autocomplete="new-password"
-                />
-
-                <InputError
-                    class="mt-2"
-                    :message="form.errors.password_confirmation"
-                />
-            </div>
+            <FormGroup
+                id="password_confirmation"
+                type="password"
+                :label="$t('Confirm Password')"
+                v-model="form.password_confirmation"
+                :error="form.errors.password_confirmation"
+                required
+                autocomplete="new-password"
+            />
 
             <div class="mt-4 flex items-center justify-end">
                 <PrimaryButton

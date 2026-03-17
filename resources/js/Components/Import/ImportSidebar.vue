@@ -2,7 +2,7 @@
 import { ref, onMounted, computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { Plus, MoreVertical, Trash2, Search } from 'lucide-vue-next';
-import TextInput from '@/Components/TextInput.vue';
+import TextInput from '@/Components/Forms/TextInput.vue';
 
 const props = defineProps({
     sessions: {

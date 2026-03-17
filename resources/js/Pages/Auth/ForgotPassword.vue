@@ -1,10 +1,8 @@
 <script setup>
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import SecondaryButton from '@/Components/SecondaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
+import FormGroup from '@/Components/Forms/FormGroup.vue';
+import PrimaryButton from '@/Components/Buttons/PrimaryButton.vue';
+import SecondaryButton from '@/Components/Buttons/SecondaryButton.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { useForm } from '@/Composables/useForm';
 
@@ -39,19 +37,16 @@ const submit = () => {
         </div>
 
         <form @submit.prevent="submit">
-            <div>
-                <InputLabel for="email" :value="$t('Email')" />
-                <TextInput
-                    id="email"
-                    type="email"
-                    class="mt-1 block w-full"
-                    v-model="form.email"
-                    required
-                    autofocus
-                    autocomplete="username"
-                />
-                <InputError class="mt-2" :message="form.errors.email" />
-            </div>
+            <FormGroup
+                id="email"
+                type="email"
+                :label="$t('Email')"
+                v-model="form.email"
+                :error="form.errors.email"
+                required
+                autofocus
+                autocomplete="username"
+            />
 
             <div class="mt-4 flex items-center justify-end">
                 <PrimaryButton

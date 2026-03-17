@@ -1,9 +1,7 @@
 <script setup>
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
+import FormGroup from '@/Components/Forms/FormGroup.vue';
+import PrimaryButton from '@/Components/Buttons/PrimaryButton.vue';
 import { Head } from '@inertiajs/vue3';
 import { useForm } from '@/Composables/useForm';
 
@@ -27,19 +25,16 @@ const submit = () => {
         </div>
 
         <form @submit.prevent="submit">
-            <div>
-                <InputLabel for="password" :value="$t('Password')" />
-                <TextInput
-                    id="password"
-                    type="password"
-                    class="mt-1 block w-full"
-                    v-model="form.password"
-                    required
-                    autocomplete="current-password"
-                    autofocus
-                />
-                <InputError class="mt-2" :message="form.errors.password" />
-            </div>
+            <FormGroup
+                id="password"
+                type="password"
+                :label="$t('Password')"
+                v-model="form.password"
+                :error="form.errors.password"
+                required
+                autocomplete="current-password"
+                autofocus
+            />
 
             <div class="mt-4 flex justify-end">
                 <PrimaryButton

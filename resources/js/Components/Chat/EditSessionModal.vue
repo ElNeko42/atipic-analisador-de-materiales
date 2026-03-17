@@ -1,8 +1,8 @@
 <script setup>
 import Modal from '@/Components/Modal.vue';
-import TextInput from '@/Components/TextInput.vue';
-import SecondaryButton from '@/Components/SecondaryButton.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
+import TextInput from '@/Components/Forms/TextInput.vue';
+import SecondaryButton from '@/Components/Buttons/SecondaryButton.vue';
+import PrimaryButton from '@/Components/Buttons/PrimaryButton.vue';
 import { ref, watch } from 'vue';
 
 const props = defineProps({

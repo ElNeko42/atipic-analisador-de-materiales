@@ -1,8 +1,8 @@
 <script setup>
 import { computed } from 'vue';
 import Modal from '@/Components/Modal.vue';
-import DangerButton from '@/Components/DangerButton.vue';
-import SecondaryButton from '@/Components/SecondaryButton.vue';
+import DangerButton from '@/Components/Buttons/DangerButton.vue';
+import SecondaryButton from '@/Components/Buttons/SecondaryButton.vue';
 import { AlertTriangle } from 'lucide-vue-next';
 import { trans } from 'laravel-vue-i18n';
 
