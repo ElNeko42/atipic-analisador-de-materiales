@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, computed, h } from 'vue';
+import { ref, watch, computed, h, onUnmounted } from 'vue';
 import { router } from '@inertiajs/vue3';
 import {
   FlexRender,
@@ -10,10 +10,22 @@ import { ChevronUp, ChevronDown, ChevronsUpDown, X, Columns, Loader2 } from 'luc
 import Dropdown from '@/Components/Dropdown.vue';
 
 const props = defineProps({
-  columns: { type: Array, required: true },
-  data: { type: Object, required: true },
-  filters: { type: Object, required: true },
-  config: { type: Object, required: true }
+  columns: {
+    type: Array,
+    required: true,
+  },
+  data: {
+    type: Object,
+    required: true,
+  },
+  filters: {
+    type: Object,
+    required: true,
+  },
+  config: {
+    type: Object,
+    required: true,
+  },
 });
 
 const emit = defineEmits(['selection-change']);
@@ -56,9 +68,18 @@ const perPage = ref(
 // Sincronizar filtros si cambian externamente
 watch(() => props.filters.filter, (newFilters) => {
     filterState.value = { ...newFilters };
-});
+}, { deep: true });
+
+// Limpiar selección de filas cuando cambien los datos (ej: cambio de página o nuevos filtros)
+watch(() => props.data.data, () => {
+    rowSelection.value = {};
+}, { deep: true });
 
 let timeoutId;
+
+onUnmounted(() => {
+    if (timeoutId) clearTimeout(timeoutId);
+});
 
 const fetchTableData = (params, url = route(route().current(), route().params)) => {
     router.get(url, params, {
@@ -80,8 +101,20 @@ const handleFilterChange = (columnId, value) => {
 
     clearTimeout(timeoutId);
     timeoutId = setTimeout(() => {
-        fetchTableData({ sort: props.filters.sort, filter: filterState.value, perPage: perPage.value });
+        fetchTableData({ sort: props.filters.sort, filter: filterState.value, perPage: perPage.value, page: 1 });
     }, 300);
+};
+
+const updateDateRange = (columnId, index, value) => {
+    let parts = (filterState.value[columnId] || '').split(',');
+    if (parts.length < 2) parts = ['', ''];
+    parts[index] = value;
+    
+    if (!parts[0] && !parts[1]) {
+        handleFilterChange(columnId, '');
+    } else {
+        handleFilterChange(columnId, parts.join(','));
+    }
 };
 
 const handlePerPageChange = () => {
@@ -128,16 +161,34 @@ const table = useVueTable({
     const prefix = sort?.desc ? '-' : '';
     const sortField = sort ? `${prefix}${sort.id}` : '';
 
-    fetchTableData({ sort: sortField, filter: filterState.value, perPage: perPage.value });
+    fetchTableData({ sort: sortField, filter: filterState.value, perPage: perPage.value, page: 1 });
   },
   manualSorting: true,
   manualPagination: true,
   manualFiltering: true,
+  getRowId: (row, index) => row.id ? String(row.id) : String(index),
   getCoreRowModel: getCoreRowModel(),
 });
 
 const changePage = (url) => {
-  if (url) fetchTableData({}, url);
+  if (url) {
+      const urlObj = new URL(url, window.location.origin);
+      const page = urlObj.searchParams.get('page');
+      
+      fetchTableData({ 
+        sort: props.filters.sort, 
+        filter: filterState.value, 
+        perPage: perPage.value, 
+        page: page || 1 
+      });
+  }
+};
+
+const getBadgeData = (value) => {
+  if (value && typeof value === 'object' && value.type === 'badges') {
+    return value;
+  }
+  return null;
 };
 </script>
 
@@ -204,21 +255,74 @@ const changePage = (url) => {
                   </span>
                 </div>
                 <div v-if="header.column.getCanFilter()" @click.stop class="mt-1 relative">
-                  <input
-                    type="text"
-                    :value="filterState[header.column.id] || ''"
-                    @input="handleFilterChange(header.column.id, $event.target.value)"
-                    class="block w-full rounded-md border-0 py-1.5 pr-7 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-inset placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:focus:ring-indigo-500 dark:bg-gray-900 sm:text-xs sm:leading-6 font-normal"
-                    :class="filterState[header.column.id] ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
-                    :placeholder="$t('Filter...')"
-                  />
-                  <button
-                    v-if="filterState[header.column.id]"
-                    @click="handleFilterChange(header.column.id, '')"
-                    class="absolute inset-y-0 right-0 flex items-center pr-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                  >
-                    <X class="w-3.5 h-3.5" />
-                  </button>
+                  <!-- Default Text Input -->
+                  <template v-if="!header.column.columnDef.meta?.filter?.type || header.column.columnDef.meta?.filter?.type === 'text'">
+                    <input
+                      type="text"
+                      :value="filterState[header.column.id] || ''"
+                      @input="handleFilterChange(header.column.id, $event.target.value)"
+                      class="block w-full rounded-md border-0 py-1.5 pr-7 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-inset placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:focus:ring-indigo-500 dark:bg-gray-900 sm:text-xs sm:leading-6 font-normal"
+                      :class="filterState[header.column.id] ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
+                      :placeholder="$t('Filter...')"
+                    />
+                    <button
+                      v-if="filterState[header.column.id]"
+                      @click="handleFilterChange(header.column.id, '')"
+                      class="absolute inset-y-0 right-0 flex items-center pr-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                    >
+                      <X class="w-3.5 h-3.5" />
+                    </button>
+                  </template>
+
+                  <!-- Select Input -->
+                  <template v-else-if="header.column.columnDef.meta?.filter?.type === 'select' || header.column.columnDef.meta?.filter?.type === 'boolean'">
+                    <select
+                      :value="filterState[header.column.id] || ''"
+                      @change="handleFilterChange(header.column.id, $event.target.value)"
+                      class="block w-full rounded-md border-0 py-1.5 pl-3 pr-8 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-inset focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:focus:ring-indigo-500 dark:bg-gray-900 sm:text-xs sm:leading-6 font-normal appearance-none cursor-pointer"
+                      :class="filterState[header.column.id] ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
+                    >
+                      <option value="">{{ $t('All') }}</option>
+                      <template v-if="header.column.columnDef.meta?.filter?.type === 'select'">
+                        <option v-for="(label, val) in header.column.columnDef.meta?.filter?.options" :key="val" :value="val">{{ label }}</option>
+                      </template>
+                      <template v-else-if="header.column.columnDef.meta?.filter?.type === 'boolean'">
+                        <option value="1">{{ $t('Yes') }}</option>
+                        <option value="0">{{ $t('No') }}</option>
+                      </template>
+                    </select>
+                  </template>
+
+                  <!-- Date Input -->
+                  <template v-else-if="header.column.columnDef.meta?.filter?.type === 'date'">
+                    <input
+                      type="date"
+                      :value="filterState[header.column.id] || ''"
+                      @input="handleFilterChange(header.column.id, $event.target.value)"
+                      class="block w-full rounded-md border-0 py-1.5 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-inset placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:focus:ring-indigo-500 dark:bg-gray-900 sm:text-xs sm:leading-6 font-normal"
+                      :class="filterState[header.column.id] ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
+                    />
+                  </template>
+
+                  <!-- Date Range Input -->
+                  <template v-else-if="header.column.columnDef.meta?.filter?.type === 'daterange'">
+                    <div class="flex flex-col gap-1 relative">
+                      <input
+                        type="date"
+                        :value="(filterState[header.column.id] || '').split(',')[0] || ''"
+                        @input="updateDateRange(header.column.id, 0, $event.target.value)"
+                        class="block w-full rounded-md border-0 py-1 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-inset focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:focus:ring-indigo-500 dark:bg-gray-900 sm:text-xs font-normal"
+                        :class="filterState[header.column.id] ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
+                      />
+                      <input
+                        type="date"
+                        :value="(filterState[header.column.id] || '').split(',')[1] || ''"
+                        @input="updateDateRange(header.column.id, 1, $event.target.value)"
+                        class="block w-full rounded-md border-0 py-1 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-inset focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:focus:ring-indigo-500 dark:bg-gray-900 sm:text-xs font-normal"
+                        :class="filterState[header.column.id] ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
+                      />
+                    </div>
+                  </template>
                 </div>
               </div>
             </th>
@@ -233,7 +337,32 @@ const changePage = (url) => {
               :class="cell.column.columnDef.meta?.class"
             >
               <slot :name="`cell-${cell.column.id}`" :row="row.original" :value="cell.getValue()">
-                <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
+                <!-- Badge Auto-rendering logic -->
+                <template v-if="getBadgeData(cell.getValue())">
+                  <div v-if="getBadgeData(cell.getValue())?.items?.length" class="flex flex-wrap gap-1 max-w-xs">
+                    <span 
+                      v-for="(item, idx) in getBadgeData(cell.getValue()).items" 
+                      :key="idx"
+                      :class="[
+                        'inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset',
+                        item.color === 'green' ? 'bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-400/10 dark:text-green-400 dark:ring-green-500/20' : '',
+                        item.color === 'blue' ? 'bg-blue-50 text-blue-700 ring-blue-600/20 dark:bg-blue-400/10 dark:text-blue-400 dark:ring-blue-500/20' : '',
+                        item.color === 'indigo' ? 'bg-indigo-50 text-indigo-700 ring-indigo-600/20 dark:bg-indigo-400/10 dark:text-indigo-400 dark:ring-indigo-500/20' : '',
+                        item.color === 'gray' ? 'bg-gray-50 text-gray-600 ring-gray-500/10 dark:bg-gray-400/10 dark:text-gray-400 dark:ring-gray-500/20' : '',
+                        item.color === 'red' ? 'bg-red-50 text-red-700 ring-red-600/10 dark:bg-red-400/10 dark:text-red-400 dark:ring-red-500/20' : '',
+                        item.color === 'yellow' ? 'bg-yellow-50 text-yellow-800 ring-yellow-600/20 dark:bg-yellow-400/10 dark:text-yellow-500 dark:ring-yellow-500/20' : '',
+                      ]"
+                    >
+                      {{ item.label }}
+                    </span>
+                  </div>
+                  <span v-else class="text-xs text-gray-400 dark:text-gray-500 italic">
+                    {{ getBadgeData(cell.getValue())?.emptyMessage }}
+                  </span>
+                </template>
+                <template v-else>
+                  <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
+                </template>
               </slot>
             </td>
           </tr>
@@ -262,7 +391,7 @@ const changePage = (url) => {
               v-html="link.label"
               class="relative inline-flex items-center px-4 py-2 text-sm font-semibold"
               :class="[
-                link.active ? 'z-10 bg-indigo-600 dark:bg-indigo-500 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:focus-visible:outline-indigo-500' : 'text-gray-900 dark:text-gray-100 ring-1 ring-inset ring-gray-300 dark:ring-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 focus:z-20 focus:outline-offset-0',
+                link.active ? 'z-10 bg-indigo-600 dark:bg-indigo-500 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:focus-visible:outline-indigo-500' : 'text-gray-900 dark:text-gray-100 ring-1 ring-inset ring-gray-300 dark:ring-gray-600 hover:bg-gray-300 dark:hover:bg-gray-700 focus:z-20 focus:outline-offset-0 cursor-pointer',
                 i === 0 ? 'rounded-l-md' : '',
                 i === data.links.length - 1 ? 'rounded-r-md' : '',
                 !link.url ? 'opacity-50 cursor-not-allowed' : ''

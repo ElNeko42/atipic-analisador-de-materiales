@@ -42,7 +42,7 @@ class MaterialController extends Controller
 
         return Inertia::render('Materials/Index', [
             'columns' => $this->prepareColumns($columns),
-            'data' => $this->paginateTable($query, $request, $defaultPerPage),
+            'data' => $this->paginateTable($columns, $query, $request, $defaultPerPage),
             'filters' => $this->getTableState($request),
             'config' => $this->getTableConfig($defaultSort, $defaultPerPage, [25, 50, 100], false, true),
         ]);
