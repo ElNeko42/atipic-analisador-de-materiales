@@ -212,7 +212,7 @@ const deleteSession = () => {
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
-                        <button class="flex h-10 px-4 items-center gap-2 rounded-xl glass-card hover:bg-[#64748b]/10 transition-colors text-slate-700 dark:text-slate-200 cursor-not-allowed">
+                        <button class="flex h-10 px-4 items-center gap-2 rounded-xl bg-[#00aeef]/10 dark:bg-white/5 hover:bg-[#00aeef]/20 dark:hover:bg-white/10 transition-colors text-[#00aeef] dark:text-slate-200 border border-[#00aeef]/20 dark:border-white/5 cursor-not-allowed shadow-sm dark:shadow-none">
                             <Download class="w-4 h-4" />
                             <span class="text-xs font-bold">{{ $t('Export') }}</span>
                         </button>

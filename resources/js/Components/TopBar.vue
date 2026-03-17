@@ -1,32 +1,55 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
 import { Link } from '@inertiajs/vue3';
-import { MessageSquareText, ArrowDownUp, Users, Package, User, LogOut, Settings, ChevronDown, Menu, X } from 'lucide-vue-next';
+import { MessageSquareText, ArrowDownUp, Users, Package, User, LogOut, Settings, ChevronDown, Menu, X, Moon, Sun } from 'lucide-vue-next';
 
 const showingNavigationDropdown = ref(false);
+const isDark = ref(false);
+
+const toggleDarkMode = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    isDark.value = !isDark.value;    
+    if (isDark.value) {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+    } else {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('theme', 'light');
+    }
+};
+
+onMounted(() => {
+    const savedTheme = localStorage.getItem('theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;    
+    isDark.value = savedTheme === 'dark' || (!savedTheme && prefersDark);    
+    if (isDark.value) {
+        document.documentElement.classList.add('dark');
+    } else {
+        document.documentElement.classList.remove('dark');
+    }
+});
 </script>
 
 <template>
-    <nav class="border-b border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 sticky top-0 z-50">
+    <nav class="border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 sticky top-0 z-50 shadow-sm transition-colors duration-300">
         <!-- Primary Navigation Menu -->
         <div class="px-4 sm:px-6 lg:px-8 w-full">
             <div class="flex h-16 justify-between items-center">
 
                 <!-- Logo + Page Title (Left) -->
                 <div class="flex items-center w-1/4 gap-4">
-                    <Link :href="route('chat')">
+                    <Link :href="route('chat')" class="flex items-center gap-2 hover:opacity-80 transition-opacity">
                         <ApplicationLogo
-                            class="block h-9 w-auto fill-current text-gray-800 dark:text-gray-200"
+                            class="block h-8 w-auto fill-current text-[#00aeef]"
                         />
+                        <span class="hidden lg:block text-lg font-bold tracking-tight text-gray-900 dark:text-white">Brain</span>
                     </Link>
-                    <span v-if="$slots.header">
-                        <slot name="header" />
-                    </span>
                 </div>
 
                 <!-- Navigation Links (Centered) -->
@@ -71,10 +94,14 @@ const showingNavigationDropdown = ref(false);
                                 <span class="inline-flex rounded-md">
                                     <button
                                         type="button"
-                                        class="inline-flex items-center rounded-md border border-transparent bg-white dark:bg-gray-800 px-3 py-2 text-sm font-medium leading-4 text-gray-500 dark:text-gray-400 transition duration-150 ease-in-out hover:text-gray-700 dark:hover:text-gray-300 focus:outline-none cursor-pointer"
+                                        class="inline-flex items-center rounded-md border border-gray-100 dark:border-transparent bg-gray-50 dark:bg-gray-800 px-3 py-2 text-sm font-medium leading-4 text-gray-700 dark:text-gray-400 transition duration-150 ease-in-out hover:text-gray-900 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none cursor-pointer"
                                     >
-                                        <User class="w-4 h-4 mr-2" />
-                                        {{ $page.props.auth.user.name }}
+                                        <div class="flex items-center gap-2">
+                                            <div class="h-6 w-6 rounded-full bg-[#00aeef]/10 dark:bg-[#00aeef]/20 flex items-center justify-center text-[#00aeef]">
+                                                <User class="h-3.5 w-3.5" />
+                                            </div>
+                                            <span class="max-w-[100px] truncate uppercase text-[10px] tracking-wider font-bold">{{ $page.props.auth.user.name }}</span>
+                                        </div>
 
                                         <ChevronDown class="-me-0.5 ms-2 h-4 w-4 text-gray-400" />
                                     </button>
@@ -82,6 +109,13 @@ const showingNavigationDropdown = ref(false);
                             </template>
 
                             <template #content>
+                                <DropdownLink href="#" as="button" @click.stop="toggleDarkMode">
+                                    <div class="flex items-center">
+                                        <Sun v-if="isDark" class="mr-2 h-4 w-4" />
+                                        <Moon v-else class="mr-2 h-4 w-4" />
+                                        {{ isDark ? $t('Light Mode') : $t('Dark Mode') }}
+                                    </div>
+                                </DropdownLink>
                                 <DropdownLink :href="route('profile.edit')">
                                     <Settings class="w-4 h-4 mr-2 inline" />
                                     {{ $t('Profile') }}
@@ -171,6 +205,17 @@ const showingNavigationDropdown = ref(false);
                 </div>
 
                 <div class="mt-3 space-y-1">
+                    <ResponsiveNavLink
+                        href="#"
+                        as="button"
+                        @click.stop="toggleDarkMode"
+                    >
+                        <div class="flex items-center">
+                            <Sun v-if="isDark" class="mr-2 h-4 w-4" />
+                            <Moon v-else class="mr-2 h-4 w-4" />
+                            {{ isDark ? $t('Light Mode') : $t('Dark Mode') }}
+                        </div>
+                    </ResponsiveNavLink>
                     <ResponsiveNavLink :href="route('profile.edit')">
                         {{ $t('Profile') }}
                     </ResponsiveNavLink>

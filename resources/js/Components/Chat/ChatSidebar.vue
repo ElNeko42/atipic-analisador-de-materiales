@@ -61,13 +61,12 @@ const deleteSession = (session) => {
 
 <template>
     <div 
-        class="w-80 flex flex-col overflow-hidden h-full flex-shrink-0 text-gray-200 p-4"
-        style="background: rgba(16, 17, 34, 0.6); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-right: 1px solid rgba(100, 116, 139, 0.1);"
+        class="w-80 flex flex-col overflow-hidden h-full flex-shrink-0 p-4 transition-colors duration-300 border-r border-gray-200 dark:border-slate-100/10 bg-gray-50 dark:bg-slate-900/60 dark:backdrop-blur-xl"
     >
         <!-- New Conversation Button -->
         <button 
             @click="emit('new-chat')"
-            class="flex w-full items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold text-white shadow-lg shadow-[#64748b]/20 bg-[#64748b] hover:opacity-90 transition-all active:scale-[0.98] mb-6 cursor-pointer"
+            class="flex w-full items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold text-white shadow-lg shadow-[#00aeef]/20 bg-[#00aeef] hover:opacity-90 transition-all active:scale-[0.98] mb-6 cursor-pointer"
         >
             <Plus class="h-5 w-5" />
             {{ $t('New Conversation') }}
@@ -75,25 +74,25 @@ const deleteSession = (session) => {
 
         <!-- Filter Sessions Input -->
         <div class="relative mb-6">
-            <Search class="absolute h-4 w-4 left-3 top-1/2 -translate-y-1/2 text-gray-400 z-10" />
+            <Search class="absolute h-4 w-4 left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 z-10" />
             <TextInput 
                 v-model="searchQuery"
                 type="text"
-                class="w-full bg-white/5 border-white/10 rounded-xl py-2 pl-10 pr-4 text-xs text-gray-300 focus:ring-[#64748b]/50 focus:border-[#64748b]/50 transition-all placeholder:text-gray-500"
+                class="w-full bg-white dark:bg-white/5 border-gray-200 dark:border-white/10 rounded-xl py-2 pl-10 pr-4 text-xs text-gray-700 dark:text-gray-300 focus:ring-[#00aeef]/50 focus:border-[#00aeef]/50 transition-all placeholder:text-gray-400 dark:placeholder:text-gray-500 shadow-sm dark:shadow-none"
                 :placeholder="$t('Search conversations...')"
             />
         </div>
 
         <!-- Sessions List -->
-        <p class="text-center text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
+        <p class="text-[10px] font-bold uppercase tracking-widest text-[#00aeef] dark:text-slate-500 mb-2 px-2">
             {{ $t('Conversations') }}
         </p>
-        <div class="flex-1 overflow-y-auto space-y-1">
+        <div class="flex-1 overflow-y-auto space-y-1 custom-scrollbar">
             <template v-for="(session, index) in filteredSessions" :key="session.id">
                 <!-- Divider between pinned and unpinned -->
                 <div 
                     v-if="index > 0 && filteredSessions[index-1].is_pinned && !session.is_pinned"
-                    class="my-2 border-b border-gray-700/30"
+                    class="my-2 border-b border-gray-200 dark:border-gray-700/30"
                 ></div>
 
                 <div class="group relative flex items-center">
@@ -101,8 +100,8 @@ const deleteSession = (session) => {
                         :href="route('chat.show', session.session_id)"
                         class="flex-1 px-3 py-3 rounded-xl transition-all pr-10 border mb-1"
                         :class="session.session_id === currentSessionId 
-                            ? 'bg-indigo-600/10 text-indigo-400 border-indigo-500/20 shadow-sm shadow-indigo-500/10' 
-                            : 'hover:bg-white/5 text-gray-400 border-transparent'"
+                            ? 'bg-[#00aeef]/10 text-[#00aeef] border-[#00aeef]/20 shadow-sm shadow-[#00aeef]/5' 
+                            : 'hover:bg-white dark:hover:bg-white/5 text-gray-600 dark:text-gray-400 border-transparent hover:border-gray-200 dark:hover:border-transparent hover:shadow-sm dark:hover:shadow-none'"
                     >
                         <div class="flex items-center gap-2">
                             <div class="text-sm font-medium truncate flex-1">
@@ -117,16 +116,16 @@ const deleteSession = (session) => {
                             <!-- Show pin if pinned AND not hovering (group-hover:hidden) -->
                             <Pin 
                                 v-if="session.is_pinned" 
-                                class="h-3 w-3 transition-opacity"
+                                class="h-3 w-3 transition-opacity text-[#00aeef] dark:text-indigo-400"
                                 :class="activeMenu === session.id ? 'opacity-0' : 'group-hover:opacity-0'"
                             />
                             
                             <!-- Show dots if hovering OR menu is active -->
                             <button 
                                 @click="(e) => toggleMenu(e, session.id)"
-                                class="py-1 px-0.25 rounded-md text-gray-400 hover:text-white hover:bg-white/10 transition-all z-10"
+                                class="py-1 px-0.25 rounded-md text-gray-400 dark:text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-white/10 transition-all z-10"
                                 :class="[
-                                    activeMenu === session.id ? 'opacity-100 bg-white/10' : 'opacity-0 group-hover:opacity-100',
+                                    activeMenu === session.id ? 'opacity-100 bg-gray-200 dark:bg-white/10' : 'opacity-0 group-hover:opacity-100',
                                     session.is_pinned ? 'absolute' : 'relative'
                                 ]"
                             >
@@ -138,26 +137,26 @@ const deleteSession = (session) => {
                     <!-- Dropdown Menu -->
                     <div 
                         v-if="activeMenu === session.id"
-                        class="absolute right-2 top-10 w-40 bg-gray-800 rounded-md shadow-lg border border-gray-700 py-1 z-20 text-gray-200"
+                        class="absolute right-2 top-10 w-40 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 py-1 z-20 text-gray-700 dark:text-gray-200"
                         @click.stop
                     >
                         <button 
                             @click="pinSession(session)"
-                            class="w-full text-left px-4 py-2 text-sm hover:bg-white/5 flex items-center gap-2"
+                            class="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-white/5 flex items-center gap-2"
                         >
                             <Bookmark class="h-4 w-4" />
                             {{ session.is_pinned ? $t('Unpin') : $t('Pin') }}
                         </button>
                         <button 
                             @click="editSession(session)"
-                            class="w-full text-left px-4 py-2 text-sm hover:bg-white/5 flex items-center gap-2"
+                            class="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-white/5 flex items-center gap-2"
                         >
                             <Pencil class="h-4 w-4" />
                             {{ $t('Edit') }}
                         </button>
                         <button 
                             @click="deleteSession(session)"
-                            class="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-red-900/40 flex items-center gap-2"
+                            class="w-full text-left px-4 py-2 text-sm text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/40 flex items-center gap-2"
                         >
                             <Trash2 class="h-4 w-4" />
                             {{ $t('Delete') }}
@@ -166,7 +165,7 @@ const deleteSession = (session) => {
                 </div>
             </template>
             
-            <div v-if="sessions.length === 0" class="text-center p-4 text-gray-500 text-sm">
+            <div v-if="sessions.length === 0" class="text-center p-4 text-gray-500 text-sm italic">
                 {{ $t('No conversations yet.') }}
             </div>
         </div>
