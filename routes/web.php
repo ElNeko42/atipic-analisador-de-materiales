@@ -24,6 +24,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/import', [ImportController::class, 'index'])->name('import');
     Route::get('/import/{sessionId}', [ImportController::class, 'index'])->name('import.show');
+    Route::post('/import/process', [ImportController::class, 'process'])->name('import.process');
+    Route::get('/import/{sessionId}/progress', [ImportController::class, 'progress'])->name('import.progress');
     Route::post('/import/message', [ImportController::class, 'processMessage'])->name('import.message');
     Route::delete('/import/{sessionId}', [ImportController::class, 'destroy'])->name('import.destroy');
 

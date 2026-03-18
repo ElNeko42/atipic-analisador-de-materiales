@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ProcessImportBatch;
 use App\Models\ImportSession;
 use App\Services\N8nService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
@@ -20,19 +22,17 @@ class ImportController extends Controller
         $this->n8nService = $n8nService;
     }
 
-    /**
-     * Muestra la vista de importación de archivos.
-     */
     public function index($sessionId = null)
     {
         $user = Auth::user();
 
         $sessions = $user->importSessions()
-            ->whereNull('completed_at')
-            ->orderByRaw('COALESCE((SELECT MAX(created_at) FROM chat_messages WHERE chat_messages.session_id = import_sessions.session_id), updated_at) DESC')
+            ->whereNull('deleted_at')
+            ->orderByDesc('updated_at')
             ->get();
 
-        $messages = [];
+        $initialProgress = null;
+        $initialResults  = [];
 
         if ($sessionId) {
             $currentSession = $user->importSessions()
@@ -40,61 +40,130 @@ class ImportController extends Controller
                 ->first();
 
             if ($currentSession) {
-                $dbMessages = $currentSession->messages()
-                    ->orderBy('created_at', 'asc')
-                    ->get();
+                $metadata = $currentSession->metadata ?? [];
+                $initialProgress = [
+                    'status'       => $metadata['status'] ?? null,
+                    'import_files' => $metadata['import_files'] ?? [],
+                    'total_files'  => $metadata['total_files'] ?? 0,
+                ];
 
-                $messages = $dbMessages->map(function ($msg) {
-                    $content = '';
-                    $isUser = false;
-
-                    if (is_array($msg->message)) {
-                        $type = $msg->message['type'] ?? 'unknown';
-
-                        if ($type === 'human') {
-                            $isUser = true;
-                            $content = trim($msg->message['content'] ?? '');
-                        } elseif ($type === 'ai') {
-                            $isUser = false;
-                            $rawContent = $msg->message['content'] ?? '';
-
-                            if (is_string($rawContent) && (str_starts_with($rawContent, '{') || str_starts_with($rawContent, '['))) {
-                                try {
-                                    $parsed = json_decode($rawContent, true);
-                                    $content = $parsed['output']['output'] ?? ($parsed['output'] ?? $rawContent);
-                                } catch (\Exception $e) {
-                                    $content = $rawContent;
-                                }
-                            } else {
-                                $content = $rawContent;
-                            }
+                $status = $metadata['status'] ?? null;
+                if (in_array($status, ['completed', 'completed_with_errors'])) {
+                    foreach ($metadata['import_files'] ?? [] as $file) {
+                        if (isset($file['n8n_result'])) {
+                            $initialResults[] = $file['n8n_result'];
                         }
                     }
-
-                    return [
-                        'id'        => $msg->id,
-                        'text'      => $content,
-                        'isUser'    => $isUser,
-                        'timestamp' => $msg->created_at,
-                        'metadata'  => $msg->metadata ?? null,
-                    ];
-                })->filter(fn($m) => $m['text'] !== '')->values();
+                }
             }
         }
 
         return Inertia::render('Import', [
             'sessions'         => $sessions,
             'currentSessionId' => $sessionId,
-            'initialMessages'  => $messages,
+            'initialProgress'  => $initialProgress,
+            'initialResults'   => $initialResults,
             'agent' => [
-                'name'            => 'ValerIAn',
-                'description'     => __('File importer'),
-                'avatar'          => asset('images/valerian-avatar.png'),
-                'welcome_message' => __('Hello! I am the import assistant. Upload an Excel or PDF file and I will help you process suppliers and materials.'),
+                'name'        => 'ValerIAn',
+                'description' => __('File importer'),
+                'avatar'      => asset('images/valerian-avatar.png'),
             ],
         ]);
     }
 
+    public function process(Request $request)
+    {
+        $request->validate([
+            'session_id'        => 'required|string|max:255',
+            'files'             => 'required|array|min:1',
+            'files.*.data'      => 'required|string',
+            'files.*.file_name' => 'required|string|max:255',
+            'files.*.mime_type' => 'required|string|max:100',
+        ]);
+
+        $user      = Auth::user();
+        $sessionId = $request->input('session_id');
+        $files     = $request->input('files');
+
+        $allowedMimes = [
+            'application/pdf',
+            'application/vnd.ms-excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'text/csv',
+        ];
+
+        $tempDir   = "import_temp/{$sessionId}";
+        $fileNames = [];
+
+        foreach ($files as $file) {
+            if (!in_array($file['mime_type'], $allowedMimes)) {
+                return response()->json([
+                    'error' => __('Only PDF, Excel or CSV files are accepted.') . " ({$file['file_name']})",
+                ], 422);
+            }
+
+            $estimatedSize = (int) (strlen($file['data']) * 0.75);
+            if ($estimatedSize > 10 * 1024 * 1024) {
+                return response()->json([
+                    'error' => __('The file exceeds the maximum size of 10 MB.') . " ({$file['file_name']})",
+                ], 422);
+            }
+
+            $data = base64_decode($file['data']);
+            Storage::disk('local')->put("{$tempDir}/{$file['file_name']}", $data);
+            $fileNames[] = $file['file_name'];
+        }
+
+        $importSession = ImportSession::firstOrCreate(
+            ['session_id' => $sessionId],
+            [
+                'user_id' => $user->id,
+                'title'   => count($fileNames) . ' ' . (count($fileNames) === 1 ? 'documento' : 'documentos'),
+            ]
+        );
+        $importSession->touch();
+
+        $webhookUrl = config('services.n8n.import_webhook');
+        $batch = ProcessImportBatch::dispatch(
+            importSession: $importSession,
+            webhookUrl: $webhookUrl,
+            tempDir: $tempDir,
+            fileNames: $fileNames,
+        );
+
+        return response()->json([
+            'session_id' => $sessionId,
+            'batch_id'   => $batch->id,
+            'total'      => count($fileNames),
+        ]);
+    }
+
+    public function progress($sessionId)
+    {
+        $session = Auth::user()->importSessions()
+            ->where('session_id', $sessionId)
+            ->firstOrFail();
+
+        $metadata    = $session->metadata ?? [];
+        $status      = $metadata['status'] ?? 'pending';
+        $importFiles = $metadata['import_files'] ?? [];
+
+        $results = [];
+        if (in_array($status, ['completed', 'completed_with_errors'])) {
+            foreach ($importFiles as $file) {
+                if (isset($file['n8n_result'])) {
+                    $results[] = $file['n8n_result'];
+                }
+            }
+        }
+
+        return response()->json([
+            'status'       => $status,
+            'import_files' => $importFiles,
+            'total_files'  => $metadata['total_files'] ?? 0,
+            'results'      => $results,
+        ]);
+    }
 
     public function processMessage(Request $request)
     {
@@ -140,7 +209,7 @@ class ImportController extends Controller
             }
 
             $estimatedSize = (int) (strlen($validated['data']) * 0.75);
-            $maxBytes      = 10 * 1024 * 1024; // 10 MB
+            $maxBytes      = 10 * 1024 * 1024;
             if ($estimatedSize > $maxBytes) {
                 return response()->json([
                     'error'          => 'El fichero supera el tamaño máximo de 10 MB.',
@@ -207,7 +276,6 @@ class ImportController extends Controller
             'message_status'    => 'ok',
         ]);
     }
-
 
     public function destroy($sessionId)
     {
