@@ -17,9 +17,9 @@ class ProviderFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => $this->faker->company(),
+            'name' => $this->faker->unique()->company(),
             'address' => $this->faker->address(),
-            'nif' => $this->faker->regexify('[A-Z][0-9]{8}[A-Z]'),
+            'nif' => $this->faker->unique()->regexify('[A-Z][0-9]{8}[A-Z]'),
             'phone' => $this->faker->phoneNumber(),
             'email' => $this->faker->unique()->companyEmail(),
             'website' => $this->faker->url(),

@@ -15,12 +15,14 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('model')->nullable();
+            $table->text('description')->nullable();
             $table->string('color')->nullable();
             $table->string('dimensions')->nullable();
-            $table->string('unit')->default('ud.');
-            $table->text('description')->nullable();
+            $table->string('unit');
             $table->json('tags')->nullable();
             $table->timestamps();
+
+            $table->unique(['name', 'model', 'color', 'dimensions']);
         });
     }
 

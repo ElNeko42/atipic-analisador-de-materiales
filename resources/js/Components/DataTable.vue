@@ -12,20 +12,20 @@ import Dropdown from '@/Components/Dropdown.vue';
 const props = defineProps({
   columns: {
     type: Array,
-    required: true,
+    required: true
   },
   data: {
     type: Object,
-    required: true,
+    required: true
   },
   filters: {
     type: Object,
-    required: true,
+    required: true
   },
   config: {
     type: Object,
-    required: true,
-  },
+    required: true
+  }
 });
 
 const emit = defineEmits(['selection-change']);
@@ -57,8 +57,9 @@ const tableColumns = computed(() => {
     return cols;
 });
 
-// Estado local de filtros para manejo de inputs
-const filterState = ref({ ...props.filters.filter });
+// Filtros nativos de TanStack preparados desde backend
+const columnFilters = ref([...(props.filters.filter || [])]);
+
 const perPage = ref(
     new URLSearchParams(globalThis.location.search).get('perPage') === 'all'
         ? 'all'
@@ -67,8 +68,18 @@ const perPage = ref(
 
 // Sincronizar filtros si cambian externamente
 watch(() => props.filters.filter, (newFilters) => {
-    filterState.value = { ...newFilters };
+    columnFilters.value = [...(newFilters || [])];
 }, { deep: true });
+
+const getFilterRecord = (filters) => {
+    const record = {};
+    filters.forEach(f => {
+        if (f.value !== undefined && f.value !== null && f.value !== '') {
+            record[f.id] = f.value;
+        }
+    });
+    return record;
+};
 
 // Limpiar selección de filas cuando cambien los datos (ej: cambio de página o nuevos filtros)
 watch(() => props.data.data, () => {
@@ -92,48 +103,51 @@ const fetchTableData = (params, url = route(route().current(), route().params)) 
     });
 };
 
-const handleFilterChange = (columnId, value) => {
-    filterState.value = { ...filterState.value, [columnId]: value };
-    
-    if (!value) {
-        delete filterState.value[columnId];
-    }
-
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => {
-        fetchTableData({ sort: props.filters.sort, filter: filterState.value, perPage: perPage.value, page: 1 });
-    }, 300);
-};
-
-const updateDateRange = (columnId, index, value) => {
-    let parts = (filterState.value[columnId] || '').split(',');
+const updateDateRange = (column, index, value) => {
+    const currentFilter = column.getFilterValue() || '';
+    let parts = currentFilter.split(',');
     if (parts.length < 2) parts = ['', ''];
     parts[index] = value;
     
-    if (!parts[0] && !parts[1]) {
-        handleFilterChange(columnId, '');
-    } else {
-        handleFilterChange(columnId, parts.join(','));
-    }
+    const newValue = (!parts[0] && !parts[1]) ? undefined : parts.join(',');
+    column.setFilterValue(newValue);
 };
 
 const handlePerPageChange = () => {
-    fetchTableData({ sort: props.filters.sort, filter: filterState.value, perPage: perPage.value, page: 1 });
+    fetchTableData({ sort: props.filters.sort, filter: getFilterRecord(columnFilters.value), perPage: perPage.value, page: 1 });
 };
 
-// Parsea una cadena de ordenamiento Spatie (ej. "-created_at")
+// Parsea una cadena de ordenamiento Spatie (ej. "-created_at,name") a SortingState
 const parseSortString = (sortStr) => {
   if (!sortStr) return [];
-  return [{ id: sortStr.replace(/^-/, ''), desc: sortStr.startsWith('-') }];
+  return sortStr.split(',').map(s => ({
+      id: s.replace(/^-/, ''),
+      desc: s.startsWith('-')
+  }));
 };
 
 // Estados de la tabla
+const columnVisibility = ref(
+  props.columns.reduce((acc, col) => {
+    if (col.hidden) {
+      acc[col.id] = false;
+    }
+    return acc;
+  }, {})
+);
+
+const columnPinning = ref({
+  left: [
+    ...(props.config.selectable ? ['selection'] : []),
+    ...props.columns.filter(c => c.meta?.pinned === 'left').map(c => c.id)
+  ],
+  right: props.columns.filter(c => c.meta?.pinned === 'right').map(c => c.id),
+});
+
 const sorting = ref(parseSortString(props.filters.sort || props.config.defaultSort));
-const columnVisibility = ref({});
 const rowSelection = ref({});
 
 watch(rowSelection, () => {
-    // Emitimos las filas originales completas a la vista padre
     const selectedOriginalRows = table.getSelectedRowModel().rows.map(r => r.original);
     emit('selection-change', selectedOriginalRows);
 }, { deep: true });
@@ -144,8 +158,12 @@ const table = useVueTable({
   state: {
     get sorting() { return sorting.value; },
     get columnVisibility() { return columnVisibility.value; },
-    get rowSelection() { return rowSelection.value; }
+    get rowSelection() { return rowSelection.value; },
+    get columnFilters() { return columnFilters.value; },
+    get columnPinning() { return columnPinning.value; }
   },
+  enablePinning: true,
+  enableMultiSort: true,
   enableSortingRemoval: false,
   enableRowSelection: props.config.selectable,
   onRowSelectionChange: (updaterOrValue) => {
@@ -154,14 +172,22 @@ const table = useVueTable({
   onColumnVisibilityChange: (updaterOrValue) => {
     columnVisibility.value = typeof updaterOrValue === 'function' ? updaterOrValue(columnVisibility.value) : updaterOrValue;
   },
+  onColumnFiltersChange: (updaterOrValue) => {
+    columnFilters.value = typeof updaterOrValue === 'function' ? updaterOrValue(columnFilters.value) : updaterOrValue;
+    
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => {
+        const sortField = sorting.value.map(s => `${s.desc ? '-' : ''}${s.id}`).join(',');
+        
+        fetchTableData({ sort: sortField || props.filters.sort, filter: getFilterRecord(columnFilters.value), perPage: perPage.value, page: 1 });
+    }, 300);
+  },
   onSortingChange: (updaterOrValue) => {
     sorting.value = typeof updaterOrValue === 'function' ? updaterOrValue(sorting.value) : updaterOrValue;
     
-    const sort = sorting.value[0];
-    const prefix = sort?.desc ? '-' : '';
-    const sortField = sort ? `${prefix}${sort.id}` : '';
+    const sortField = sorting.value.map(s => `${s.desc ? '-' : ''}${s.id}`).join(',');
 
-    fetchTableData({ sort: sortField, filter: filterState.value, perPage: perPage.value, page: 1 });
+    fetchTableData({ sort: sortField, filter: getFilterRecord(columnFilters.value), perPage: perPage.value, page: 1 });
   },
   manualSorting: true,
   manualPagination: true,
@@ -177,11 +203,22 @@ const changePage = (url) => {
       
       fetchTableData({ 
         sort: props.filters.sort, 
-        filter: filterState.value, 
+        filter: getFilterRecord(columnFilters.value), 
         perPage: perPage.value, 
         page: page || 1 
       });
   }
+};
+
+const handleRowClick = (event, rowOriginal) => {
+  if (!rowOriginal._row_url) return;
+  const target = event.target;
+  const interactiveTags = ['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA', 'LABEL'];
+  
+  if (target.closest(interactiveTags.join(', '))) {
+      return; 
+  }
+  router.visit(rowOriginal._row_url);
 };
 
 const getBadgeData = (value) => {
@@ -242,7 +279,15 @@ const getBadgeData = (value) => {
               v-for="header in headerGroup.headers"
               :key="header.id"
               class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900 dark:text-gray-100 cursor-pointer select-none group align-top"
-              :class="header.column.columnDef.meta?.class"
+              :style="{
+                left: header.column.getIsPinned() === 'left' ? `${header.column.getStart('left')}px` : undefined,
+                right: header.column.getIsPinned() === 'right' ? `${header.column.getAfter('right')}px` : undefined,
+              }"
+              :class="[
+                header.column.columnDef.meta?.class,
+                header.column.getIsPinned() === 'left' ? 'sticky z-20 bg-gray-50 dark:bg-gray-700 shadow-[inset_-1px_0_0_0_rgb(229,231,235)] dark:shadow-[inset_-1px_0_0_0_rgb(75,85,99)]' : '',
+                header.column.getIsPinned() === 'right' ? 'sticky z-20 bg-gray-50 dark:bg-gray-700 shadow-[inset_1px_0_0_0_rgb(229,231,235)] dark:shadow-[inset_1px_0_0_0_rgb(75,85,99)]' : ''
+              ]"
               @click="header.column.getToggleSortingHandler()?.($event)"
             >
               <div class="flex flex-col gap-2">
@@ -259,15 +304,15 @@ const getBadgeData = (value) => {
                   <template v-if="!header.column.columnDef.meta?.filter?.type || header.column.columnDef.meta?.filter?.type === 'text'">
                     <input
                       type="text"
-                      :value="filterState[header.column.id] || ''"
-                      @input="handleFilterChange(header.column.id, $event.target.value)"
+                      :value="header.column.getFilterValue() || ''"
+                      @input="header.column.setFilterValue($event.target.value)"
                       class="block w-full rounded-md border-0 py-1.5 pr-7 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-inset placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:focus:ring-indigo-500 dark:bg-gray-900 sm:text-xs sm:leading-6 font-normal"
-                      :class="filterState[header.column.id] ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
+                      :class="header.column.getFilterValue() ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
                       :placeholder="$t('Filter...')"
                     />
                     <button
-                      v-if="filterState[header.column.id]"
-                      @click="handleFilterChange(header.column.id, '')"
+                      v-if="header.column.getFilterValue()"
+                      @click="header.column.setFilterValue(undefined)"
                       class="absolute inset-y-0 right-0 flex items-center pr-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                     >
                       <X class="w-3.5 h-3.5" />
@@ -277,10 +322,10 @@ const getBadgeData = (value) => {
                   <!-- Select Input -->
                   <template v-else-if="header.column.columnDef.meta?.filter?.type === 'select' || header.column.columnDef.meta?.filter?.type === 'boolean'">
                     <select
-                      :value="filterState[header.column.id] || ''"
-                      @change="handleFilterChange(header.column.id, $event.target.value)"
+                      :value="header.column.getFilterValue() || ''"
+                      @change="header.column.setFilterValue($event.target.value)"
                       class="block w-full rounded-md border-0 py-1.5 pl-3 pr-8 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-inset focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:focus:ring-indigo-500 dark:bg-gray-900 sm:text-xs sm:leading-6 font-normal appearance-none cursor-pointer"
-                      :class="filterState[header.column.id] ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
+                      :class="header.column.getFilterValue() ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
                     >
                       <option value="">{{ $t('All') }}</option>
                       <template v-if="header.column.columnDef.meta?.filter?.type === 'select'">
@@ -297,10 +342,10 @@ const getBadgeData = (value) => {
                   <template v-else-if="header.column.columnDef.meta?.filter?.type === 'date'">
                     <input
                       type="date"
-                      :value="filterState[header.column.id] || ''"
-                      @input="handleFilterChange(header.column.id, $event.target.value)"
+                      :value="header.column.getFilterValue() || ''"
+                      @input="header.column.setFilterValue($event.target.value)"
                       class="block w-full rounded-md border-0 py-1.5 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-inset placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:focus:ring-indigo-500 dark:bg-gray-900 sm:text-xs sm:leading-6 font-normal"
-                      :class="filterState[header.column.id] ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
+                      :class="header.column.getFilterValue() ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
                     />
                   </template>
 
@@ -309,17 +354,17 @@ const getBadgeData = (value) => {
                     <div class="flex flex-col gap-1 relative">
                       <input
                         type="date"
-                        :value="(filterState[header.column.id] || '').split(',')[0] || ''"
-                        @input="updateDateRange(header.column.id, 0, $event.target.value)"
+                        :value="( (header.column.getFilterValue() || '').split(',')[0] || '')"
+                        @input="updateDateRange(header.column, 0, $event.target.value)"
                         class="block w-full rounded-md border-0 py-1 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-inset focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:focus:ring-indigo-500 dark:bg-gray-900 sm:text-xs font-normal"
-                        :class="filterState[header.column.id] ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
+                        :class="header.column.getFilterValue() ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
                       />
                       <input
                         type="date"
-                        :value="(filterState[header.column.id] || '').split(',')[1] || ''"
-                        @input="updateDateRange(header.column.id, 1, $event.target.value)"
+                        :value="( (header.column.getFilterValue() || '').split(',')[1] || '')"
+                        @input="updateDateRange(header.column, 1, $event.target.value)"
                         class="block w-full rounded-md border-0 py-1 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-inset focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:focus:ring-indigo-500 dark:bg-gray-900 sm:text-xs font-normal"
-                        :class="filterState[header.column.id] ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
+                        :class="header.column.getFilterValue() ? 'ring-indigo-500 dark:ring-indigo-400' : 'ring-gray-300 dark:ring-gray-600'"
                       />
                     </div>
                   </template>
@@ -329,12 +374,28 @@ const getBadgeData = (value) => {
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800">
-          <tr v-for="row in table.getRowModel().rows" :key="row.id" class="hover:bg-gray-50 dark:hover:bg-gray-700">
+          <tr 
+            v-for="row in table.getRowModel().rows" 
+            :key="row.id" 
+            class="group"
+            :class="[
+              row.original._row_url ? 'cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors duration-150' : 'hover:bg-gray-50 dark:hover:bg-gray-700'
+            ]"
+            @dblclick="handleRowClick($event, row.original)"
+          >
             <td
               v-for="cell in row.getVisibleCells()"
               :key="cell.id"
-              class="whitespace-nowrap px-3 py-4 text-sm text-gray-500 dark:text-gray-400"
-              :class="cell.column.columnDef.meta?.class"
+              class="whitespace-nowrap px-3 py-4 text-sm text-gray-500 dark:text-gray-400 group-hover:bg-gray-50 dark:group-hover:bg-gray-700"
+              :style="{
+                left: cell.column.getIsPinned() === 'left' ? `${cell.column.getStart('left')}px` : undefined,
+                right: cell.column.getIsPinned() === 'right' ? `${cell.column.getAfter('right')}px` : undefined,
+              }"
+              :class="[
+                cell.column.columnDef.meta?.class,
+                cell.column.getIsPinned() === 'left' ? 'sticky z-10 bg-white dark:bg-gray-800 shadow-[inset_-1px_0_0_0_rgb(229,231,235)] dark:shadow-[inset_-1px_0_0_0_rgb(75,85,99)]' : '',
+                cell.column.getIsPinned() === 'right' ? 'sticky z-10 bg-white dark:bg-gray-800 shadow-[inset_1px_0_0_0_rgb(229,231,235)] dark:shadow-[inset_1px_0_0_0_rgb(75,85,99)]' : ''
+              ]"
             >
               <slot :name="`cell-${cell.column.id}`" :row="row.original" :value="cell.getValue()">
                 <!-- Badge Auto-rendering logic -->

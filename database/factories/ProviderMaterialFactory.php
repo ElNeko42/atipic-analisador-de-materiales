@@ -19,9 +19,9 @@ class ProviderMaterialFactory extends Factory
         return [
             'reference' => $this->faker->bothify('PROV-REF-####'),
             'description' => $this->faker->sentence(),
-            'quantity' => $this->faker->randomFloat(2, 1, 100),
+            'quantity' => $this->faker->numberBetween(1, 100),
+            'discount' => $this->faker->optional(0.2)->randomFloat(2, 0, 10),
             'price' => $this->faker->randomFloat(2, 10, 1000),
-            'discount' => $this->faker->randomFloat(2, 0, 10),
         ];
     }
 }

@@ -23,4 +23,5 @@ return [
     'not_found_deleted' => 'Material no encontrado o ya eliminado.',
     'count' => 'Nº Materiales',
     'none_found' => 'No se encontraron materiales.',
+    'unique_error' => 'Ya existe un material con esta combinación de nombre, modelo, color y dimensiones.',
 ];

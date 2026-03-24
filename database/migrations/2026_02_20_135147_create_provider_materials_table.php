@@ -18,8 +18,9 @@ return new class extends Migration
             $table->string('reference')->nullable();
             $table->text('description');
             $table->decimal('quantity', 10, 2);
-            $table->decimal('discount', 10, 2)->default(0);
+            $table->decimal('discount', 10, 2)->nullable();
             $table->decimal('price', 10, 2);
+            $table->decimal('unit_price', 10, 2)->storedAs('price / quantity');
             $table->timestamps();
         });
     }

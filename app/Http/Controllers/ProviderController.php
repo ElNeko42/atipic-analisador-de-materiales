@@ -45,12 +45,9 @@ class ProviderController extends Controller
             ->allowedSorts($this->getAllowedSorts($columns))
             ->defaultSort($defaultSort);
 
-        return Inertia::render('Providers/Index', [
-            'columns' => $this->prepareColumns($columns),
-            'data' => $this->paginateTable($columns, $query, $request),
-            'filters' => $this->getTableState($request),
-            'config' => $this->getTableConfig($defaultSort),
-        ]);
+        return Inertia::render('Providers/Index', $this->buildTableProps($request, $query, $columns, [
+            'defaultSort' => $defaultSort
+        ]));
     }
 
     /**
@@ -70,6 +67,27 @@ class ProviderController extends Controller
                 'label' => __('providers.materials.name'),
                 'sort' => AllowedSort::field('name', 'materials.name'),
                 'filter' => AllowedFilter::partial('name', 'materials.name')
+            ],
+            [
+                'key' => 'model',
+                'label' => __('providers.materials.model'),
+                'sort' => AllowedSort::field('model', 'materials.model'),
+                'filter' => AllowedFilter::partial('model', 'materials.model'),
+                'hidden' => true,
+            ],
+            [
+                'key' => 'color',
+                'label' => __('providers.materials.color'),
+                'sort' => AllowedSort::field('color', 'materials.color'),
+                'filter' => AllowedFilter::partial('color', 'materials.color'),
+                'hidden' => true,
+            ],
+            [
+                'key' => 'dimensions',
+                'label' => __('providers.materials.dimensions'),
+                'sort' => AllowedSort::field('dimensions', 'materials.dimensions'),
+                'filter' => AllowedFilter::partial('dimensions', 'materials.dimensions'),
+                'hidden' => true,
             ],
             [
                 'key' => 'fileName',
@@ -109,19 +127,31 @@ class ProviderController extends Controller
                 'class' => 'w-32 text-right',
                 'sort' => AllowedSort::field('provPrice', 'provider_materials.price')
             ],
+            [
+                'key' => 'provUnitPrice',
+                'label' => __('providers.materials.unit_price'),
+                'class' => 'w-32 text-right',
+                'format' => fn($val) => number_format($val, 2),
+            ],
         ];
         $defaultSort = 'name';
+        $defaultPerPage = 50;
 
         $baseQuery = ProviderMaterial::query()
             ->select([
                 'provider_materials.id',
                 'materials.name',
+                'materials.model',
+                'materials.color',
+                'materials.dimensions',
+                'materials.unit',
                 'provider_files.filename AS fileName',
                 'provider_materials.reference AS provReference',
                 'provider_materials.description AS provDescription',
                 'provider_materials.quantity AS provQuantity',
                 'provider_materials.discount AS provDiscount',
                 'provider_materials.price AS provPrice',
+                'provider_materials.unit_price AS provUnitPrice',
             ])
             ->join('provider_files', 'provider_materials.provider_file_id', '=', 'provider_files.id')
             ->join('materials', 'provider_materials.material_id', '=', 'materials.id')
@@ -135,13 +165,14 @@ class ProviderController extends Controller
             ->defaultSort($defaultSort)
             ->tap(fn($q) => $q->orderBy('provider_materials.id'));
 
-        return Inertia::render('Providers/Materials', [
+        return Inertia::render('Providers/Materials', array_merge($this->buildTableProps($request, $query, $columns, [
+            'defaultSort' => $defaultSort,
+            'defaultPerPage' => $defaultPerPage,
+            'perPageOptions' => [50, 100, 250],
+            'showColumnsToggle' => true,
+        ]), [
             'provider' => $provider,
-            'columns' => $this->prepareColumns($columns),
-            'data' => $this->paginateTable($columns, $query, $request, 'all'),
-            'filters' => $this->getTableState($request),
-            'config' => $this->getTableConfig($defaultSort, 'all', []),
-        ]);
+        ]));
     }
 
     /**

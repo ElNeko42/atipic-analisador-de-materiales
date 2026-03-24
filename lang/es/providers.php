@@ -26,12 +26,16 @@ return [
     'view_materials' => 'Ver materiales',
     'materials' => [
         'name' => 'Nombre',
+        'model' => 'Modelo',
+        'color' => 'Color',
+        'dimensions' => 'Dimensiones',
         'file' => 'Archivo',
         'reference' => 'Referencia',
         'description' => 'Descripción',
         'quantity' => 'Cantidad',
         'discount' => 'Descuento',
         'price' => 'Precio',
+        'unit_price' => 'Precio unitario',
         'for' => 'Materiales de',
     ]
 ];

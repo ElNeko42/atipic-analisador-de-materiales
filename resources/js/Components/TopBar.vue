@@ -48,8 +48,10 @@ onMounted(() => {
                         <ApplicationLogo
                             class="block h-8 w-auto fill-current text-[#00aeef]"
                         />
-                        <span class="hidden lg:block text-lg font-bold tracking-tight text-gray-900 dark:text-white">Brain</span>
                     </Link>
+                    <span v-if="$slots.header">
+                        <slot name="header" />
+                    </span>
                 </div>
 
                 <!-- Navigation Links (Centered) -->

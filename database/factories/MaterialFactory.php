@@ -19,10 +19,10 @@ class MaterialFactory extends Factory
         return [
             'name' => $this->faker->words(3, true),
             'model' => $this->faker->bothify('Mod-####'),
-            'color' => $this->faker->optional(0.7)->safeColorName(),
-            'dimensions' => $this->faker->optional(0.7)->numerify('##x## cm'),
-            'unit' => $this->faker->randomElement(['m2', 'kg', 'ud', 'm']),
             'description' => $this->faker->sentence(),
+            'color' => $this->faker->optional(0.7)->safeColorName(),
+            'dimensions' => $this->faker->optional(0.5)->numerify('##x## cm'),
+            'unit' => $this->faker->randomElement(['m2', 'kg', 'ud', 'm', 'cm', 'mm']),
             'tags' => [$this->faker->word(), $this->faker->word()],
         ];
     }

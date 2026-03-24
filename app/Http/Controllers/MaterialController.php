@@ -33,19 +33,16 @@ class MaterialController extends Controller
             $this->actionsColumn(),
         ];
         $defaultSort = 'name';
-        $defaultPerPage = 25;
 
         $query = QueryBuilder::for(Material::class)
             ->allowedFilters($this->getAllowedFilters($columns))
             ->allowedSorts($this->getAllowedSorts($columns))
             ->defaultSort($defaultSort);
 
-        return Inertia::render('Materials/Index', [
-            'columns' => $this->prepareColumns($columns),
-            'data' => $this->paginateTable($columns, $query, $request, $defaultPerPage),
-            'filters' => $this->getTableState($request),
-            'config' => $this->getTableConfig($defaultSort, $defaultPerPage, [25, 50, 100], false, true),
-        ]);
+        return Inertia::render('Materials/Index', $this->buildTableProps($request, $query, $columns, [
+            'defaultSort' => $defaultSort,
+            'showColumnsToggle' => true,
+        ]));
     }
 
     /**

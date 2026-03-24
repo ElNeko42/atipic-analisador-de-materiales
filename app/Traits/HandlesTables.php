@@ -85,9 +85,10 @@ trait HandlesTables
      * Obtiene la configuración de la columna de acciones para el frontend.
      *
      * @param string $class
+     * @param string|null $pinned
      * @return array
      */
-    protected function actionsColumn(string $class = ''): array
+    protected function actionsColumn(string $class = '', ?string $pinned = 'right'): array
     {
         return [
             'key' => 'actions',
@@ -96,6 +97,7 @@ trait HandlesTables
             'sort' => false,
             'filter' => false,
             'notHidable' => true,
+            'pinned' => $pinned,
         ];
     }
 
@@ -130,43 +132,36 @@ trait HandlesTables
     }
 
     /**
-     * Obtiene el estado actual de filtros y ordenamiento desde la solicitud.
-     * Usamos esto para preservar el estado en las respuestas de Inertia.
+     * Construye las propiedades necesarias para renderizar una tabla con el componente DataTable en el frontend.
      *
      * @param Request $request
+     * @param QueryBuilder $query
+     * @param array $columns
+     * @param array $options Configuración Opcional (defaultSort, selectable, showColumnsToggle, rowUrl...)
      * @return array
      */
-    protected function getTableState(Request $request): array
+    protected function buildTableProps(Request $request, QueryBuilder $query, array $columns, array $options = []): array
     {
-        return [
-            'filter' => $request->input('filter', []),
-            'sort' => $request->input('sort', ''),
-        ];
-    }
+        $defaultSort = $options['defaultSort'] ?? '';
+        $defaultPerPage = $options['defaultPerPage'] ?? 10;
 
-    /**
-     * Genera el objeto de configuración para el componente DataTable en el frontend.
-     *
-     * @param string $defaultSort
-     * @param mixed $defaultPerPage
-     * @param array $perPageOptions
-     * @param bool $selectable
-     * @param bool $showColumnsToggle
-     * @return array
-     */
-    protected function getTableConfig(
-        string $defaultSort,
-        mixed $defaultPerPage = 10,
-        array $perPageOptions = [10, 25, 50, 100],
-        bool $selectable = false,
-        bool $showColumnsToggle = false,
-    ): array {
         return [
-            'defaultSort' => $defaultSort,
-            'perPageOptions' => $perPageOptions,
-            'defaultPerPage' => $defaultPerPage,
-            'selectable' => $selectable,
-            'showColumnsToggle' => $showColumnsToggle,
+            'columns' => $this->prepareColumns($columns),
+            'data' => $this->paginateTable(
+                $columns,
+                $query,
+                $request,
+                $defaultPerPage,
+                $options['rowUrlResolver'] ?? null
+            ),
+            'filters' => $this->getTableState($request),
+            'config' => $this->getTableConfig(
+                $defaultSort,
+                $defaultPerPage,
+                $options['perPageOptions'] ?? [10, 25, 50, 100],
+                $options['selectable'] ?? false,
+                $options['showColumnsToggle'] ?? false
+            ),
         ];
     }
 
@@ -176,7 +171,7 @@ trait HandlesTables
      * @param array $columns
      * @return array
      */
-    protected function prepareColumns(array $columns): array
+    private function prepareColumns(array $columns): array
     {
         return array_map(function ($col) {
             $prepared = [
@@ -184,7 +179,8 @@ trait HandlesTables
                 'header' => $col['label'],
                 'enableSorting' => array_key_exists('sort', $col) && $col['sort'] !== false,
                 'enableColumnFilter' => array_key_exists('filter', $col) && $col['filter'] !== false,
-                'enableHiding' => !array_key_exists('notHidable', $col) || $col['notHidable'] !== true
+                'enableHiding' => !array_key_exists('notHidable', $col) || $col['notHidable'] !== true,
+                'hidden' => $col['hidden'] ?? false,
             ];
             if ($col['key'] !== 'actions') {
                 $prepared['accessorKey'] = $col['key'];
@@ -193,6 +189,9 @@ trait HandlesTables
             $meta = [];
             if (isset($col['class'])) {
                 $meta['class'] = $col['class'];
+            }
+            if (isset($col['pinned'])) {
+                $meta['pinned'] = $col['pinned'];
             }
             if (isset($col['filterType']) || isset($col['filterOptions'])) {
                 $meta['filter'] = [];
@@ -212,40 +211,93 @@ trait HandlesTables
     }
 
     /**
-     * Pagina una consulta de tabla, respetando el parámetro 'perPage' y permitiendo la opción 'all'.
-     * Si se provee el array de $columns, permite ejecutar transformaciones ('format') sobre los datos.
+     * Realiza la paginación de los resultados y aplica formateadores a las columnas según sea necesario.
      *
      * @param array $columns
      * @param QueryBuilder $query
      * @param Request $request
      * @param mixed $defaultPerPage
+     * @param callable|null $rowUrlResolver
      * @return object
      */
-    protected function paginateTable(array $columns, QueryBuilder $query, Request $request, mixed $defaultPerPage = 10): object
+    private function paginateTable(array $columns, QueryBuilder $query, Request $request, mixed $defaultPerPage = 10, ?callable $rowUrlResolver = null): object
     {
         $perPage = $request->input('perPage', $defaultPerPage);
-
-        if ($perPage === 'all') {
-            $perPage = 1000;
-        } else {
-            $perPage = is_numeric($perPage) ? min((int) $perPage, 100) : $defaultPerPage;
-        }
+        $perPage = $perPage === 'all' ? 1000 : (is_numeric($perPage) ? min((int) $perPage, 100) : $defaultPerPage);
 
         $paginator = $query->paginate($perPage)->appends($request->query());
 
-        $paginator->through(function ($item) use ($columns) {
-            $result = $item->toArray();
-            foreach ($columns as $col) {
-                if (isset($col['format']) && is_callable($col['format'])) {
-                    $rawValue = data_get($item, $col['key']);
-                    $formattedValue = call_user_func($col['format'], $rawValue, $item);
-                    data_set($result, $col['key'], $formattedValue);
-                }
-            }
+        $formatters = array_filter($columns, fn($col) => isset($col['format']) && is_callable($col['format']));
 
-            return $result;
-        });
+        if (!empty($formatters) || $rowUrlResolver) {
+            $paginator->through(function ($item) use ($formatters, $rowUrlResolver) {
+                $result = $item->toArray();
+
+                if ($rowUrlResolver && ($url = call_user_func($rowUrlResolver, $item))) {
+                    $result['_row_url'] = $url;
+                }
+
+                foreach ($formatters as $col) {
+                    $rawValue = data_get($item, $col['key']);
+                    data_set($result, $col['key'], call_user_func($col['format'], $rawValue, $item));
+                }
+
+                return $result;
+            });
+        }
 
         return $paginator;
+    }
+
+    /**
+     * Obtiene el estado actual de filtros y ordenamiento desde la solicitud.
+     * Usamos esto para preservar el estado en las respuestas de Inertia.
+     *
+     * @param Request $request
+     * @return array
+     */
+    private function getTableState(Request $request): array
+    {
+        $rawFilters = $request->input('filter', []);
+        $mappedFilters = [];
+
+        if (is_array($rawFilters)) {
+            foreach ($rawFilters as $id => $value) {
+                if ($value !== null && $value !== '') {
+                    $mappedFilters[] = compact('id', 'value');
+                }
+            }
+        }
+
+        return [
+            'filter' => $mappedFilters,
+            'sort' => $request->input('sort', ''),
+        ];
+    }
+
+    /**
+     * Genera el objeto de configuración para el componente DataTable en el frontend.
+     *
+     * @param string $defaultSort
+     * @param mixed $defaultPerPage
+     * @param array $perPageOptions
+     * @param bool $selectable
+     * @param bool $showColumnsToggle
+     * @return array
+     */
+    private function getTableConfig(
+        string $defaultSort,
+        mixed $defaultPerPage = 10,
+        array $perPageOptions = [10, 25, 50, 100],
+        bool $selectable = false,
+        bool $showColumnsToggle = false,
+    ): array {
+        return [
+            'defaultSort' => $defaultSort,
+            'perPageOptions' => $perPageOptions,
+            'defaultPerPage' => $defaultPerPage,
+            'selectable' => $selectable,
+            'showColumnsToggle' => $showColumnsToggle,
+        ];
     }
 }

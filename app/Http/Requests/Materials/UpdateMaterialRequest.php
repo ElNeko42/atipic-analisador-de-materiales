@@ -4,6 +4,7 @@ namespace App\Http\Requests\Materials;
 
 use App\Traits\HandlesValidationErrors;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateMaterialRequest extends FormRequest
 {
@@ -19,7 +20,17 @@ class UpdateMaterialRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255', 'unique:materials,name,' . $this->materialId],
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('materials')
+                    ->where('name', $this->name)
+                    ->where('model', $this->model)
+                    ->where('color', $this->color)
+                    ->where('dimensions', $this->dimensions)
+                    ->ignore($this->materialId),
+            ],
             'model' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'color' => ['nullable', 'string', 'max:100'],
@@ -27,6 +38,13 @@ class UpdateMaterialRequest extends FormRequest
             'unit' => ['required', 'string', 'max:50'],
             'tags' => ['nullable', 'array'],
             'tags.*' => ['string'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'name.unique' => __('materials.unique_error'),
         ];
     }
 
