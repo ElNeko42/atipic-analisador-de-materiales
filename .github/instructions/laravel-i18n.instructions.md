@@ -24,12 +24,17 @@ applyTo:
 ## Frontend (Vue/JS/TS)
 
 - Usar funciones de traduccion del frontend configuradas en el proyecto (por ejemplo `$t('clave')`).
+- Para traducciones de dominio, usar el prefijo: `$t('materials.add')`.
 - No incluir textos literales en componentes, placeholders, botones, etiquetas, estados vacios o mensajes de feedback.
 
 ## Ubicacion de claves de traduccion
 
-- Si el texto se reutiliza en varios sitios y no pertenece claramente a un unico modelo o controlador, usar los JSON genericos del proyecto (por ejemplo `lang/es.json` y `lang/en.json`).
-- Si el texto pertenece a una sola entidad, modelo o controlador (por ejemplo `providers` o `materials`), usar/crear su archivo de traduccion especifico por dominio siguiendo la estructura existente en `lang/es` y `lang/en`.
+- **Traducciones por Dominio (MANDATORIO)**: Si el texto pertenece a una entidad, modelo o controlador específico (ej: `Provider`, `Material`, `User`), **DEBE** ir en su archivo de traducción individual dentro de las carpetas de idioma.
+  - **Uso de Etiquetas**: Las claves en estos archivos deben ser etiquetas semánticas (ej: `'add'`, `'edit'`, `'delete'`) en lugar de frases completas.
+  - **Orden Alfabético**: Al añadir o editar estos archivos, las claves **DEBEN** mantenerse siempre en estricto orden alfabético.
+  - Ejemplos existentes: [lang/es/materials.php](lang/es/materials.php), [lang/es/providers.php](lang/es/providers.php), [lang/en/materials.php](lang/en/materials.php), etc.
+  - Al crear nuevas entidades en el futuro, se debe crear el archivo correspondiente en cada idioma soportado.
+- **Traducciones Genéricas**: Si el texto se reutiliza en muchos sitios y no pertenece claramente a un único dominio, usar los archivos JSON raíz del proyecto (`lang/es.json` y `lang/en.json`).
 - Mantener la misma clave y semantica entre idiomas para evitar divergencias.
 
 ## Resultado esperado en cada cambio
