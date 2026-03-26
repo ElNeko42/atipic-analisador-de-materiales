@@ -57,7 +57,10 @@ class ImportController extends Controller
                 if (in_array($status, ['completed', 'completed_with_errors'])) {
                     foreach ($metadata['import_files'] ?? [] as $file) {
                         if (isset($file['n8n_result'])) {
-                            $initialResults[] = $file['n8n_result'];
+                            $result = $file['n8n_result'];
+                            $result['_file_index']  = $file['index'] ?? null;
+                            $result['_stored_path']  = $file['stored_path'] ?? null;
+                            $initialResults[] = $result;
                         }
                     }
                 }
@@ -158,7 +161,10 @@ class ImportController extends Controller
         if (in_array($status, ['completed', 'completed_with_errors'])) {
             foreach ($importFiles as $file) {
                 if (isset($file['n8n_result'])) {
-                    $results[] = $file['n8n_result'];
+                    $result = $file['n8n_result'];
+                    $result['_file_index'] = $file['index'] ?? null;
+                    $result['_stored_path'] = $file['stored_path'] ?? null;
+                    $results[] = $result;
                 }
             }
         }
@@ -521,6 +527,54 @@ class ImportController extends Controller
         ]);
     }
 
+
+    public function previewFile($sessionId, $fileIndex)
+    {
+        $session = Auth::user()->importSessions()
+            ->where('session_id', $sessionId)
+            ->firstOrFail();
+
+        $metadata    = $session->metadata ?? [];
+        $importFiles = $metadata['import_files'] ?? [];
+
+        $fileEntry = collect($importFiles)->firstWhere('index', (int) $fileIndex);
+
+        if (!$fileEntry) {
+            Log::warning('[ImportController@previewFile] File entry not found in metadata', [
+                'session_id' => $sessionId,
+                'file_index' => $fileIndex,
+            ]);
+            abort(404, __('File not found.'));
+        }
+
+        if (empty($fileEntry['stored_path'])) {
+            Log::warning('[ImportController@previewFile] stored_path is empty — file may have failed to move to storage', [
+                'session_id' => $sessionId,
+                'file_index' => $fileIndex,
+                'file_name'  => $fileEntry['file_name'] ?? null,
+            ]);
+            abort(404, __('File not available. The original document could not be stored.'));
+        }
+
+        $storedPath = $fileEntry['stored_path'];
+
+        if (!Storage::disk('private')->exists($storedPath)) {
+            Log::error('[ImportController@previewFile] File not found in private storage', [
+                'session_id'  => $sessionId,
+                'file_index'  => $fileIndex,
+                'stored_path' => $storedPath,
+            ]);
+            abort(404, __('File not found in storage.'));
+        }
+
+        $absolutePath = Storage::disk('private')->path($storedPath);
+
+        $fileName = $fileEntry['file_name'] ?? basename($storedPath);
+
+        return response()->file($absolutePath, [
+            'Content-Disposition' => 'inline; filename="' . rawurlencode($fileName) . '"'
+        ]);
+    }
     public function destroy($sessionId)
     {
         $session = Auth::user()->importSessions()

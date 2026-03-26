@@ -4,7 +4,8 @@ import axios from 'axios';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import {
     CheckCircle, AlertTriangle, Building2, FileText, ChevronDown, ChevronUp,
-    Search, X, Package, Plus, Trash2, Link2, Loader2, UserPen, ArrowUp,
+    Search, X, Package, Plus, Trash2, Link2, Loader2, UserPen, ExternalLink,
+    Pencil, ArrowUp,
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -114,15 +115,20 @@ const handleSave = () => {
     emit('save', editableResults.value);
 };
 
-// Expose for parent to call
 const triggerSave = () => handleSave();
 defineExpose({ triggerSave });
 
-/* ───── Search Filter ───── */
+const internalSearch = ref(props.searchFilter || '');
+
+watch(() => props.searchFilter, (val) => {
+    if (val !== internalSearch.value) internalSearch.value = val;
+});
+
+const activeFilter = computed(() => internalSearch.value || props.searchFilter || '');
 
 const matchesFilter = (prod) => {
-    if (!props.searchFilter?.trim()) return true;
-    const q = props.searchFilter.toLowerCase();
+    if (!activeFilter.value?.trim()) return true;
+    const q = activeFilter.value.toLowerCase();
     return (prod.nombre || '').toLowerCase().includes(q)
         || (prod.nombre_propuesto || '').toLowerCase().includes(q)
         || (prod.descripcion_proveedor || '').toLowerCase().includes(q)
@@ -139,14 +145,74 @@ const filteredTotal = computed(() =>
     editableResults.value.reduce((sum, r) => sum + r.productos.filter(matchesFilter).length, 0)
 );
 
-/* ───── Scroll to section ───── */
+const matchEditMode = ref({});
+const matchEditOriginal = ref({});
+
+const isEditingMatch = (rIdx, pIdx) => !!matchEditMode.value[`${rIdx}_${pIdx}`];
+
+const startEditMatch = (rIdx, pIdx) => {
+    const key = `${rIdx}_${pIdx}`;
+    const prod = editableResults.value[rIdx].productos[pIdx];
+    matchEditOriginal.value[key] = {
+        selected_match: prod.selected_match,
+        selected_match_name: prod.selected_match_name,
+    };
+    matchEditMode.value[key] = true;
+    const state = getSearchState(rIdx, pIdx);
+    state.query = '';
+    state.results = [];
+    state.showDropdown = false;
+};
+
+const cancelEditMatch = (rIdx, pIdx) => {
+    const key = `${rIdx}_${pIdx}`;
+    const original = matchEditOriginal.value[key];
+    if (original) {
+        const prod = editableResults.value[rIdx].productos[pIdx];
+        prod.selected_match = original.selected_match;
+        prod.selected_match_name = original.selected_match_name;
+        prod.tiene_match = true;
+        prod.action = 'link';
+    }
+    matchEditMode.value[key] = false;
+    const state = getSearchState(rIdx, pIdx);
+    state.showDropdown = false;
+    state.query = '';
+    state.results = [];
+};
+
+const selectMatchFromSuggestions = (rIdx, pIdx, match) => {
+    relinkProduct(rIdx, pIdx, match.id, match.name + (match.model ? ` (${match.model})` : ''));
+    matchEditMode.value[`${rIdx}_${pIdx}`] = false;
+    const state = getSearchState(rIdx, pIdx);
+    state.showDropdown = false;
+    state.query = '';
+    state.results = [];
+};
+
+const setAsNewMaterial = (rIdx, pIdx) => {
+    const prod = editableResults.value[rIdx].productos[pIdx];
+    prod.action = 'create';
+    prod.selected_match = null;
+    prod.selected_match_name = null;
+    prod.tiene_match = false;
+    matchEditMode.value[`${rIdx}_${pIdx}`] = false;
+};
+
+const revertToMatch = (rIdx, pIdx) => {
+    const prod = editableResults.value[rIdx].productos[pIdx];
+    prod.action = 'link';
+    prod.tiene_match = true;
+    if (prod.coincidencias_catalogo?.length) {
+        prod.selected_match = prod.coincidencias_catalogo[0].id;
+        prod.selected_match_name = prod.coincidencias_catalogo[0].name + (prod.coincidencias_catalogo[0].model ? ` (${prod.coincidencias_catalogo[0].model})` : '');
+    }
+};
 
 const scrollToSection = (rIdx, type) => {
     const el = document.getElementById(`section-${rIdx}-${type}`);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
-
-/* ───── Inline Validation ───── */
 
 const errors = ref({});
 
@@ -168,7 +234,6 @@ const validate = () => {
     const errs = {};
 
     editableResults.value.forEach((result, rIdx) => {
-        // Provider name required
         if (!result.proveedor_extraido?.nombre?.trim()) {
             errs[`r${rIdx}.prov.nombre`] = 'Required';
         }
@@ -176,19 +241,16 @@ const validate = () => {
         result.productos.forEach((prod, pIdx) => {
             const key = `r${rIdx}.p${pIdx}`;
 
-            // Product name always required
             if (!prod.nombre?.trim()) {
                 errs[`${key}.nombre`] = 'Required';
             }
 
             const action = prod.action;
 
-            // Link/search needs a selected match
             if ((action === 'link' || action === 'search') && !prod.selected_match) {
                 errs[`${key}.match`] = 'Select a material';
             }
 
-            // Create needs at least nombre_propuesto, nombre, or descripcion_proveedor
             if (action === 'create' && !prod.selected_match) {
                 const hasName = prod.nombre_propuesto?.trim() || prod.nombre?.trim() || prod.descripcion_proveedor?.trim();
                 if (!hasName) {
@@ -201,7 +263,6 @@ const validate = () => {
     errors.value = errs;
 
     if (Object.keys(errs).length > 0) {
-        // Scroll to first error
         const firstKey = Object.keys(errs)[0];
         const el = document.querySelector(`[data-field="${firstKey}"]`);
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -225,6 +286,18 @@ const totalNew = computed(() =>
 const fileExtension = (name) => {
     if (!name) return '';
     return name.split('.').pop()?.toLowerCase() || '';
+};
+
+const previewUrl = (result) => {
+    const fileIndex = result._file_index;
+    if (!fileIndex || !result._stored_path) return null;
+    return route('import.preview-file', [props.sessionId, fileIndex]);
+};
+
+const openPreview = (e, result) => {
+    e.stopPropagation();
+    const url = previewUrl(result);
+    if (url) window.open(url, '_blank');
 };
 
 const searchStates = ref({});
@@ -291,6 +364,10 @@ const selectMaterial = (rIdx, pIdx, material) => {
     state.showDropdown = false;
     state.query = '';
     state.results = [];
+
+    if (matchEditMode.value[`${rIdx}_${pIdx}`]) {
+        matchEditMode.value[`${rIdx}_${pIdx}`] = false;
+    }
 };
 
 const clearLink = (rIdx, pIdx) => {
@@ -317,7 +394,6 @@ const inputClass = 'w-full min-w-0 h-8 px-2.5 text-sm rounded-lg border border-s
 const inputSmClass = 'w-full min-w-0 h-8 px-2 text-sm text-right rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 outline-none transition-all tabular-nums';
 const unitOptions = ['ud', 'metro', 'm2', 'm3', 'kg', 'g', 'l', 'ml', 'cm', 'mm', 'rollo', 'caja', 'palet', 'saco', 'bobina', 'bote', 'par'];
 
-/* ───── Scroll to top ───── */
 const showScrollTop = ref(false);
 const scrollContainer = ref(null);
 const rootEl = ref(null);
@@ -333,7 +409,6 @@ const scrollToTop = () => {
 };
 
 onMounted(() => {
-    // The parent of ImportResults root is the overflow-y-auto container in Import.vue
     if (rootEl.value) {
         const parent = rootEl.value.closest('.overflow-y-auto') || rootEl.value.parentElement;
         if (parent) {
@@ -352,8 +427,6 @@ onBeforeUnmount(() => {
 
 <template>
     <div ref="rootEl" class="space-y-6 relative">
-
-        <!-- Scroll to top button -->
         <Transition
             enter-active-class="transition ease-out duration-200"
             enter-from-class="opacity-0 translate-y-2"
@@ -372,7 +445,6 @@ onBeforeUnmount(() => {
             </button>
         </Transition>
 
-        <!-- Server error banner -->
         <div v-if="serverError"
             class="flex items-start gap-3 px-4 py-3 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30"
         >
@@ -386,7 +458,6 @@ onBeforeUnmount(() => {
             </button>
         </div>
 
-        <!-- Validation error summary -->
         <div v-if="Object.keys(errors).length > 0"
             class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30"
         >
@@ -402,7 +473,7 @@ onBeforeUnmount(() => {
                     {{ $t('Review Import Results') }}
                 </h2>
                 <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-                    <template v-if="searchFilter">
+                    <template v-if="activeFilter">
                         {{ filteredTotal }} / {{ totalProducts }} {{ $t('products') }}
                     </template>
                     <template v-else>
@@ -412,6 +483,42 @@ onBeforeUnmount(() => {
                     </template>
                 </p>
             </div>
+        </div>
+
+        <div class="relative">
+            <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+            <input
+                v-model="internalSearch"
+                type="text"
+                :placeholder="$t('Filter by material name, reference...')"
+                class="w-full h-10 pl-9 pr-9 text-sm rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400/60 outline-none transition-all shadow-sm"
+            />
+            <Transition
+                enter-active-class="transition ease-out duration-150"
+                enter-from-class="opacity-0 scale-75"
+                enter-to-class="opacity-100 scale-100"
+                leave-active-class="transition ease-in duration-100"
+                leave-from-class="opacity-100 scale-100"
+                leave-to-class="opacity-0 scale-75"
+            >
+                <button
+                    v-if="internalSearch"
+                    @click="internalSearch = ''"
+                    class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-slate-100 dark:bg-white/10 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                >
+                    <X class="w-3.5 h-3.5" />
+                </button>
+            </Transition>
+        </div>
+        <div v-if="activeFilter" class="flex items-center gap-2 -mt-3">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-700/40 text-xs text-indigo-600 dark:text-indigo-400 font-medium">
+                <Search class="w-3 h-3" />
+                "{{ activeFilter }}"
+                <button @click="internalSearch = ''" class="ml-0.5 rounded-full hover:text-indigo-800 dark:hover:text-indigo-200 transition-colors">
+                    <X class="w-3 h-3" />
+                </button>
+            </span>
+            <span class="text-xs text-slate-400">{{ filteredTotal }} {{ $t('results') }}</span>
         </div>
 
         <div
@@ -446,6 +553,15 @@ onBeforeUnmount(() => {
                             · {{ result.productos.length }} {{ $t('products') }}
                         </p>
                     </div>
+                    <button
+                        v-if="previewUrl(result)"
+                        @click="openPreview($event, result)"
+                        class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                        :title="$t('View document')"
+                    >
+                        <ExternalLink class="w-3.5 h-3.5" />
+                        <span class="hidden sm:inline">{{ $t('View') }}</span>
+                    </button>
                 </div>
                 <div class="flex items-center gap-2 pl-12 sm:pl-0">
                     <button v-if="registeredProducts(result).length"
@@ -515,7 +631,7 @@ onBeforeUnmount(() => {
                     <div class="px-4 sm:px-6 py-3 flex items-center gap-2 bg-emerald-50/50 dark:bg-emerald-950/10">
                         <CheckCircle class="w-4 h-4 text-emerald-500" />
                         <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-                            {{ $t('Registered Materials') }} ({{ filteredRegistered(result).length }}<template v-if="searchFilter">/{{ registeredProducts(result).length }}</template>)
+                            {{ $t('Registered Materials') }} ({{ filteredRegistered(result).length }}<template v-if="activeFilter">/{{ registeredProducts(result).length }}</template>)
                         </span>
                     </div>
 
@@ -588,24 +704,133 @@ onBeforeUnmount(() => {
 
                                         <div class="col-span-2 sm:col-span-4 lg:col-span-6 min-w-0">
                                             <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Catalog match') }}</label>
-                                            <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 min-h-[2rem]">
-                                                <CheckCircle class="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                                                <span class="text-xs text-emerald-700 dark:text-emerald-300 truncate">
-                                                    {{ prod.selected_match_name || prod.coincidencias_catalogo?.[0]?.name || '—' }}
-                                                </span>
-                                            </div>
-                                            <div v-if="prod.coincidencias_catalogo?.length > 1" class="mt-1.5">
-                                                <select
-                                                    :value="prod.selected_match"
-                                                    @change="relinkProduct(rIdx, globalIdx(rIdx, prod), parseInt($event.target.value), $event.target.options[$event.target.selectedIndex].text)"
-                                                    class="w-full h-7 px-2 text-xs rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 outline-none"
-                                                >
-                                                    <option v-for="match in prod.coincidencias_catalogo" :key="match.id" :value="match.id" class="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200">
-                                                        {{ match.name }} {{ match.model ? `(${match.model})` : '' }} {{ match.color ? `· ${match.color}` : '' }} {{ match.dimensions ? `· ${match.dimensions}` : '' }}
-                                                    </option>
-                                                </select>
-                                            </div>
+
+                                            <template v-if="prod.action === 'create'">
+                                                <div class="flex flex-col gap-1.5 h-full justify-end">
+                                                    <div class="flex items-center justify-between">
+                                                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 w-fit">
+                                                            {{ $t('Crear Nuevo') }}
+                                                        </span>
+                                                        <button @click="revertToMatch(rIdx, globalIdx(rIdx, prod))" class="text-[10px] text-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium hover:underline transition-all">
+                                                            {{ $t('Cancelar y Enlazar') }}
+                                                        </button>
+                                                    </div>
+                                                    <div class="relative" :data-field="`r${rIdx}.p${globalIdx(rIdx, prod)}.nombre_propuesto`">
+                                                        <Plus class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-amber-400 pointer-events-none" />
+                                                        <input
+                                                            type="text"
+                                                            v-model="prod.nombre_propuesto"
+                                                            :placeholder="prod.nombre || prod.descripcion_proveedor || $t('Nombre del nuevo material...')"
+                                                            :class="hasError(`r${rIdx}.p${globalIdx(rIdx, prod)}.nombre_propuesto`)
+                                                                ? 'w-full min-w-0 h-8 pl-8 pr-3 text-xs rounded-lg border-2 border-red-400 dark:border-red-500 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-red-400/20 outline-none transition-all'
+                                                                : 'w-full min-w-0 h-8 pl-8 pr-3 text-xs rounded-lg border-2 border-amber-200 dark:border-amber-700/40 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-amber-400/30 focus:border-amber-400 outline-none transition-all'"
+                                                            @input="clearError(`r${rIdx}.p${globalIdx(rIdx, prod)}.nombre_propuesto`)"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </template>
+
+                                            <template v-else>
+                                                <template v-if="!isEditingMatch(rIdx, globalIdx(rIdx, prod))">
+                                                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 min-h-[2rem]">
+                                                        <CheckCircle class="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                                                        <span class="text-xs text-emerald-700 dark:text-emerald-300 flex-1 flex items-center gap-2 min-w-0">
+                                                            <span class="truncate">{{ prod.selected_match_name || prod.coincidencias_catalogo?.[0]?.name || '—' }}</span>
+                                                            <span v-if="prod.coincidencias_catalogo?.length > 1" class="shrink-0 inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[9px] font-bold">
+                                                                +{{ prod.coincidencias_catalogo.length - 1 }} {{ $t('opciones') }}
+                                                            </span>
+                                                        </span>
+                                                        <button
+                                                            @click.stop="startEditMatch(rIdx, globalIdx(rIdx, prod))"
+                                                            class="shrink-0 p-1 rounded-md text-emerald-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition-colors"
+                                                            :title="$t('Edit match')"
+                                                        >
+                                                            <Pencil class="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </div>
+                                                </template>
+
+                                                <template v-else>
+                                                    <div class="rounded-xl border border-indigo-200 dark:border-indigo-700/40 bg-indigo-50/40 dark:bg-indigo-950/10 p-3 space-y-2 relative z-10">
+                                                        <p class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
+                                                            <Pencil class="w-3 h-3" />
+                                                            {{ $t('Select the correct match') }}
+                                                        </p>
+
+                                                        <div v-if="prod.coincidencias_catalogo?.length" class="flex flex-col gap-1 max-h-40 overflow-y-auto pr-1">
+                                                            <button
+                                                                v-for="match in prod.coincidencias_catalogo"
+                                                                :key="match.id"
+                                                                @click="selectMatchFromSuggestions(rIdx, globalIdx(rIdx, prod), match)"
+                                                                class="w-full text-left px-3 py-2 rounded-lg border-2 transition-all flex items-start gap-2.5 group/match"
+                                                                :class="prod.selected_match === match.id
+                                                                    ? 'border-emerald-400 dark:border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30'
+                                                                    : 'border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 hover:border-indigo-300 dark:hover:border-indigo-600/50 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20'"
+                                                            >
+                                                                <div class="shrink-0 mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors"
+                                                                    :class="prod.selected_match === match.id ? 'border-emerald-500 bg-emerald-500' : 'border-slate-300 dark:border-white/20 group-hover/match:border-indigo-400'">
+                                                                    <div v-if="prod.selected_match === match.id" class="w-1.5 h-1.5 rounded-full bg-white"></div>
+                                                                </div>
+                                                                <div class="min-w-0 flex-1">
+                                                                    <p class="text-xs font-medium text-slate-800 dark:text-slate-100 truncate" :class="prod.selected_match === match.id ? 'text-emerald-800 dark:text-emerald-200' : ''">
+                                                                        {{ match.name }}{{ match.model ? ` (${match.model})` : '' }}
+                                                                    </p>
+                                                                    <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5">
+                                                                        {{ [match.color, match.dimensions, match.description].filter(Boolean).join(' · ') || `ID: ${match.id}` }}
+                                                                    </p>
+                                                                </div>
+                                                                <CheckCircle v-if="prod.selected_match === match.id" class="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                                                            </button>
+                                                        </div>
+
+                                                        <div class="relative pt-1">
+                                                            <p class="text-[11px] text-slate-400 mb-1">{{ $t('Or search the catalog:') }}</p>
+                                                            <div class="relative">
+                                                                <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+                                                                <input
+                                                                    type="text"
+                                                                    v-model="getSearchState(rIdx, globalIdx(rIdx, prod)).query"
+                                                                    @input="onSearchInput(rIdx, globalIdx(rIdx, prod))"
+                                                                    @focus="getSearchState(rIdx, globalIdx(rIdx, prod)).showDropdown = getSearchState(rIdx, globalIdx(rIdx, prod)).results.length > 0"
+                                                                    @blur="closeDropdown(rIdx, globalIdx(rIdx, prod))"
+                                                                    :placeholder="$t('Search materials...')"
+                                                                    class="w-full min-w-0 h-8 pl-8 pr-8 text-xs rounded-lg border-2 border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-indigo-400/30 focus:border-indigo-400 outline-none transition-all"
+                                                                />
+                                                                <Loader2 v-if="getSearchState(rIdx, globalIdx(rIdx, prod)).isSearching" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-indigo-400 animate-spin" />
+                                                            </div>
+
+                                                            <div v-if="getSearchState(rIdx, globalIdx(rIdx, prod)).showDropdown" class="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl">
+                                                                <button v-for="mat in getSearchState(rIdx, globalIdx(rIdx, prod)).results" :key="mat.id" @mousedown.prevent="selectMaterial(rIdx, globalIdx(rIdx, prod), mat)" class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0">
+                                                                    <Package class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                                                                    <div class="min-w-0 flex-1">
+                                                                        <p class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">{{ mat.name }} {{ mat.model ? `(${mat.model})` : '' }}</p>
+                                                                        <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">{{ [mat.color, mat.dimensions, mat.description].filter(Boolean).join(' · ') || `ID: ${mat.id}` }}</p>
+                                                                    </div>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="mt-2 pt-2 border-t border-indigo-200/50 dark:border-indigo-700/30">
+                                                            <button
+                                                                @click.prevent="setAsNewMaterial(rIdx, globalIdx(rIdx, prod))"
+                                                                class="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-indigo-300 dark:border-indigo-600/50 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition-colors"
+                                                            >
+                                                                <Plus class="w-3 h-3" />
+                                                                {{ $t('¿No está? Crear como material nuevo') }}
+                                                            </button>
+                                                        </div>
+
+                                                        <div class="flex justify-end pt-1">
+                                                            <button @click="cancelEditMatch(rIdx, globalIdx(rIdx, prod))" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors">
+                                                                <X class="w-3.5 h-3.5" />
+                                                                {{ $t('Cancel') }}
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </template>
                                         </div>
+
                                     </div>
                                 </div>
                                 <div class="flex sm:flex-col justify-end w-full sm:w-auto mt-2 sm:mt-5">
@@ -620,7 +845,7 @@ onBeforeUnmount(() => {
                             </div>
                         </div>
                     </div>
-                    <div v-if="searchFilter && !filteredRegistered(result).length" class="px-6 py-4 text-center text-xs text-slate-400 dark:text-slate-500 italic">
+                    <div v-if="activeFilter && !filteredRegistered(result).length" class="px-6 py-4 text-center text-xs text-slate-400 dark:text-slate-500 italic">
                         {{ $t('No materials match the filter') }}
                     </div>
                 </div>
@@ -629,7 +854,7 @@ onBeforeUnmount(() => {
                     <div class="px-4 sm:px-6 py-3 flex items-center gap-2 bg-amber-50/50 dark:bg-amber-950/10">
                         <AlertTriangle class="w-4 h-4 text-amber-500" />
                         <span class="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
-                            {{ $t('New Materials Detected') }} ({{ filteredNew(result).length }}<template v-if="searchFilter">/{{ newProducts(result).length }}</template>)
+                            {{ $t('New Materials Detected') }} ({{ filteredNew(result).length }}<template v-if="activeFilter">/{{ newProducts(result).length }}</template>)
                         </span>
                     </div>
 
@@ -821,7 +1046,7 @@ onBeforeUnmount(() => {
                             </div>
                         </div>
                     </div>
-                    <div v-if="searchFilter && !filteredNew(result).length" class="px-6 py-4 text-center text-xs text-slate-400 dark:text-slate-500 italic">
+                    <div v-if="activeFilter && !filteredNew(result).length" class="px-6 py-4 text-center text-xs text-slate-400 dark:text-slate-500 italic">
                         {{ $t('No materials match the filter') }}
                     </div>
 

@@ -443,5 +443,14 @@
     "materials created": "materiales creados",
     "materials linked": "materiales vinculados",
     "providers created": "proveedores creados",
-    "providers updated": "proveedores actualizados"
+    "providers updated": "proveedores actualizados",
+    "View document": "Ver documento",
+    "Filter by material name, reference...": "Filtrar por nombre, referencia...",
+    "Edit match": "Editar equivalencia",
+    "Select the correct match": "Selecciona la equivalencia correcta",
+    "Or search the catalog:": "O buscar en el catálogo:",
+    "Cancelar y Enlazar": "Cancelar y enlazar",
+    "Nombre del nuevo material...": "Nombre del nuevo material...",
+    "opciones": "opciones",
+    "¿No está? Crear como material nuevo": "¿No está? Crear como material nuevo"
 }

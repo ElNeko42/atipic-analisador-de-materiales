@@ -114,6 +114,10 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
         $resumen            = $result['resumen'] ?? [];
         $notas              = $result['notas'] ?? null;
 
+        // Move file FIRST — stored_path only written if the move succeeds
+        $storagePath = "imports/{$this->sessionId}/{$this->fileName}";
+        $moved = $this->moveToStorage($this->tempDir . '/' . $this->fileName, $storagePath);
+
         $this->updateFileEntry($importSession, [
             'status'              => 'completed',
             'provider_name'       => $proveedorExtraido['nombre'] ?? null,
@@ -124,6 +128,7 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
             'notas'               => $notas,
             'analyzed_at'         => now()->toISOString(),
             'n8n_result'          => $result,
+            'stored_path'         => $moved ? $storagePath : null,
         ]);
     }
 
@@ -240,26 +245,30 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
         }
     }
 
-    private function moveToStorage(string $filePath): void
+    private function moveToStorage(string $filePath, string $storagePath): bool
     {
         try {
-            $storagePath = "imports/{$this->sessionId}/{$this->fileName}";
-
             Storage::disk('private')->put(
                 $storagePath,
                 Storage::disk('local')->get($filePath)
             );
 
             Storage::disk('local')->delete($filePath);
+
+            return true;
         } catch (Exception $e) {
             Log::warning('[ProcessSingleImport] Error moviendo archivo a storage', [
-                'file'  => $filePath,
-                'error' => $e->getMessage(),
+                'session_id' => $this->sessionId,
+                'file'       => $filePath,
+                'dest'       => $storagePath,
+                'error'      => $e->getMessage(),
             ]);
             try {
                 Storage::disk('local')->delete($filePath);
             } catch (Exception $e2) {
             }
+
+            return false;
         }
     }
 
