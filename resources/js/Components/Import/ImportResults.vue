@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import axios from 'axios';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import {
@@ -118,21 +118,13 @@ const handleSave = () => {
 const triggerSave = () => handleSave();
 defineExpose({ triggerSave });
 
-const internalSearch = ref(props.searchFilter || '');
-
-watch(() => props.searchFilter, (val) => {
-    if (val !== internalSearch.value) internalSearch.value = val;
-});
-
-const activeFilter = computed(() => internalSearch.value || props.searchFilter || '');
+const activeFilter = computed(() => props.searchFilter?.trim() || '');
 
 const matchesFilter = (prod) => {
-    if (!activeFilter.value?.trim()) return true;
+    if (!activeFilter.value) return true;
     const q = activeFilter.value.toLowerCase();
-    return (prod.nombre || '').toLowerCase().includes(q)
-        || (prod.nombre_propuesto || '').toLowerCase().includes(q)
-        || (prod.descripcion_proveedor || '').toLowerCase().includes(q)
-        || (prod.referencia || '').toLowerCase().includes(q);
+    // Búsqueda estricta solo por el nombre del material
+    return (prod.nombre || '').toLowerCase().includes(q);
 };
 
 const filteredRegistered = (result) =>
@@ -483,42 +475,6 @@ onBeforeUnmount(() => {
                     </template>
                 </p>
             </div>
-        </div>
-
-        <div class="relative">
-            <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-            <input
-                v-model="internalSearch"
-                type="text"
-                :placeholder="$t('Filter by material name, reference...')"
-                class="w-full h-10 pl-9 pr-9 text-sm rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400/60 outline-none transition-all shadow-sm"
-            />
-            <Transition
-                enter-active-class="transition ease-out duration-150"
-                enter-from-class="opacity-0 scale-75"
-                enter-to-class="opacity-100 scale-100"
-                leave-active-class="transition ease-in duration-100"
-                leave-from-class="opacity-100 scale-100"
-                leave-to-class="opacity-0 scale-75"
-            >
-                <button
-                    v-if="internalSearch"
-                    @click="internalSearch = ''"
-                    class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-slate-100 dark:bg-white/10 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
-                >
-                    <X class="w-3.5 h-3.5" />
-                </button>
-            </Transition>
-        </div>
-        <div v-if="activeFilter" class="flex items-center gap-2 -mt-3">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-700/40 text-xs text-indigo-600 dark:text-indigo-400 font-medium">
-                <Search class="w-3 h-3" />
-                "{{ activeFilter }}"
-                <button @click="internalSearch = ''" class="ml-0.5 rounded-full hover:text-indigo-800 dark:hover:text-indigo-200 transition-colors">
-                    <X class="w-3 h-3" />
-                </button>
-            </span>
-            <span class="text-xs text-slate-400">{{ filteredTotal }} {{ $t('results') }}</span>
         </div>
 
         <div
