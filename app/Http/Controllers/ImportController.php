@@ -184,8 +184,8 @@ class ImportController extends Controller
         $materials = Material::query()
             ->where(function ($q) use ($query) {
                 $q->where('name', 'ILIKE', "%{$query}%")
-                  ->orWhere('model', 'ILIKE', "%{$query}%")
-                  ->orWhere('description', 'ILIKE', "%{$query}%");
+                    ->orWhere('model', 'ILIKE', "%{$query}%")
+                    ->orWhere('description', 'ILIKE', "%{$query}%");
             })
             ->select('id', 'name', 'model', 'description', 'unit', 'color', 'dimensions')
             ->orderBy('name')
@@ -199,6 +199,8 @@ class ImportController extends Controller
 
     public function save(SaveImportRequest $request, $sessionId)
     {
+        set_time_limit(300);
+
         $session = Auth::user()->importSessions()
             ->where('session_id', $sessionId)
             ->firstOrFail();
@@ -215,7 +217,6 @@ class ImportController extends Controller
 
         try {
             DB::transaction(function () use ($results, &$summary) {
-
                 $resolvedProviders = [];
 
                 foreach ($results as $result) {
@@ -223,33 +224,29 @@ class ImportController extends Controller
                     $productos = $result['productos'] ?? [];
                     $fileName  = $result['metadata']['fileName'] ?? __('Unknown document');
 
-                    $nif   = isset($provData['nif']) ? strtoupper(trim($provData['nif'])) : null;
-                    $email = isset($provData['email']) ? strtolower(trim($provData['email'])) : null;
+                    $nif      = isset($provData['nif']) && trim($provData['nif']) !== '' ? strtoupper(trim($provData['nif'])) : null;
+                    $email    = isset($provData['email']) && trim($provData['email']) !== '' ? strtolower(trim($provData['email'])) : null;
+                    $provName = trim($provData['nombre'] ?? '');
 
-                    // Cache key: NIF if available, otherwise email
-                    $cacheKey = $nif ?: $email;
+                    $cacheKey = $nif ? "nif_{$nif}" : ($provName ? "name_" . md5(strtolower($provName)) : null);
 
                     if ($cacheKey && isset($resolvedProviders[$cacheKey])) {
                         $provider = $resolvedProviders[$cacheKey];
                         $provider->update($this->mapProviderData($provData));
                         $summary['providers_updated']++;
                     } else {
-                        // Search existing provider by NIF → email → name
                         $provider = null;
 
                         if ($nif) {
                             $provider = Provider::where('nif', $nif)->first();
                         }
 
-                        if (!$provider && $email) {
-                            $provider = Provider::where('email', $email)->first();
+                        if (!$provider && $provName) {
+                            $provider = Provider::where('name', $provName)->first();
                         }
 
-                        if (!$provider) {
-                            $provName = trim($provData['nombre'] ?? '');
-                            if ($provName) {
-                                $provider = Provider::where('name', $provName)->first();
-                            }
+                        if (!$provider && $email) {
+                            $provider = Provider::where('email', $email)->first();
                         }
 
                         if ($provider) {
@@ -286,12 +283,15 @@ class ImportController extends Controller
                         if (in_array($action, ['link', 'search']) && !empty($producto['selected_match'])) {
                             $materialId = $producto['selected_match'];
                             $summary['materials_linked']++;
-
                         } elseif ($action === 'create' || empty($producto['selected_match'])) {
                             $materialName = trim($producto['nombre_propuesto'] ?? '')
                                 ?: trim($producto['nombre'] ?? '')
                                 ?: trim($producto['descripcion_proveedor'] ?? '')
                                 ?: __('Unnamed material');
+
+                            $model      = $producto['modelo'] ?? null;
+                            $color      = $producto['color'] ?? null;
+                            $dimensions = $producto['dimensiones'] ?? null;
 
                             $keywords = $producto['keywords'] ?? [];
                             if (!empty($producto['keyword'])) {
@@ -301,18 +301,61 @@ class ImportController extends Controller
                                 }
                             }
 
-                            $material = Material::create([
-                                'name'        => $materialName,
-                                'model'       => $producto['modelo'] ?? null,
-                                'description' => $producto['descripcion_material'] ?? null,
-                                'color'       => $producto['color'] ?? null,
-                                'dimensions'  => $producto['dimensiones'] ?? null,
-                                'unit'        => $producto['unidad'] ?? 'ud',
-                                'tags'        => !empty($keywords) ? json_encode($keywords) : null,
-                            ]);
+                            $materialQuery = Material::where('name', $materialName);
 
-                            $materialId = $material->id;
-                            $summary['materials_created']++;
+                            if ($model !== null) {
+                                $materialQuery->where('model', $model);
+                            } else {
+                                $materialQuery->whereNull('model');
+                            }
+
+                            if ($color !== null) {
+                                $materialQuery->where('color', $color);
+                            } else {
+                                $materialQuery->whereNull('color');
+                            }
+
+                            if ($dimensions !== null) {
+                                $materialQuery->where('dimensions', $dimensions);
+                            } else {
+                                $materialQuery->whereNull('dimensions');
+                            }
+
+                            $material = $materialQuery->first();
+
+                            if ($material) {
+                                $updateData = [];
+
+                                if (!empty(trim($producto['descripcion_material'] ?? ''))) {
+                                    $updateData['description'] = $producto['descripcion_material'];
+                                }
+                                if (!empty(trim($producto['unidad'] ?? ''))) {
+                                    $updateData['unit'] = $producto['unidad'];
+                                }
+                                if (!empty($keywords)) {
+                                    $updateData['tags'] = json_encode($keywords);
+                                }
+
+                                if (!empty($updateData)) {
+                                    $material->update($updateData);
+                                }
+
+                                $materialId = $material->id;
+                                $summary['materials_linked']++;
+                            } else {
+                                $material = Material::create([
+                                    'name'        => $materialName,
+                                    'model'       => $model,
+                                    'description' => $producto['descripcion_material'] ?? null,
+                                    'color'       => $color,
+                                    'dimensions'  => $dimensions,
+                                    'unit'        => $producto['unidad'] ?? 'ud',
+                                    'tags'        => !empty($keywords) ? json_encode($keywords) : null,
+                                ]);
+
+                                $materialId = $material->id;
+                                $summary['materials_created']++;
+                            }
                         }
 
                         if (!$materialId) {
