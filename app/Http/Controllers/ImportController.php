@@ -2,12 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Import\SaveImportRequest;
 use App\Jobs\ProcessImportBatch;
 use App\Models\ImportSession;
+use App\Models\Material;
+use App\Models\Provider;
+use App\Models\ProviderFile;
+use App\Models\ProviderMaterial;
 use App\Services\N8nService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -163,6 +169,201 @@ class ImportController extends Controller
             'total_files'  => $metadata['total_files'] ?? 0,
             'results'      => $results,
         ]);
+    }
+
+    public function searchMaterials(Request $request)
+    {
+        $request->validate([
+            'q'     => 'required|string|min:2|max:255',
+            'limit' => 'nullable|integer|min:1|max:50',
+        ]);
+
+        $query = $request->input('q');
+        $limit = $request->input('limit', 10);
+
+        $materials = Material::query()
+            ->where(function ($q) use ($query) {
+                $q->where('name', 'ILIKE', "%{$query}%")
+                  ->orWhere('model', 'ILIKE', "%{$query}%")
+                  ->orWhere('description', 'ILIKE', "%{$query}%");
+            })
+            ->select('id', 'name', 'model', 'description', 'unit', 'color', 'dimensions')
+            ->orderBy('name')
+            ->limit($limit)
+            ->get();
+
+        return response()->json([
+            'materials' => $materials,
+        ]);
+    }
+
+    public function save(SaveImportRequest $request, $sessionId)
+    {
+        $session = Auth::user()->importSessions()
+            ->where('session_id', $sessionId)
+            ->firstOrFail();
+
+        $results = $request->validated()['results'];
+
+        $summary = [
+            'providers_created'  => 0,
+            'providers_updated'  => 0,
+            'materials_created'  => 0,
+            'materials_linked'   => 0,
+            'files_processed'    => 0,
+        ];
+
+        try {
+            DB::transaction(function () use ($results, &$summary) {
+
+                $resolvedProviders = [];
+
+                foreach ($results as $result) {
+                    $provData  = $result['proveedor_extraido'] ?? [];
+                    $productos = $result['productos'] ?? [];
+                    $fileName  = $result['metadata']['fileName'] ?? __('Unknown document');
+
+                    $nif   = isset($provData['nif']) ? strtoupper(trim($provData['nif'])) : null;
+                    $email = isset($provData['email']) ? strtolower(trim($provData['email'])) : null;
+
+                    // Cache key: NIF if available, otherwise email
+                    $cacheKey = $nif ?: $email;
+
+                    if ($cacheKey && isset($resolvedProviders[$cacheKey])) {
+                        $provider = $resolvedProviders[$cacheKey];
+                        $provider->update($this->mapProviderData($provData));
+                        $summary['providers_updated']++;
+                    } else {
+                        // Search existing provider by NIF → email → name
+                        $provider = null;
+
+                        if ($nif) {
+                            $provider = Provider::where('nif', $nif)->first();
+                        }
+
+                        if (!$provider && $email) {
+                            $provider = Provider::where('email', $email)->first();
+                        }
+
+                        if (!$provider) {
+                            $provName = trim($provData['nombre'] ?? '');
+                            if ($provName) {
+                                $provider = Provider::where('name', $provName)->first();
+                            }
+                        }
+
+                        if ($provider) {
+                            $updateData = $this->mapProviderData($provData);
+                            if ($nif) {
+                                $updateData['nif'] = $nif;
+                            }
+                            $provider->update($updateData);
+                            $summary['providers_updated']++;
+                        } else {
+                            $provider = Provider::create(array_merge(
+                                $this->mapProviderData($provData),
+                                $nif ? ['nif' => $nif] : []
+                            ));
+                            $summary['providers_created']++;
+                        }
+
+                        if ($cacheKey) {
+                            $resolvedProviders[$cacheKey] = $provider;
+                        }
+                    }
+
+                    $providerFile = ProviderFile::create([
+                        'provider_id' => $provider->id,
+                        'filename'    => $fileName,
+                        'date'        => now()->toDateString(),
+                        'uploaded_at' => now(),
+                    ]);
+
+                    foreach ($productos as $producto) {
+                        $action     = $producto['action'] ?? 'create';
+                        $materialId = null;
+
+                        if (in_array($action, ['link', 'search']) && !empty($producto['selected_match'])) {
+                            $materialId = $producto['selected_match'];
+                            $summary['materials_linked']++;
+
+                        } elseif ($action === 'create' || empty($producto['selected_match'])) {
+                            $materialName = trim($producto['nombre_propuesto'] ?? '')
+                                ?: trim($producto['nombre'] ?? '')
+                                ?: trim($producto['descripcion_proveedor'] ?? '')
+                                ?: __('Unnamed material');
+
+                            $keywords = $producto['keywords'] ?? [];
+                            if (!empty($producto['keyword'])) {
+                                $kw = strtolower(trim($producto['keyword']));
+                                if (!in_array($kw, array_map('strtolower', $keywords))) {
+                                    array_unshift($keywords, $kw);
+                                }
+                            }
+
+                            $material = Material::create([
+                                'name'        => $materialName,
+                                'model'       => $producto['modelo'] ?? null,
+                                'description' => $producto['descripcion_material'] ?? null,
+                                'color'       => $producto['color'] ?? null,
+                                'dimensions'  => $producto['dimensiones'] ?? null,
+                                'unit'        => $producto['unidad'] ?? 'ud',
+                                'tags'        => !empty($keywords) ? json_encode($keywords) : null,
+                            ]);
+
+                            $materialId = $material->id;
+                            $summary['materials_created']++;
+                        }
+
+                        if (!$materialId) {
+                            continue;
+                        }
+
+                        ProviderMaterial::create([
+                            'provider_file_id' => $providerFile->id,
+                            'material_id'      => $materialId,
+                            'reference'        => $producto['referencia'] ?? null,
+                            'description'      => $producto['descripcion_proveedor'] ?? null,
+                            'quantity'         => is_numeric($producto['cantidad'] ?? null) ? (float) $producto['cantidad'] : 1,
+                            'discount'         => is_numeric($producto['descuento'] ?? null) ? (float) $producto['descuento'] : 0,
+                            'price'            => is_numeric($producto['precio'] ?? null) ? (float) $producto['precio'] : 0,
+                        ]);
+                    }
+
+                    $summary['files_processed']++;
+                }
+            });
+        } catch (Exception $e) {
+            Log::error('[ImportController@save] Error persisting import', [
+                'session_id' => $sessionId,
+                'error'      => $e->getMessage(),
+                'trace'      => $e->getTraceAsString(),
+            ]);
+
+            return response()->json([
+                'error' => __('Error saving import. Please try again.'),
+                'details' => $e->getMessage()
+            ], 500);
+        }
+
+        $session->forceDelete();
+
+        return response()->json([
+            'message' => __('Import saved successfully.'),
+            'summary' => $summary,
+        ]);
+    }
+
+    private function mapProviderData(array $provData): array
+    {
+        return [
+            'name'    => trim($provData['nombre'] ?? __('Unnamed provider')),
+            'email'   => $provData['email'] ?? null,
+            'phone'   => $provData['telefono'] ?? null,
+            'address' => $provData['direccion'] ?? null,
+            'website' => $provData['web'] ?? null,
+            'notes'   => $provData['contacto'] ?? null,
+        ];
     }
 
     public function processMessage(Request $request)

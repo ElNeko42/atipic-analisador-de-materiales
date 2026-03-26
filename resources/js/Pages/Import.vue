@@ -9,7 +9,7 @@ import ImportProgress from '@/Components/Import/ImportProgress.vue';
 import ImportResults from '@/Components/Import/ImportResults.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import {
-    CloudUpload, FileText, Loader2, X, ArrowRight,
+    CloudUpload, FileText, Loader2, X, ArrowRight, CheckCircle, Save, Search, ArrowUp,
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -33,8 +33,14 @@ const importResults  = ref(props.initialResults || []);
 
 const sessionToDelete = ref(null);
 const showDeleteModal = ref(false);
+const isSavingImport  = ref(false);
+const saveSummary     = ref(null);
+const serverError     = ref(null);
+const searchFilter     = ref('');
+const importResultsRef = ref(null);
 
 const currentView = computed(() => {
+    if (saveSummary.value) return 'saved';
     if (progressStatus.value === 'processing') return 'processing';
     if (importResults.value.length > 0) return 'results';
     if (['completed', 'completed_with_errors', 'error'].includes(progressStatus.value)) return 'results';
@@ -209,13 +215,37 @@ const stopPolling = () => {
 };
 
 const saveResults = async (editedResults) => {
+    if (isSavingImport.value) return;
+    isSavingImport.value = true;
+    serverError.value = null;
+
     try {
-        await axios.post(route('import.save', sessionId.value), {
+        const { data } = await axios.post(route('import.save', sessionId.value), {
             results: editedResults,
         });
+
+        saveSummary.value = data.summary;
+        importResults.value = [];
+        progressStatus.value = 'saved';
         router.reload({ only: ['sessions'] });
     } catch (error) {
-        alert(trans('Error saving import. Please try again.'));
+        console.error("Detalles del error:", error.response?.data);
+        let msg = '';
+
+        if (error.response?.status === 422 && error.response?.data?.errors) {
+            const validationErrors = Object.values(error.response.data.errors).flat();
+            msg = validationErrors.join('\n');
+        } else if (error.response?.data?.details) {
+            msg = error.response.data.details;
+        } else if (error.response?.data?.error) {
+            msg = error.response.data.error;
+        } else {
+            msg = trans('Error saving import. Please try again.');
+        }
+
+        serverError.value = msg;
+    } finally {
+        isSavingImport.value = false;
     }
 };
 
@@ -245,7 +275,7 @@ const deleteSession   = () => {
             </h2>
         </template>
 
-        <div class="flex h-[calc(100vh-70px)] overflow-hidden">
+        <div class="flex flex-col md:flex-row h-[calc(100dvh-65px)] overflow-hidden">
 
             <ImportSidebar
                 :sessions="sessions"
@@ -256,18 +286,57 @@ const deleteSession   = () => {
 
             <div class="flex-1 flex flex-col overflow-hidden">
 
-                <div class="flex items-center gap-4 px-8 py-4 border-b border-slate-200 dark:border-white/5 bg-white/30 dark:bg-transparent backdrop-blur-md shrink-0">
-                    <div class="relative">
+                <div class="flex items-center gap-4 px-4 md:px-8 py-4 border-b border-slate-200 dark:border-white/5 bg-white/30 dark:bg-transparent backdrop-blur-md shrink-0">
+                    <div class="relative shrink-0">
                         <img :alt="agent.description" :src="agent.avatar"
                             class="h-12 w-12 rounded-xl object-cover ring-2 ring-white/10">
                         <div class="absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full bg-emerald-500 border-2 border-white dark:border-[#0f172a]"></div>
                     </div>
-                    <div>
+                    <div class="shrink-0">
                         <h3 class="text-lg font-bold leading-none text-slate-800 dark:text-slate-100">
                             {{ agent.name }}
                         </h3>
                         <p class="text-xs text-slate-500 font-medium mt-1">{{ agent.description }}</p>
                     </div>
+
+                    <!-- Search + Save + ScrollTop (only in results view) -->
+                    <template v-if="currentView === 'results'">
+                        <div class="flex-1 max-w-md mx-auto">
+                            <div class="relative">
+                                <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                                <input
+                                    v-model="searchFilter"
+                                    type="text"
+                                    :placeholder="$t('Filter by material name...')"
+                                    class="w-full h-9 pl-9 pr-8 text-sm rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400/60 outline-none transition-all"
+                                />
+                                <button
+                                    v-if="searchFilter"
+                                    @click="searchFilter = ''"
+                                    class="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-600 transition-colors"
+                                >
+                                    <X class="w-3.5 h-3.5" />
+                                </button>
+                            </div>
+                        </div>
+                        <button
+                            v-if="importResultsRef?.showScrollTop"
+                            @click="importResultsRef?.scrollToTop()"
+                            class="shrink-0 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-all"
+                            :title="$t('Scroll to top')"
+                        >
+                            <ArrowUp class="w-4 h-4" />
+                        </button>
+                        <button
+                            @click="importResultsRef?.triggerSave()"
+                            :disabled="isSavingImport"
+                            class="shrink-0 flex items-center gap-2 px-5 h-10 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm hover:bg-indigo-700 transition-all active:scale-[0.98] disabled:opacity-50"
+                        >
+                            <Loader2 v-if="isSavingImport" class="w-4 h-4 animate-spin" />
+                            <Save v-else class="w-4 h-4" />
+                            {{ $t('Save Import') }}
+                        </button>
+                    </template>
                 </div>
 
                 <div v-if="currentView === 'upload'" class="flex-1 flex flex-col overflow-y-auto">
@@ -309,10 +378,10 @@ const deleteSession   = () => {
                                 <div v-if="selectedFiles.length === 0"
                                     class="flex flex-col items-center justify-center py-12 px-6">
                                     <FileText class="h-12 w-12 text-slate-300 dark:text-slate-600 mb-4" />
-                                    <p class="text-sm font-medium text-slate-600 dark:text-slate-300">
+                                    <p class="text-sm font-medium text-slate-600 dark:text-slate-300 text-center">
                                         {{ $t('Select or drag PDFs here') }}
                                     </p>
-                                    <p class="text-xs text-indigo-400 dark:text-indigo-500 mt-1.5">
+                                    <p class="text-xs text-indigo-400 dark:text-indigo-500 mt-1.5 text-center">
                                         {{ $t('Supports multiple PDFs and Excel spreadsheets') }}
                                     </p>
                                 </div>
@@ -395,10 +464,56 @@ const deleteSession   = () => {
 
                 <div v-else-if="currentView === 'results'" class="flex-1 overflow-y-auto px-4 md:px-8 py-6">
                     <ImportResults
+                        ref="importResultsRef"
                         :results="importResults"
                         :session-id="sessionId"
+                        :is-saving="isSavingImport"
+                        :server-error="serverError"
+                        :search-filter="searchFilter"
                         @save="saveResults"
+                        @clear-error="serverError = null"
                     />
+                </div>
+
+                <div v-else-if="currentView === 'saved'" class="flex-1 flex items-center justify-center px-4 py-8">
+                    <div class="text-center max-w-md">
+                        <div class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40">
+                            <CheckCircle class="h-10 w-10 text-emerald-500" />
+                        </div>
+                        <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-2">
+                            {{ $t('Import saved successfully') }}
+                        </h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mb-8">
+                            {{ $t('The providers and materials have been saved to the database.') }}
+                        </p>
+
+                        <div v-if="saveSummary" class="grid grid-cols-2 gap-3 mb-8 text-left">
+                            <div v-if="saveSummary.providers_created" class="px-4 py-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30">
+                                <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ saveSummary.providers_created }}</p>
+                                <p class="text-xs text-emerald-700 dark:text-emerald-300">{{ $t('providers created') }}</p>
+                            </div>
+                            <div v-if="saveSummary.providers_updated" class="px-4 py-3 rounded-xl bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/30">
+                                <p class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ saveSummary.providers_updated }}</p>
+                                <p class="text-xs text-blue-700 dark:text-blue-300">{{ $t('providers updated') }}</p>
+                            </div>
+                            <div v-if="saveSummary.materials_created" class="px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30">
+                                <p class="text-2xl font-bold text-amber-600 dark:text-amber-400">{{ saveSummary.materials_created }}</p>
+                                <p class="text-xs text-amber-700 dark:text-amber-300">{{ $t('materials created') }}</p>
+                            </div>
+                            <div v-if="saveSummary.materials_linked" class="px-4 py-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800/30">
+                                <p class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">{{ saveSummary.materials_linked }}</p>
+                                <p class="text-xs text-indigo-700 dark:text-indigo-300">{{ $t('materials linked') }}</p>
+                            </div>
+                        </div>
+
+                        <button
+                            @click="saveSummary = null; router.visit(route('import'))"
+                            class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm hover:bg-indigo-700 transition-all active:scale-[0.98]"
+                        >
+                            <CloudUpload class="w-4 h-4" />
+                            {{ $t('New Import') }}
+                        </button>
+                    </div>
                 </div>
 
             </div>

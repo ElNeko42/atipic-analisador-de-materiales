@@ -81,17 +81,17 @@ const sessionLabel = (session) => {
 
 <template>
     <div
-        class="w-80 flex flex-col overflow-hidden h-full flex-shrink-0 p-4 transition-colors duration-300 border-r border-gray-200 dark:border-slate-100/10 bg-gray-50 dark:bg-slate-900/60 dark:backdrop-blur-xl"
+        class="w-full md:w-80 flex flex-col overflow-hidden h-auto max-h-[35vh] md:max-h-none md:h-full flex-shrink-0 p-4 transition-colors duration-300 border-b md:border-b-0 md:border-r border-gray-200 dark:border-slate-100/10 bg-gray-50 dark:bg-slate-900/60 dark:backdrop-blur-xl"
     >
         <button
             @click="emit('new-import')"
-            class="flex w-full items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold text-white shadow-lg shadow-[#00aeef]/20 bg-[#00aeef] hover:opacity-90 transition-all active:scale-[0.98] mb-6 cursor-pointer"
+            class="flex w-full items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold text-white shadow-lg shadow-[#00aeef]/20 bg-[#00aeef] hover:opacity-90 transition-all active:scale-[0.98] mb-4 md:mb-6 cursor-pointer"
         >
             <Plus class="h-5 w-5" />
             {{ $t('New Import') }}
         </button>
 
-        <div class="relative mb-6">
+        <div class="relative mb-4 md:mb-6">
             <Search class="absolute h-4 w-4 left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 z-10" />
             <TextInput
                 v-model="searchQuery"
@@ -101,7 +101,7 @@ const sessionLabel = (session) => {
             />
         </div>
 
-        <p class="text-[10px] font-bold uppercase tracking-widest text-[#00aeef] dark:text-slate-500 mb-2 px-2">
+        <p class="text-[10px] font-bold uppercase tracking-widest text-[#00aeef] dark:text-slate-500 mb-2 px-2 hidden md:block">
             {{ $t('Imports') }}
         </p>
         <div class="flex-1 overflow-y-auto space-y-1 custom-scrollbar">
@@ -132,7 +132,7 @@ const sessionLabel = (session) => {
                             <button
                                 @click="(e) => toggleMenu(e, session.id)"
                                 class="py-1 px-0.25 rounded-md text-gray-400 dark:text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-white/10 transition-all z-10"
-                                :class="activeMenu === session.id ? 'opacity-100 bg-gray-200 dark:bg-white/10' : 'opacity-0 group-hover:opacity-100'"
+                                :class="activeMenu === session.id ? 'opacity-100 bg-gray-200 dark:bg-white/10' : 'opacity-0 md:group-hover:opacity-100'"
                             >
                                 <MoreVertical class="h-5 w-5" />
                             </button>

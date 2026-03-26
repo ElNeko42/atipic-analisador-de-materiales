@@ -52,7 +52,7 @@ const fileExtension = (name) => {
 </script>
 
 <template>
-    <div class="w-full max-w-xl mx-auto">
+    <div class="w-full max-w-xl mx-auto px-4 sm:px-0">
 
         <div class="text-center mb-6">
             <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full"

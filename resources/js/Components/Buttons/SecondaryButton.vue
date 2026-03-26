@@ -9,6 +9,10 @@ defineProps({
     href: {
         type: String,
     },
+    type: {
+        type: String,
+        default: 'button',
+    },
 });
 </script>
 
