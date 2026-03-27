@@ -57,10 +57,10 @@ class ImportController extends Controller
                 if (in_array($status, ['completed', 'completed_with_errors'])) {
                     foreach ($metadata['import_files'] ?? [] as $file) {
                         if (isset($file['n8n_result'])) {
-                            $result = $file['n8n_result'];
+                            $result                 = $file['n8n_result'];
                             $result['_file_index']  = $file['index'] ?? null;
-                            $result['_stored_path']  = $file['stored_path'] ?? null;
-                            $initialResults[] = $result;
+                            $result['_stored_path'] = $file['stored_path'] ?? null;
+                            $initialResults[]       = $result;
                         }
                     }
                 }
@@ -72,7 +72,7 @@ class ImportController extends Controller
             'currentSessionId' => $sessionId,
             'initialProgress'  => $initialProgress,
             'initialResults'   => $initialResults,
-            'agent' => [
+            'agent'            => [
                 'name'        => 'ValerIAn',
                 'description' => __('File importer'),
                 'avatar'      => asset('images/valerian-avatar.png'),
@@ -133,11 +133,11 @@ class ImportController extends Controller
         $importSession->touch();
 
         $webhookUrl = config('services.n8n.import_webhook');
-        $batch = ProcessImportBatch::dispatch(
+        $batch      = ProcessImportBatch::dispatch(
             importSession: $importSession,
-            webhookUrl: $webhookUrl,
-            tempDir: $tempDir,
-            fileNames: $fileNames,
+            webhookUrl:    $webhookUrl,
+            tempDir:       $tempDir,
+            fileNames:     $fileNames,
         );
 
         return response()->json([
@@ -161,10 +161,10 @@ class ImportController extends Controller
         if (in_array($status, ['completed', 'completed_with_errors'])) {
             foreach ($importFiles as $file) {
                 if (isset($file['n8n_result'])) {
-                    $result = $file['n8n_result'];
-                    $result['_file_index'] = $file['index'] ?? null;
+                    $result                 = $file['n8n_result'];
+                    $result['_file_index']  = $file['index'] ?? null;
                     $result['_stored_path'] = $file['stored_path'] ?? null;
-                    $results[] = $result;
+                    $results[]              = $result;
                 }
             }
         }
@@ -214,11 +214,11 @@ class ImportController extends Controller
         $results = $request->validated()['results'];
 
         $summary = [
-            'providers_created'  => 0,
-            'providers_updated'  => 0,
-            'materials_created'  => 0,
-            'materials_linked'   => 0,
-            'files_processed'    => 0,
+            'providers_created' => 0,
+            'providers_updated' => 0,
+            'materials_created' => 0,
+            'materials_linked'  => 0,
+            'files_processed'   => 0,
         ];
 
         try {
@@ -390,11 +390,12 @@ class ImportController extends Controller
             ]);
 
             return response()->json([
-                'error' => __('Error saving import. Please try again.'),
-                'details' => $e->getMessage()
+                'error'   => __('Error saving import. Please try again.'),
+                'details' => $e->getMessage(),
             ], 500);
         }
 
+        $this->deleteSessionFiles($session);
         $session->forceDelete();
 
         return response()->json([
@@ -413,6 +414,54 @@ class ImportController extends Controller
             'website' => $provData['web'] ?? null,
             'notes'   => $provData['contacto'] ?? null,
         ];
+    }
+
+    private function deleteSessionFiles(ImportSession $session): void
+    {
+        $sessionId   = $session->session_id;
+        $metadata    = $session->metadata ?? [];
+        $importFiles = $metadata['import_files'] ?? [];
+
+        foreach ($importFiles as $file) {
+            $storedPath = $file['stored_path'] ?? null;
+            if ($storedPath && Storage::disk('private')->exists($storedPath)) {
+                try {
+                    Storage::disk('private')->delete($storedPath);
+                } catch (Exception $e) {
+                    Log::warning('[ImportController] Error borrando archivo', [
+                        'session_id'  => $sessionId,
+                        'stored_path' => $storedPath,
+                        'error'       => $e->getMessage(),
+                    ]);
+                }
+            }
+        }
+
+        $importDir = "imports/{$sessionId}";
+        try {
+            if (Storage::disk('private')->exists($importDir)) {
+                Storage::disk('private')->deleteDirectory($importDir);
+            }
+        } catch (Exception $e) {
+            Log::warning('[ImportController] Error borrando directorio de imports', [
+                'session_id' => $sessionId,
+                'dir'        => $importDir,
+                'error'      => $e->getMessage(),
+            ]);
+        }
+
+        $tempDir = "import_temp/{$sessionId}";
+        try {
+            if (Storage::disk('local')->exists($tempDir)) {
+                Storage::disk('local')->deleteDirectory($tempDir);
+            }
+        } catch (Exception $e) {
+            Log::warning('[ImportController] Error borrando directorio temporal', [
+                'session_id' => $sessionId,
+                'dir'        => $tempDir,
+                'error'      => $e->getMessage(),
+            ]);
+        }
     }
 
     public function processMessage(Request $request)
@@ -527,7 +576,6 @@ class ImportController extends Controller
         ]);
     }
 
-
     public function previewFile($sessionId, $fileIndex)
     {
         $session = Auth::user()->importSessions()
@@ -536,23 +584,13 @@ class ImportController extends Controller
 
         $metadata    = $session->metadata ?? [];
         $importFiles = $metadata['import_files'] ?? [];
-
-        $fileEntry = collect($importFiles)->firstWhere('index', (int) $fileIndex);
+        $fileEntry   = collect($importFiles)->firstWhere('index', (int) $fileIndex);
 
         if (!$fileEntry) {
-            Log::warning('[ImportController@previewFile] File entry not found in metadata', [
-                'session_id' => $sessionId,
-                'file_index' => $fileIndex,
-            ]);
             abort(404, __('File not found.'));
         }
 
         if (empty($fileEntry['stored_path'])) {
-            Log::warning('[ImportController@previewFile] stored_path is empty — file may have failed to move to storage', [
-                'session_id' => $sessionId,
-                'file_index' => $fileIndex,
-                'file_name'  => $fileEntry['file_name'] ?? null,
-            ]);
             abort(404, __('File not available. The original document could not be stored.'));
         }
 
@@ -567,21 +605,34 @@ class ImportController extends Controller
             abort(404, __('File not found in storage.'));
         }
 
+        $fileName     = $fileEntry['file_name'] ?? basename($storedPath);
         $absolutePath = Storage::disk('private')->path($storedPath);
+        $mimeType     = Storage::disk('private')->mimeType($storedPath) ?: 'application/octet-stream';
 
-        $fileName = $fileEntry['file_name'] ?? basename($storedPath);
-
-        return response()->file($absolutePath, [
-            'Content-Disposition' => 'inline; filename="' . rawurlencode($fileName) . '"'
-        ]);
+        return response()->stream(
+            function () use ($absolutePath) {
+                $stream = fopen($absolutePath, 'rb');
+                fpassthru($stream);
+                fclose($stream);
+            },
+            200,
+            [
+                'Content-Type'        => $mimeType,
+                'Content-Disposition' => 'inline; filename="' . rawurlencode($fileName) . '"',
+                'Content-Length'      => filesize($absolutePath),
+                'Cache-Control'       => 'private, no-store',
+            ]
+        );
     }
+
     public function destroy($sessionId)
     {
         $session = Auth::user()->importSessions()
             ->where('session_id', $sessionId)
             ->firstOrFail();
 
-        $session->delete();
+        $this->deleteSessionFiles($session);
+        $session->forceDelete();
 
         return back();
     }

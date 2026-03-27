@@ -63,10 +63,11 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
             Log::warning('[ProcessSingleImport] Archivo no encontrado', [
                 'session_id' => $this->sessionId,
                 'file'       => $filePath,
+                'absolute'   => $absolutePath,
             ]);
             $this->updateFileEntry($importSession, [
                 'status' => 'error',
-                'error'  => 'Archivo no encontrado',
+                'error'  => 'Archivo no encontrado en temporal',
             ]);
             return;
         }
@@ -114,21 +115,20 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
         $resumen            = $result['resumen'] ?? [];
         $notas              = $result['notas'] ?? null;
 
-        // Move file FIRST — stored_path only written if the move succeeds
         $storagePath = "imports/{$this->sessionId}/{$this->fileName}";
         $moved = $this->moveToStorage($this->tempDir . '/' . $this->fileName, $storagePath);
 
         $this->updateFileEntry($importSession, [
-            'status'              => 'completed',
-            'provider_name'       => $proveedorExtraido['nombre'] ?? null,
-            'total_products'      => $resumen['total_productos'] ?? count($productos),
-            'matched_products'    => $resumen['con_match_catalogo'] ?? 0,
-            'unmatched_products'  => $resumen['sin_match_catalogo'] ?? 0,
-            'match_percentage'    => $resumen['porcentaje_match'] ?? 0,
-            'notas'               => $notas,
-            'analyzed_at'         => now()->toISOString(),
-            'n8n_result'          => $result,
-            'stored_path'         => $moved ? $storagePath : null,
+            'status'             => 'completed',
+            'provider_name'      => $proveedorExtraido['nombre'] ?? null,
+            'total_products'     => $resumen['total_productos'] ?? count($productos),
+            'matched_products'   => $resumen['con_match_catalogo'] ?? 0,
+            'unmatched_products' => $resumen['sin_match_catalogo'] ?? 0,
+            'match_percentage'   => $resumen['porcentaje_match'] ?? 0,
+            'notas'              => $notas,
+            'analyzed_at'        => now()->toISOString(),
+            'n8n_result'         => $result,
+            'stored_path'        => $moved ? $storagePath : null,
         ]);
     }
 
@@ -166,9 +166,9 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
                 $providerFileId = $providerFile->id;
 
                 foreach ($productos as $producto) {
-                    $materialId = null;
-
+                    $materialId    = null;
                     $coincidencias = $producto['coincidencias_catalogo'] ?? [];
+
                     if (!empty($coincidencias)) {
                         $materialId = $coincidencias[0]['id'] ?? null;
                     }
@@ -224,7 +224,7 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
             }
 
             if ($existingIdx === null) {
-                $fileList[] = ['index' => $this->fileIndex, 'file_name' => $this->fileName];
+                $fileList[]  = ['index' => $this->fileIndex, 'file_name' => $this->fileName];
                 $existingIdx = array_key_last($fileList);
             }
 
@@ -247,27 +247,52 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
 
     private function moveToStorage(string $filePath, string $storagePath): bool
     {
+        $localRoot   = Storage::disk('local')->path('');
+        $privateRoot = Storage::disk('private')->path('');
+        $srcAbs      = Storage::disk('local')->path($filePath);
+        $dstAbs      = Storage::disk('private')->path($storagePath);
+
         try {
-            Storage::disk('private')->put(
-                $storagePath,
-                Storage::disk('local')->get($filePath)
-            );
+            $contents = Storage::disk('local')->get($filePath);
+
+            if ($contents === null) {
+                Log::error('[ProcessSingleImport] get() devolvió null', [
+                    'session_id' => $this->sessionId,
+                    'file_path'  => $filePath,
+                    'src_abs'    => $srcAbs,
+                    'src_exists' => file_exists($srcAbs),
+                ]);
+                return false;
+            }
+
+
+            $putResult = Storage::disk('private')->put($storagePath, $contents);
+
+
+            if (!Storage::disk('private')->exists($storagePath)) {
+                Log::error('[ProcessSingleImport] Archivo no existe en private tras put()', [
+                    'session_id'   => $this->sessionId,
+                    'storage_path' => $storagePath,
+                    'dst_absolute' => $dstAbs,
+                ]);
+                return false;
+            }
 
             Storage::disk('local')->delete($filePath);
 
             return true;
         } catch (Exception $e) {
-            Log::warning('[ProcessSingleImport] Error moviendo archivo a storage', [
-                'session_id' => $this->sessionId,
-                'file'       => $filePath,
-                'dest'       => $storagePath,
-                'error'      => $e->getMessage(),
+            Log::error('[ProcessSingleImport] Excepción en moveToStorage', [
+                'session_id'   => $this->sessionId,
+                'file'         => $filePath,
+                'dest'         => $storagePath,
+                'src_absolute' => $srcAbs,
+                'dst_absolute' => $dstAbs,
+                'local_root'   => $localRoot,
+                'private_root' => $privateRoot,
+                'error'        => $e->getMessage(),
+                'trace'        => $e->getTraceAsString(),
             ]);
-            try {
-                Storage::disk('local')->delete($filePath);
-            } catch (Exception $e2) {
-            }
-
             return false;
         }
     }

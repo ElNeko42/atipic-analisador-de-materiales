@@ -198,9 +198,13 @@ const startPolling = () => {
 
             if (['completed', 'completed_with_errors', 'error', 'cancelled'].includes(data.status)) {
                 stopPolling();
-                isProcessing.value = false;
+                isProcessing.value  = false;
                 importResults.value = data.results || [];
-                router.reload({ only: ['sessions'] });
+                router.reload({
+                    only: ['sessions'],
+                    preserveState: true,
+                    preserveScroll: true,
+                });
             }
         } catch {
         }
@@ -227,7 +231,11 @@ const saveResults = async (editedResults) => {
         saveSummary.value = data.summary;
         importResults.value = [];
         progressStatus.value = 'saved';
-        router.reload({ only: ['sessions'] });
+        router.reload({
+            only: ['sessions'],
+            preserveState: true,
+            preserveScroll: true,
+        });
     } catch (error) {
         console.error("Detalles del error:", error.response?.data);
         let msg = '';
