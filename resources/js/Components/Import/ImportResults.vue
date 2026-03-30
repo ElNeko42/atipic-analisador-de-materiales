@@ -521,13 +521,12 @@ onBeforeUnmount(() => {
                             }" />
                     </div>
                     <div class="flex-1 min-w-0">
-                        <p class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">
+                        <span class="font-semibold text-slate-800 dark:text-slate-100">
                             {{ result.metadata?.fileName || `Documento ${rIdx + 1}` }}
-                        </p>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
-                            {{ result.proveedor_extraido?.nombre || $t('Unknown provider') }}
-                            · {{ result.productos.length }} {{ $t('products') }}
-                        </p>
+                        </span>
+                        <span class="text-slate-500 dark:text-slate-400">
+                            - {{ result.productos.length }} {{ $t('materials.title') }}
+                        </span>
                     </div>
                     <button
                         v-if="previewUrl(result)"
@@ -560,13 +559,13 @@ onBeforeUnmount(() => {
             <div v-if="result.expanded">
                 <div class="px-4 sm:px-6 py-4 border-t border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.01]">
                     <div class="flex items-center gap-2 mb-3">
-                        <Building2 class="w-4 h-4 text-slate-500" />
-                        <span class="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
-                            {{ $t('Supplier') }}
+                        <Building2 class="w-6 h-6 text-slate-500" />
+                        <span class="text-md font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+                            {{ $t('Supplier') }} : {{ result.proveedor_extraido.nombre }}
                         </span>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        <div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-4">
+                        <div class="2xl:col-span-2">
                             <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Name') }} *</label>
                             <input
                                 v-model="result.proveedor_extraido.nombre"
@@ -1052,7 +1051,7 @@ onBeforeUnmount(() => {
                 <div v-if="!result.productos.length"
                     class="px-4 sm:px-6 py-8 text-center border-t border-slate-100 dark:border-white/5">
                     <Package class="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-                    <p class="text-sm text-slate-400 mb-3">{{ $t('No products were extracted from this document.') }}</p>
+                    <p class="text-sm text-slate-400 mb-3">{{ $t('No materials were extracted from this document.') }}</p>
                     <button
                         @click="addProduct(rIdx)"
                         class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors"
