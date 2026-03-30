@@ -9,7 +9,7 @@ import ImportProgress from '@/Components/Import/ImportProgress.vue';
 import ImportResults from '@/Components/Import/ImportResults.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import {
-    CloudUpload, FileText, Loader2, X, ArrowRight, CheckCircle, Save, Search, ArrowUp,
+    CloudUpload, FileText, Loader2, X, ArrowRight, CheckCircle, Save, Search, ArrowUp, RefreshCw, AlertTriangle,
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -31,13 +31,23 @@ const progressStatus = ref(props.initialProgress?.status || null);
 const pollTimer      = ref(null);
 const importResults  = ref(props.initialResults || []);
 
-const sessionToDelete = ref(null);
-const showDeleteModal = ref(false);
-const isSavingImport  = ref(false);
-const saveSummary     = ref(null);
-const serverError     = ref(null);
+const sessionToDelete  = ref(null);
+const showDeleteModal  = ref(false);
+const isSavingImport   = ref(false);
+const saveSummary      = ref(null);
+const serverError      = ref(null);
 const searchFilter     = ref('');
 const importResultsRef = ref(null);
+const lastFiles        = ref(null);
+const isRetrying       = ref(false);
+
+const failedFiles = computed(() => {
+    if (!lastFiles.value) return [];
+    const failedNames = new Set(
+        progressFiles.value.filter(f => f.status === 'error').map(f => f.file_name)
+    );
+    return lastFiles.value.filter(f => failedNames.has(f.name));
+});
 
 const currentView = computed(() => {
     if (saveSummary.value) return 'saved';
@@ -73,14 +83,7 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const triggerFileInput = () => fileInput.value?.click();
 
-const fileToBase64 = (file) => new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload  = () => resolve(reader.result.split(',')[1]);
-    reader.onerror = () => reject(new Error('Error al leer fichero'));
-    reader.readAsDataURL(file);
-});
-
-const addFiles = async (fileList) => {
+const addFiles = (fileList) => {
     for (const file of fileList) {
         if (!ALLOWED_MIMES.includes(file.type)) {
             alert(trans('Only PDF, Excel or CSV files are accepted.') + ` (${file.name})`);
@@ -90,20 +93,15 @@ const addFiles = async (fileList) => {
             alert(trans('The file exceeds the maximum size of 10 MB.') + ` (${file.name})`);
             continue;
         }
-        if (selectedFiles.value.some(sf => sf.file.name === file.name && sf.file.size === file.size)) {
+        if (selectedFiles.value.some(f => f.name === file.name && f.size === file.size)) {
             continue;
         }
-        try {
-            const base64 = await fileToBase64(file);
-            selectedFiles.value.push({ file, base64 });
-        } catch {
-            alert(trans('Failed to read the file. Please try again.') + ` (${file.name})`);
-        }
+        selectedFiles.value.push(file);
     }
 };
 
-const handleFileChange = async (e) => {
-    await addFiles(e.target.files);
+const handleFileChange = (e) => {
+    addFiles(e.target.files);
     if (fileInput.value) fileInput.value.value = '';
 };
 
@@ -122,11 +120,11 @@ const onDragLeave = (e) => {
     if (e.currentTarget.contains(e.relatedTarget)) return;
     isDragging.value = false;
 };
-const onDrop = async (e) => {
+const onDrop = (e) => {
     e.preventDefault();
     isDragging.value = false;
     if (e.dataTransfer?.files?.length) {
-        await addFiles(e.dataTransfer.files);
+        addFiles(e.dataTransfer.files);
     }
 };
 
@@ -140,32 +138,37 @@ const fileSizeLabel = (size) => {
     return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 };
 
+const buildFormData = (files) => {
+    const formData = new FormData();
+    formData.append('session_id', sessionId.value);
+    files.forEach((file, idx) => {
+        formData.append(`files[${idx}]`, file, file.name);
+    });
+    return formData;
+};
+
 const processFiles = async () => {
     if (!canProcess.value) return;
 
     const files = [...selectedFiles.value];
     isProcessing.value = true;
+    serverError.value = null;
 
-    progressFiles.value = files.map((sf, idx) => ({
+    progressFiles.value = files.map((f, idx) => ({
         index: idx + 1,
-        file_name: sf.file.name,
+        file_name: f.name,
         status: 'pending',
     }));
     progressStatus.value = 'processing';
 
-    const payload = {
-        session_id: sessionId.value,
-        files: files.map(sf => ({
-            data:      sf.base64,
-            file_name: sf.file.name,
-            mime_type: sf.file.type,
-        })),
-    };
-
+    lastFiles.value = files;
     removeAllFiles();
 
     try {
-        await axios.post(route('import.process'), payload);
+        await axios.post(route('import.process'), buildFormData(files), {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 120_000,
+        });
 
         startPolling();
 
@@ -187,6 +190,36 @@ const processFiles = async () => {
     }
 };
 
+const retryFailedFiles = async () => {
+    if (!failedFiles.value.length || isRetrying.value) return;
+    isRetrying.value = true;
+    serverError.value = null;
+
+    const filesToRetry = failedFiles.value;
+
+    progressFiles.value = progressFiles.value.map(f =>
+        f.status === 'error' ? { ...f, status: 'pending' } : f
+    );
+    progressStatus.value = 'processing';
+
+    try {
+        await axios.post(route('import.process'), buildFormData(filesToRetry), {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 120_000,
+        });
+        startPolling();
+    } catch (error) {
+        progressStatus.value = progressFiles.value.some(f => f.status === 'completed')
+            ? 'completed_with_errors'
+            : 'error';
+        progressFiles.value = progressFiles.value.map(f =>
+            f.status === 'pending' ? { ...f, status: 'error', error: error.response?.data?.error ?? trans('Server error.') } : f
+        );
+    } finally {
+        isRetrying.value = false;
+    }
+};
+
 const startPolling = () => {
     stopPolling();
     pollTimer.value = setInterval(async () => {
@@ -198,8 +231,26 @@ const startPolling = () => {
 
             if (['completed', 'completed_with_errors', 'error', 'cancelled'].includes(data.status)) {
                 stopPolling();
-                isProcessing.value  = false;
-                importResults.value = data.results || [];
+                isProcessing.value = false;
+
+                const newResults = data.results || [];
+                if (importResults.value.length > 0 && newResults.length > 0) {
+                    const existingIndexes = new Set(importResults.value.map(r => r._file_index));
+                    const merged = [...importResults.value];
+                    for (const r of newResults) {
+                        if (existingIndexes.has(r._file_index)) {
+                            const i = merged.findIndex(x => x._file_index === r._file_index);
+                            merged[i] = r;
+                        } else {
+                            merged.push(r);
+                        }
+                    }
+                    merged.sort((a, b) => (a._file_index ?? 0) - (b._file_index ?? 0));
+                    importResults.value = merged;
+                } else {
+                    importResults.value = newResults;
+                }
+
                 router.reload({
                     only: ['sessions'],
                     preserveState: true,
@@ -307,7 +358,6 @@ const deleteSession   = () => {
                         <p class="text-xs text-slate-500 font-medium mt-1">{{ agent.description }}</p>
                     </div>
 
-                    <!-- Search + Save + ScrollTop (only in results view) -->
                     <template v-if="currentView === 'results'">
                         <div class="flex-1 max-w-md mx-auto">
                             <div class="relative">
@@ -395,25 +445,38 @@ const deleteSession   = () => {
                                 </div>
 
                                 <div v-else class="p-4 flex flex-col" @click.stop>
+                                    <div class="flex items-center justify-between px-1 pb-2 border-b border-slate-100 dark:border-white/5 mb-2">
+                                        <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                            {{ selectedFiles.length }} {{ selectedFiles.length === 1 ? $t('file ready') : $t('files ready') }}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            @click.stop="removeAllFiles"
+                                            class="text-xs text-slate-400 hover:text-red-500 transition-colors"
+                                        >
+                                            {{ $t('Remove all') }}
+                                        </button>
+                                    </div>
+
                                     <div class="space-y-2 max-h-[280px] overflow-y-auto overscroll-contain pr-1">
                                         <div
-                                            v-for="(sf, idx) in selectedFiles"
-                                            :key="sf.file.name + idx"
+                                            v-for="(file, idx) in selectedFiles"
+                                            :key="file.name + idx"
                                             class="flex items-center gap-3 px-4 py-3 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 group transition-all hover:shadow-sm"
                                         >
                                             <div class="shrink-0 flex h-10 w-10 items-center justify-center rounded-lg text-xs font-bold uppercase"
                                                 :class="{
-                                                    'bg-red-50 dark:bg-red-950/30 text-red-500': fileExtension(sf.file.name) === 'pdf',
-                                                    'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600': ['xlsx','xls','csv'].includes(fileExtension(sf.file.name)),
+                                                    'bg-red-50 dark:bg-red-950/30 text-red-500': fileExtension(file.name) === 'pdf',
+                                                    'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600': ['xlsx','xls','csv'].includes(fileExtension(file.name)),
                                                 }">
-                                                {{ fileExtension(sf.file.name) }}
+                                                {{ fileExtension(file.name) }}
                                             </div>
                                             <div class="flex-1 min-w-0">
                                                 <p class="text-sm font-medium text-slate-700 dark:text-slate-200 truncate">
-                                                    {{ sf.file.name }}
+                                                    {{ file.name }}
                                                 </p>
                                                 <p class="text-xs text-slate-400 dark:text-slate-500">
-                                                    {{ fileSizeLabel(sf.file.size) }}
+                                                    {{ fileSizeLabel(file.size) }}
                                                 </p>
                                             </div>
                                             <button
@@ -449,7 +512,11 @@ const deleteSession   = () => {
                             >
                                 <Loader2 v-if="isProcessing" class="animate-spin w-5 h-5" />
                                 <template v-else>
-                                    {{ $t('Process with ValerIAn') }}
+                                    {{ $t('Process') }}
+                                    <span v-if="selectedFiles.length > 0" class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-white/20 text-xs font-bold">
+                                        {{ selectedFiles.length }}
+                                    </span>
+                                    {{ selectedFiles.length === 1 ? $t('file') : $t('files') }}
                                     <ArrowRight class="w-4 h-4" />
                                 </template>
                             </button>
@@ -463,14 +530,38 @@ const deleteSession   = () => {
 
                 <div v-else-if="currentView === 'processing'" class="flex-1 flex flex-col overflow-y-auto">
                     <div class="flex-1 flex items-center justify-center px-4 py-8">
-                        <ImportProgress
-                            :files="progressFiles"
-                            :status="progressStatus"
-                        />
+                        <div class="flex flex-col items-center gap-4 w-full max-w-xl">
+                            <ImportProgress
+                                :files="progressFiles"
+                                :status="progressStatus"
+                            />
+                        </div>
                     </div>
                 </div>
 
                 <div v-else-if="currentView === 'results'" class="flex-1 overflow-y-auto px-4 md:px-8 py-6">
+                    <div v-if="failedFiles.length"
+                        class="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30"
+                    >
+                        <AlertTriangle class="w-5 h-5 text-amber-500 shrink-0" />
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-semibold text-amber-800 dark:text-amber-300">
+                                {{ failedFiles.length }} {{ failedFiles.length === 1 ? $t('file failed to process') : $t('files failed to process') }}
+                            </p>
+                            <p class="text-xs text-amber-600 dark:text-amber-400 mt-0.5 truncate">
+                                {{ failedFiles.map(f => f.name).join(', ') }}
+                            </p>
+                        </div>
+                        <button
+                            @click="retryFailedFiles"
+                            :disabled="isRetrying"
+                            class="shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 transition-all active:scale-[0.98] disabled:opacity-50"
+                        >
+                            <Loader2 v-if="isRetrying" class="w-4 h-4 animate-spin" />
+                            <RefreshCw v-else class="w-4 h-4" />
+                            {{ $t('Retry failed') }}
+                        </button>
+                    </div>
                     <ImportResults
                         ref="importResultsRef"
                         :results="importResults"

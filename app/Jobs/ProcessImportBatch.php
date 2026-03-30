@@ -17,26 +17,51 @@ class ProcessImportBatch
         array         $fileNames,
     ): Batch {
 
-        $metadata = $importSession->metadata ?? [];
+        $metadata         = $importSession->metadata ?? [];
+        $existingFiles    = $metadata['import_files'] ?? [];
+        $existingByName   = collect($existingFiles)->keyBy('file_name');
+        $maxExistingIndex = collect($existingFiles)->max('index') ?? 0;
+
+        $newFileEntries = collect($fileNames)->map(function ($name, $i) use ($existingByName, $maxExistingIndex) {
+            if ($existingByName->has($name)) {
+                $entry           = $existingByName[$name];
+                $entry['status'] = 'pending';
+                unset($entry['error'], $entry['attempt'], $entry['max_attempts']);
+                return $entry;
+            }
+            return [
+                'index'     => $maxExistingIndex + $i + 1,
+                'file_name' => $name,
+                'status'    => 'pending',
+            ];
+        })->values()->toArray();
+
+        $mergedFiles = collect($existingFiles)
+            ->keyBy('file_name')
+            ->merge(collect($newFileEntries)->keyBy('file_name'))
+            ->values()
+            ->sortBy('index')
+            ->values()
+            ->toArray();
+
         $metadata['status']       = 'processing';
-        $metadata['total_files']  = count($fileNames);
-        $metadata['import_files'] = collect($fileNames)->map(fn($name, $i) => [
-            'index'     => $i + 1,
-            'file_name' => $name,
-            'status'    => 'pending',
-        ])->values()->toArray();
+        $metadata['total_files']  = count($mergedFiles);
+        $metadata['import_files'] = $mergedFiles;
 
         $importSession->update(['metadata' => $metadata]);
 
+        $mergedByName = collect($mergedFiles)->keyBy('file_name');
+
         $jobs = [];
-        foreach ($fileNames as $i => $fileName) {
+        foreach ($fileNames as $fileName) {
+            $fileIndex = $mergedByName[$fileName]['index'];
             $jobs[] = new ProcessSingleImport(
                 importSessionId: $importSession->id,
                 sessionId:       $importSession->session_id,
                 webhookUrl:      $webhookUrl,
                 tempDir:         $tempDir,
                 fileName:        $fileName,
-                fileIndex:       $i + 1,
+                fileIndex:       $fileIndex,
                 userId:          $importSession->user_id,
             );
         }

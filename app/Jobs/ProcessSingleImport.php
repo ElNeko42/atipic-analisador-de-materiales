@@ -24,8 +24,8 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
     use Batchable, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries   = 3;
-    public int $timeout = 300;
-    public int $backoff = 30;
+    public int $timeout = 600;
+    public int $backoff = 60;
 
     public function __construct(
         private int    $importSessionId,
@@ -40,6 +40,11 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
     public function uniqueId(): string
     {
         return "import_{$this->sessionId}_{$this->fileIndex}";
+    }
+
+    public function uniqueFor(): int
+    {
+        return 55;
     }
 
     public function handle(): void
@@ -63,7 +68,6 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
             Log::warning('[ProcessSingleImport] Archivo no encontrado', [
                 'session_id' => $this->sessionId,
                 'file'       => $filePath,
-                'absolute'   => $absolutePath,
             ]);
             $this->updateFileEntry($importSession, [
                 'status' => 'error',
@@ -72,11 +76,15 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
             return;
         }
 
-        $this->updateFileEntry($importSession, ['status' => 'processing']);
+        $this->updateFileEntry($importSession, [
+            'status'       => 'processing',
+            'attempt'      => $this->attempts(),
+            'max_attempts' => $this->tries,
+        ]);
 
         $mimeType = mime_content_type($absolutePath) ?: 'application/octet-stream';
 
-        $response = Http::timeout(240)
+        $response = Http::timeout(560)
             ->connectTimeout(30)
             ->when(app()->environment('local'), fn($http) => $http->withoutVerifying())
             ->post($this->webhookUrl, [
@@ -93,12 +101,15 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
                 'session_id' => $this->sessionId,
                 'file'       => $this->fileName,
                 'status'     => $response?->status(),
+                'attempt'    => $this->attempts(),
                 'body'       => substr($response?->body() ?? '', 0, 500),
             ]);
 
             $this->updateFileEntry($importSession, [
-                'status' => 'error',
-                'error'  => 'Error en el workflow (HTTP ' . ($response?->status() ?? '?') . ')',
+                'status'       => 'error',
+                'attempt'      => $this->attempts(),
+                'max_attempts' => $this->tries,
+                'error'        => 'Error en el workflow (HTTP ' . ($response?->status() ?? '?') . ')',
             ]);
 
             throw new Exception(
@@ -116,10 +127,12 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
         $notas              = $result['notas'] ?? null;
 
         $storagePath = "imports/{$this->sessionId}/{$this->fileName}";
-        $moved = $this->moveToStorage($this->tempDir . '/' . $this->fileName, $storagePath);
+        $moved       = $this->moveToStorage($this->tempDir . '/' . $this->fileName, $storagePath);
 
         $this->updateFileEntry($importSession, [
             'status'             => 'completed',
+            'attempt'            => null,
+            'max_attempts'       => null,
             'provider_name'      => $proveedorExtraido['nombre'] ?? null,
             'total_products'     => $resumen['total_productos'] ?? count($productos),
             'matched_products'   => $resumen['con_match_catalogo'] ?? 0,
@@ -229,7 +242,11 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
             }
 
             foreach ($fields as $key => $value) {
-                $fileList[$existingIdx][$key] = $value;
+                if ($value === null) {
+                    unset($fileList[$existingIdx][$key]);
+                } else {
+                    $fileList[$existingIdx][$key] = $value;
+                }
             }
 
             usort($fileList, fn($a, $b) => ($a['index'] ?? 0) <=> ($b['index'] ?? 0));
@@ -247,10 +264,8 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
 
     private function moveToStorage(string $filePath, string $storagePath): bool
     {
-        $localRoot   = Storage::disk('local')->path('');
-        $privateRoot = Storage::disk('private')->path('');
-        $srcAbs      = Storage::disk('local')->path($filePath);
-        $dstAbs      = Storage::disk('private')->path($storagePath);
+        $srcAbs = Storage::disk('local')->path($filePath);
+        $dstAbs = Storage::disk('private')->path($storagePath);
 
         try {
             $contents = Storage::disk('local')->get($filePath);
@@ -259,15 +274,12 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
                 Log::error('[ProcessSingleImport] get() devolvió null', [
                     'session_id' => $this->sessionId,
                     'file_path'  => $filePath,
-                    'src_abs'    => $srcAbs,
                     'src_exists' => file_exists($srcAbs),
                 ]);
                 return false;
             }
 
-
-            $putResult = Storage::disk('private')->put($storagePath, $contents);
-
+            Storage::disk('private')->put($storagePath, $contents);
 
             if (!Storage::disk('private')->exists($storagePath)) {
                 Log::error('[ProcessSingleImport] Archivo no existe en private tras put()', [
@@ -283,15 +295,10 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
             return true;
         } catch (Exception $e) {
             Log::error('[ProcessSingleImport] Excepción en moveToStorage', [
-                'session_id'   => $this->sessionId,
-                'file'         => $filePath,
-                'dest'         => $storagePath,
-                'src_absolute' => $srcAbs,
-                'dst_absolute' => $dstAbs,
-                'local_root'   => $localRoot,
-                'private_root' => $privateRoot,
-                'error'        => $e->getMessage(),
-                'trace'        => $e->getTraceAsString(),
+                'session_id' => $this->sessionId,
+                'file'       => $filePath,
+                'dest'       => $storagePath,
+                'error'      => $e->getMessage(),
             ]);
             return false;
         }
@@ -309,8 +316,10 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
         $importSession = ImportSession::find($this->importSessionId);
         if ($importSession) {
             $this->updateFileEntry($importSession, [
-                'status' => 'error',
-                'error'  => $exception->getMessage(),
+                'status'       => 'error',
+                'attempt'      => $this->tries,
+                'max_attempts' => $this->tries,
+                'error'        => $exception->getMessage(),
             ]);
         }
 

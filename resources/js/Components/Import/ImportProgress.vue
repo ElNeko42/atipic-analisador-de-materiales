@@ -29,10 +29,10 @@ const isFinished = computed(() =>
 
 const statusIcon = (status) => {
     switch (status) {
-        case 'completed': return CheckCircle;
-        case 'error':     return XCircle;
+        case 'completed':  return CheckCircle;
+        case 'error':      return XCircle;
         case 'processing': return Loader2;
-        default:          return FileText;
+        default:           return FileText;
     }
 };
 
@@ -104,7 +104,8 @@ const fileExtension = (name) => {
                 :class="{
                     'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/30': file.status === 'completed',
                     'bg-red-50/50 dark:bg-red-950/20 border-red-200 dark:border-red-800/30': file.status === 'error',
-                    'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10': file.status === 'processing',
+                    'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/30': file.status === 'processing' && file.attempt > 1,
+                    'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10': file.status === 'processing' && !(file.attempt > 1),
                     'bg-slate-50 dark:bg-white/[0.02] border-slate-200 dark:border-white/10': !['completed','error','processing'].includes(file.status),
                 }"
             >
@@ -126,9 +127,19 @@ const fileExtension = (name) => {
                     </p>
                     <p v-else-if="file.status === 'error'" class="text-xs text-red-500 truncate">
                         {{ file.error || $t('Processing error') }}
+                        <span v-if="file.attempt && file.max_attempts && file.attempt < file.max_attempts"
+                            class="ml-1 text-amber-500">
+                            · {{ $t('retrying') }} {{ file.attempt }}/{{ file.max_attempts }}
+                        </span>
                     </p>
-                    <p v-else-if="file.status === 'processing'" class="text-xs text-indigo-500">
-                        {{ $t('Analyzing with AI...') }}
+                    <p v-else-if="file.status === 'processing'" class="text-xs truncate"
+                        :class="file.attempt > 1 ? 'text-amber-500' : 'text-indigo-500'">
+                        <template v-if="file.attempt > 1">
+                            {{ $t('Retrying') }} ({{ file.attempt }}/{{ file.max_attempts }})...
+                        </template>
+                        <template v-else>
+                            {{ $t('Analyzing with AI...') }}
+                        </template>
                     </p>
                     <p v-else class="text-xs text-slate-400">
                         {{ $t('Waiting...') }}

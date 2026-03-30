@@ -120,22 +120,42 @@ defineExpose({ triggerSave });
 
 const activeFilter = computed(() => props.searchFilter?.trim() || '');
 
-const matchesFilter = (prod) => {
+const normalize = (str) =>
+    (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+const matchesFilter = (prod, result) => {
     if (!activeFilter.value) return true;
-    const q = activeFilter.value.toLowerCase();
-    // Búsqueda estricta solo por el nombre del material
-    return (prod.nombre || '').toLowerCase().includes(q);
+    const q = normalize(activeFilter.value);
+    const inMaterial = normalize(prod.nombre).includes(q)
+        || normalize(prod.nombre_propuesto).includes(q)
+        || normalize(prod.descripcion_proveedor).includes(q);
+    const inProveedor = normalize(result?.proveedor_extraido?.nombre).includes(q);
+    return inMaterial || inProveedor;
 };
 
 const filteredRegistered = (result) =>
-    registeredProducts(result).filter(matchesFilter);
+    registeredProducts(result).filter(p => matchesFilter(p, result));
 
 const filteredNew = (result) =>
-    newProducts(result).filter(matchesFilter);
+    newProducts(result).filter(p => matchesFilter(p, result));
 
 const filteredTotal = computed(() =>
-    editableResults.value.reduce((sum, r) => sum + r.productos.filter(matchesFilter).length, 0)
+    editableResults.value.reduce(
+        (sum, r) => sum + r.productos.filter(p => matchesFilter(p, r)).length,
+        0
+    )
 );
+
+const filteredResults = computed(() => {
+    if (!activeFilter.value) return editableResults.value.map((r, i) => ({ result: r, rIdx: i }));
+    return editableResults.value
+        .map((r, i) => ({ result: r, rIdx: i }))
+        .filter(({ result: r }) => {
+            const proveedorMatch = normalize(r.proveedor_extraido?.nombre).includes(normalize(activeFilter.value));
+            const anyProduct = r.productos.some(p => matchesFilter(p, r));
+            return proveedorMatch || anyProduct;
+        });
+});
 
 const matchEditMode = ref({});
 const matchEditOriginal = ref({});
@@ -478,7 +498,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div
-            v-for="(result, rIdx) in editableResults"
+            v-for="{ result, rIdx } in filteredResults"
             :key="rIdx"
             class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] overflow-hidden"
         >

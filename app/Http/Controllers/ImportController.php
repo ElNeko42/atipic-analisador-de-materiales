@@ -54,7 +54,7 @@ class ImportController extends Controller
                 ];
 
                 $status = $metadata['status'] ?? null;
-                if (in_array($status, ['completed', 'completed_with_errors'])) {
+                if (in_array($status, ['completed', 'completed_with_errors', 'error'])) {
                     foreach ($metadata['import_files'] ?? [] as $file) {
                         if (isset($file['n8n_result'])) {
                             $result                 = $file['n8n_result'];
@@ -83,44 +83,22 @@ class ImportController extends Controller
     public function process(Request $request)
     {
         $request->validate([
-            'session_id'        => 'required|string|max:255',
-            'files'             => 'required|array|min:1',
-            'files.*.data'      => 'required|string',
-            'files.*.file_name' => 'required|string|max:255',
-            'files.*.mime_type' => 'required|string|max:100',
+            'session_id' => 'required|string|max:255',
+            'files'      => 'required|array|min:1|max:50',
+            'files.*'    => 'required|file|mimes:pdf,xlsx,xls,csv|max:10240',
         ]);
 
         $user      = Auth::user();
         $sessionId = $request->input('session_id');
-        $files     = $request->input('files');
-
-        $allowedMimes = [
-            'application/pdf',
-            'application/vnd.ms-excel',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'text/csv',
-        ];
+        $files     = $request->file('files');
 
         $tempDir   = "import_temp/{$sessionId}";
         $fileNames = [];
 
         foreach ($files as $file) {
-            if (!in_array($file['mime_type'], $allowedMimes)) {
-                return response()->json([
-                    'error' => __('Only PDF, Excel or CSV files are accepted.') . " ({$file['file_name']})",
-                ], 422);
-            }
-
-            $estimatedSize = (int) (strlen($file['data']) * 0.75);
-            if ($estimatedSize > 10 * 1024 * 1024) {
-                return response()->json([
-                    'error' => __('The file exceeds the maximum size of 10 MB.') . " ({$file['file_name']})",
-                ], 422);
-            }
-
-            $data = base64_decode($file['data']);
-            Storage::disk('local')->put("{$tempDir}/{$file['file_name']}", $data);
-            $fileNames[] = $file['file_name'];
+            $fileName = $file->getClientOriginalName();
+            Storage::disk('local')->put("{$tempDir}/{$fileName}", file_get_contents($file->getRealPath()));
+            $fileNames[] = $fileName;
         }
 
         $importSession = ImportSession::firstOrCreate(
@@ -158,7 +136,7 @@ class ImportController extends Controller
         $importFiles = $metadata['import_files'] ?? [];
 
         $results = [];
-        if (in_array($status, ['completed', 'completed_with_errors'])) {
+        if (in_array($status, ['completed', 'completed_with_errors', 'error'])) {
             foreach ($importFiles as $file) {
                 if (isset($file['n8n_result'])) {
                     $result                 = $file['n8n_result'];
@@ -180,18 +158,25 @@ class ImportController extends Controller
     public function searchMaterials(Request $request)
     {
         $request->validate([
-            'q'     => 'required|string|min:2|max:255',
-            'limit' => 'nullable|integer|min:1|max:50',
+            'q'           => 'required|string|min:2|max:255',
+            'limit'       => 'nullable|integer|min:1|max:50',
+            'provider_id' => 'nullable|integer|exists:providers,id',
         ]);
 
-        $query = $request->input('q');
-        $limit = $request->input('limit', 10);
+        $query      = $request->input('q');
+        $limit      = $request->input('limit', 10);
+        $providerId = $request->input('provider_id');
 
         $materials = Material::query()
+            ->when($providerId, function ($q) use ($providerId) {
+                $q->whereHas('providerMaterials', function ($q2) use ($providerId) {
+                    $q2->whereHas('providerFile', fn($q3) => $q3->where('provider_id', $providerId));
+                });
+            })
             ->where(function ($q) use ($query) {
-                $q->where('name', 'ILIKE', "%{$query}%")
-                    ->orWhere('model', 'ILIKE', "%{$query}%")
-                    ->orWhere('description', 'ILIKE', "%{$query}%");
+                $q->whereRaw("unaccent(name) ILIKE unaccent(?)", ["%{$query}%"])
+                  ->orWhereRaw("unaccent(model) ILIKE unaccent(?)", ["%{$query}%"])
+                  ->orWhereRaw("unaccent(description) ILIKE unaccent(?)", ["%{$query}%"]);
             })
             ->select('id', 'name', 'model', 'description', 'unit', 'color', 'dimensions')
             ->orderBy('name')
@@ -634,6 +619,6 @@ class ImportController extends Controller
         $this->deleteSessionFiles($session);
         $session->forceDelete();
 
-        return back();
+        return response()->noContent();
     }
 }
