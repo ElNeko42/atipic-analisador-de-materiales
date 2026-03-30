@@ -42,6 +42,12 @@ class HandleInertiaRequests extends Middleware
                 'toastMessage' => fn() => $request->session()->get('toastMessage'),
                 'toastGroup' => fn() => $request->session()->get('toastGroup'),
             ],
+            'credits' => [
+                'used' => \App\Models\ChatTokenUsage::getUsedCredits(),
+                'available' => \App\Models\ChatTokenUsage::getAvailableCredits(),
+                'total' => \App\Models\ChatTokenUsage::TOTAL_CREDITS,
+                'percentage' => round((\App\Models\ChatTokenUsage::getUsedCredits() / \App\Models\ChatTokenUsage::TOTAL_CREDITS) * 100, 2),
+            ],
         ];
     }
 }

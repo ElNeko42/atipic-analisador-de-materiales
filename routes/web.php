@@ -34,6 +34,13 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+    Route::get('/credits/status', fn() => response()->json([
+    'used'       => \App\Models\ChatTokenUsage::getUsedCredits(),
+    'available'  => \App\Models\ChatTokenUsage::getAvailableCredits(),
+    'total'      => \App\Models\ChatTokenUsage::TOTAL_CREDITS,
+    'percentage' => round((\App\Models\ChatTokenUsage::getUsedCredits() / \App\Models\ChatTokenUsage::TOTAL_CREDITS) * 100, 2),
+]))->middleware('auth')->name('credits.status');
 });
 
 require __DIR__ . '/auth.php';

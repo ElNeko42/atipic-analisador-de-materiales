@@ -1,48 +1,64 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
+import { router, usePage } from '@inertiajs/vue3';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
 import { Link } from '@inertiajs/vue3';
-import { MessageSquareText, ArrowDownUp, Users, Package, User, LogOut, Settings, ChevronDown, Menu, X, Moon, Sun } from 'lucide-vue-next';
+import {
+    MessageSquareText, ArrowDownUp, Users, Package,
+    User, LogOut, Settings, ChevronDown, Menu, X, Moon, Sun
+} from 'lucide-vue-next';
 
+const page = usePage();
 const showingNavigationDropdown = ref(false);
 const isDark = ref(false);
 
 const toggleDarkMode = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    isDark.value = !isDark.value;    
-    if (isDark.value) {
-        document.documentElement.classList.add('dark');
-        localStorage.setItem('theme', 'dark');
-    } else {
-        document.documentElement.classList.remove('dark');
-        localStorage.setItem('theme', 'light');
-    }
+    isDark.value = !isDark.value;
+    document.documentElement.classList.toggle('dark', isDark.value);
+    localStorage.setItem('theme', isDark.value ? 'dark' : 'light');
+};
+
+const POLL_INTERVAL = 15_000; // 15 s — ajusta a tu gusto
+let pollTimer = null;
+
+const refreshCredits = () => {
+    router.reload({ only: ['credits'] });
+};
+
+const startPolling = () => {
+    pollTimer = setInterval(refreshCredits, POLL_INTERVAL);
+};
+
+const stopPolling = () => {
+    clearInterval(pollTimer);
+    pollTimer = null;
 };
 
 onMounted(() => {
     const savedTheme = localStorage.getItem('theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;    
-    isDark.value = savedTheme === 'dark' || (!savedTheme && prefersDark);    
-    if (isDark.value) {
-        document.documentElement.classList.add('dark');
-    } else {
-        document.documentElement.classList.remove('dark');
-    }
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    isDark.value = savedTheme === 'dark' || (!savedTheme && prefersDark);
+    document.documentElement.classList.toggle('dark', isDark.value);
+
+    startPolling();
+});
+
+onUnmounted(() => {
+    stopPolling();
 });
 </script>
 
 <template>
     <nav class="border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 sticky top-0 z-50 shadow-sm transition-colors duration-300">
-        <!-- Primary Navigation Menu -->
         <div class="px-4 sm:px-6 lg:px-8 w-full">
             <div class="flex h-16 justify-between items-center">
 
-                <!-- Logo + Page Title (Left) -->
                 <div class="flex items-center w-1/4 gap-4">
                     <Link :href="route('chat')" class="flex items-center gap-2 hover:opacity-80 transition-opacity">
                         <ApplicationLogo
@@ -54,7 +70,6 @@ onMounted(() => {
                     </span>
                 </div>
 
-                <!-- Navigation Links (Centered) -->
                 <div class="hidden sm:flex sm:items-center sm:justify-center flex-1">
                     <div class="flex space-x-8 h-16">
                         <NavLink
@@ -88,8 +103,25 @@ onMounted(() => {
                     </div>
                 </div>
 
-                <!-- Settings Dropdown (Right) -->
-                <div class="hidden sm:flex sm:items-center sm:justify-end w-1/4">
+                <div class="hidden sm:flex sm:items-center sm:justify-end w-1/4 gap-4">
+
+                    <div class="flex items-center gap-3 border-r border-gray-200 dark:border-gray-700 pr-4">
+                        <div class="flex flex-col items-end leading-tight">
+                            <span class="text-[9px] text-gray-500 dark:text-gray-400 uppercase tracking-tighter font-bold">
+                                Créditos Consumidos
+                            </span>
+                            <span class="text-xs font-black text-[#00aeef]">
+                                {{ $page.props.credits.used }} <span class="text-gray-400 font-medium">/ {{ $page.props.credits.total }}</span>
+                            </span>
+                        </div>
+                        <div class="w-16 h-1.5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+                            <div
+                                class="h-full bg-[#00aeef] transition-all duration-700 ease-out"
+                                :style="{ width: $page.props.credits.percentage + '%' }"
+                            ></div>
+                        </div>
+                    </div>
+
                     <div class="relative ms-3">
                         <Dropdown align="right" width="48">
                             <template #trigger>
@@ -135,7 +167,6 @@ onMounted(() => {
                     </div>
                 </div>
 
-                <!-- Hamburger -->
                 <div class="-me-2 flex items-center sm:hidden">
                     <button
                         @click="showingNavigationDropdown = !showingNavigationDropdown"
@@ -148,7 +179,6 @@ onMounted(() => {
             </div>
         </div>
 
-        <!-- Responsive Navigation Menu -->
         <div
             :class="{
                 block: showingNavigationDropdown,
@@ -156,6 +186,11 @@ onMounted(() => {
             }"
             class="sm:hidden"
         >
+            <div class="px-4 py-2 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between bg-gray-50/50 dark:bg-gray-900/50">
+                <span class="text-[10px] font-bold uppercase text-gray-500 tracking-wider">Créditos Consumidos</span>
+                <span class="text-xs font-bold text-[#00aeef]">{{ $page.props.credits.used }} / {{ $page.props.credits.total }}</span>
+            </div>
+
             <div class="space-y-1 pb-3 pt-2">
                 <ResponsiveNavLink
                     :href="route('chat')"
@@ -195,7 +230,6 @@ onMounted(() => {
                 </ResponsiveNavLink>
             </div>
 
-            <!-- Responsive Settings Options -->
             <div class="border-t border-gray-200 dark:border-gray-600 pb-1 pt-4">
                 <div class="px-4">
                     <div class="text-base font-medium text-gray-800 dark:text-gray-200">

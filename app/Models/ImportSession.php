@@ -40,4 +40,10 @@ class ImportSession extends Model
     {
         return $this->hasMany(ChatMessage::class, 'session_id', 'session_id');
     }
+
+    public function tokenUsages()
+    {
+        return $this->hasMany(ChatTokenUsage::class, 'ref_id', 'session_id')
+            ->where('ref_type', 'import_session');
+    }
 }
