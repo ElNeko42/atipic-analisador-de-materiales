@@ -70,8 +70,7 @@ onBeforeUnmount(() => {
     stopPolling();
 });
 
-const generateSessionId = () =>
-    'imp_' + crypto.randomUUID().replace(/-/g, '').substring(0, 12);
+const generateSessionId = () => crypto.randomUUID();
 
 const ALLOWED_MIMES = [
     'application/pdf',
@@ -288,7 +287,7 @@ const saveResults = async (editedResults) => {
             preserveScroll: true,
         });
     } catch (error) {
-        console.error("Detalles del error:", error.response?.data);
+        console.error("Error details:", error.response?.data);
         let msg = '';
 
         if (error.response?.status === 422 && error.response?.data?.errors) {
