@@ -123,7 +123,7 @@ const fileExtension = (name) => {
                     </p>
                     <p v-if="file.status === 'completed' && file.provider_name" class="text-xs text-slate-400 dark:text-slate-500 truncate">
                         {{ file.provider_name }}
-                        <span v-if="file.total_products"> · {{ file.total_products }} {{ $t('products') }}</span>
+                        <span v-if="file.total_materials"> · {{ file.total_materials }} {{ $t('materials') }}</span>
                     </p>
                     <p v-else-if="file.status === 'error'" class="text-xs text-red-500 truncate">
                         {{ file.error || $t('Processing error') }}

@@ -49,14 +49,23 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
 
     public function handle(): void
     {
-        if ($this->batch()?->cancelled()) {
+                if ($this->batch()?->cancelled()) {
             return;
         }
 
         $importSession = ImportSession::find($this->importSessionId);
         if (!$importSession) {
-            Log::error('[ProcessSingleImport] ImportSession no encontrada', [
+            Log::error('[ProcessSingleImport] ImportSession not found', [
                 'import_session_id' => $this->importSessionId,
+            ]);
+            return;
+        }
+
+        $storagePath = "imports/{$this->sessionId}/{$this->fileName}";
+        if (Storage::disk('private')->exists($storagePath)) {
+            Log::info('[ProcessSingleImport] File already in private storage, skipping', [
+                'session_id'   => $this->sessionId,
+                'storage_path' => $storagePath,
             ]);
             return;
         }
@@ -65,13 +74,16 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
         $absolutePath = Storage::disk('local')->path($filePath);
 
         if (!Storage::disk('local')->exists($filePath)) {
-            Log::warning('[ProcessSingleImport] Archivo no encontrado', [
+            Log::warning('[ProcessSingleImport] File not found in temp storage', [
                 'session_id' => $this->sessionId,
                 'file'       => $filePath,
+                'attempt'    => $this->attempts(),
             ]);
             $this->updateFileEntry($importSession, [
-                'status' => 'error',
-                'error'  => 'Archivo no encontrado en temporal',
+                'status'       => 'error',
+                'attempt'      => $this->attempts(),
+                'max_attempts' => $this->tries,
+                'error'        => 'File not found in temporary storage',
             ]);
             return;
         }
@@ -97,74 +109,74 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
             ]);
 
         if (!$response || $response->failed()) {
-            Log::error('[ProcessSingleImport] Error enviando archivo a n8n', [
+            Log::error('[ProcessSingleImport] Error sending file to n8n', [
                 'session_id' => $this->sessionId,
                 'file'       => $this->fileName,
                 'status'     => $response?->status(),
                 'attempt'    => $this->attempts(),
-                'body'       => substr($response?->body() ?? '', 0, 500),
             ]);
 
             $this->updateFileEntry($importSession, [
                 'status'       => 'error',
                 'attempt'      => $this->attempts(),
                 'max_attempts' => $this->tries,
-                'error'        => 'Error en el workflow (HTTP ' . ($response?->status() ?? '?') . ')',
+                'error'        => 'Workflow error (HTTP ' . ($response?->status() ?? '?') . ')',
             ]);
 
             throw new Exception(
-                "[ProcessSingleImport] HTTP error {$response?->status()} para {$this->fileName}"
+                "[ProcessSingleImport] HTTP error {$response?->status()} for {$this->fileName}"
             );
         }
 
         $responseData = $response->json();
         $result       = $responseData[0] ?? $responseData;
 
-        $proveedorExtraido  = $result['proveedor_extraido'] ?? null;
-        $proveedorExistente = $result['proveedor_existente'] ?? null;
-        $productos          = $result['productos'] ?? [];
-        $resumen            = $result['resumen'] ?? [];
-        $notas              = $result['notas'] ?? null;
+        $extractedProvider = $result['extracted_provider'] ?? null;
+        $existingProvider  = $result['existing_provider'] ?? null;
+        $materials         = $result['materials'] ?? [];
+        $summary           = $result['summary'] ?? [];
+        $notes             = $result['notes'] ?? null;
 
-        $storagePath = "imports/{$this->sessionId}/{$this->fileName}";
-        $moved       = $this->moveToStorage($this->tempDir . '/' . $this->fileName, $storagePath);
+        $moved = $this->moveToStorage($this->tempDir . '/' . $this->fileName, $storagePath);
 
         $this->updateFileEntry($importSession, [
-            'status'             => 'completed',
-            'attempt'            => null,
-            'max_attempts'       => null,
-            'provider_name'      => $proveedorExtraido['nombre'] ?? null,
-            'total_products'     => $resumen['total_productos'] ?? count($productos),
-            'matched_products'   => $resumen['con_match_catalogo'] ?? 0,
-            'unmatched_products' => $resumen['sin_match_catalogo'] ?? 0,
-            'match_percentage'   => $resumen['porcentaje_match'] ?? 0,
-            'notas'              => $notas,
-            'analyzed_at'        => now()->toISOString(),
-            'n8n_result'         => $result,
-            'stored_path'        => $moved ? $storagePath : null,
+            'status'              => 'completed',
+            'attempt'             => null,
+            'max_attempts'        => null,
+            'provider_name'       => $extractedProvider['name'] ?? null,
+            'total_materials'     => $summary['total_materials'] ?? count($materials),
+            'matched_materials'   => $summary['with_catalog_match'] ?? 0,
+            'unmatched_materials' => $summary['without_catalog_match'] ?? 0,
+            'match_percentage'    => $summary['match_percentage'] ?? 0,
+            'notes'               => $notes,
+            'analyzed_at'         => now()->toISOString(),
+            'n8n_result'          => $result,
+            'stored_path'         => $moved ? $storagePath : null,
         ]);
+
+        $this->cleanupTempFile();
     }
 
-    private function persistToDatabase(?array $proveedorExtraido, ?array $proveedorExistente, array $productos): array
+    private function persistToDatabase(?array $extractedProvider, ?array $existingProvider, array $materials): array
     {
         $providerId     = null;
         $providerFileId = null;
 
         try {
-            if (!empty($proveedorExistente)) {
-                $first      = is_array($proveedorExistente[0] ?? null) ? $proveedorExistente[0] : $proveedorExistente;
+            if (!empty($existingProvider)) {
+                $first      = is_array($existingProvider[0] ?? null) ? $existingProvider[0] : $existingProvider;
                 $providerId = $first['id'] ?? null;
             }
 
-            if (!$providerId && $proveedorExtraido) {
+            if (!$providerId && $extractedProvider) {
                 $provider = Provider::create([
-                    'name'    => $proveedorExtraido['nombre'] ?? 'Proveedor desconocido',
-                    'nif'     => $proveedorExtraido['nif'] ?? null,
-                    'address' => $proveedorExtraido['direccion'] ?? null,
-                    'phone'   => $proveedorExtraido['telefono'] ?? null,
-                    'email'   => $proveedorExtraido['email'] ?? null,
-                    'website' => $proveedorExtraido['web'] ?? null,
-                    'notes'   => $proveedorExtraido['contacto'] ?? null,
+                    'name'    => $extractedProvider['name'] ?? 'Unknown provider',
+                    'nif'     => $extractedProvider['nif'] ?? null,
+                    'address' => $extractedProvider['address'] ?? null,
+                    'phone'   => $extractedProvider['phone'] ?? null,
+                    'email'   => $extractedProvider['email'] ?? null,
+                    'website' => $extractedProvider['website'] ?? null,
+                    'notes'   => $extractedProvider['contact'] ?? null,
                 ]);
                 $providerId = $provider->id;
             }
@@ -178,37 +190,37 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
                 ]);
                 $providerFileId = $providerFile->id;
 
-                foreach ($productos as $producto) {
-                    $materialId    = null;
-                    $coincidencias = $producto['coincidencias_catalogo'] ?? [];
+                foreach ($materials as $materialData) {
+                    $materialId     = null;
+                    $catalogMatches = $materialData['catalog_matches'] ?? [];
 
-                    if (!empty($coincidencias)) {
-                        $materialId = $coincidencias[0]['id'] ?? null;
+                    if (!empty($catalogMatches)) {
+                        $materialId = $catalogMatches[0]['id'] ?? null;
                     }
 
                     if (!$materialId) {
-                        $material = Material::create([
-                            'name'        => $producto['descripcion'] ?? $producto['keyword'] ?? 'Material sin nombre',
-                            'model'       => $producto['referencia'] ?? null,
-                            'description' => $producto['descripcion'] ?? null,
-                            'unit'        => $producto['unidad'] ?? 'ud',
+                        $newMaterial = Material::create([
+                            'name'        => $materialData['description'] ?? $materialData['keyword'] ?? 'Unnamed material',
+                            'model'       => $materialData['reference'] ?? null,
+                            'description' => $materialData['description'] ?? null,
+                            'unit'        => $materialData['unit'] ?? 'ud',
                         ]);
-                        $materialId = $material->id;
+                        $materialId = $newMaterial->id;
                     }
 
                     ProviderMaterial::create([
                         'provider_file_id' => $providerFileId,
                         'material_id'      => $materialId,
-                        'reference'        => $producto['referencia'] ?? null,
-                        'description'      => $producto['descripcion'] ?? null,
-                        'quantity'         => $producto['cantidad'] ?? 1,
-                        'discount'         => $producto['descuento'] ?? 0,
-                        'price'            => $producto['precio'] ?? 0,
+                        'reference'        => $materialData['reference'] ?? null,
+                        'description'      => $materialData['description'] ?? null,
+                        'quantity'         => $materialData['quantity'] ?? 1,
+                        'discount'         => $materialData['discount'] ?? 0,
+                        'price'            => $materialData['price'] ?? 0,
                     ]);
                 }
             }
         } catch (Exception $e) {
-            Log::error('[ProcessSingleImport] Error persistiendo en BD', [
+            Log::error('[ProcessSingleImport] Error persisting to database', [
                 'session_id' => $this->sessionId,
                 'file'       => $this->fileName,
                 'error'      => $e->getMessage(),
@@ -254,7 +266,7 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
             $metadata['import_files'] = $fileList;
             $importSession->update(['metadata' => $metadata]);
         } catch (Exception $e) {
-            Log::error('[ProcessSingleImport] Error en updateFileEntry', [
+            Log::error('[ProcessSingleImport] Error in updateFileEntry', [
                 'import_session_id' => $this->importSessionId,
                 'file_index'        => $this->fileIndex,
                 'error'             => $e->getMessage(),
@@ -271,22 +283,12 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
             $contents = Storage::disk('local')->get($filePath);
 
             if ($contents === null) {
-                Log::error('[ProcessSingleImport] get() devolvió null', [
-                    'session_id' => $this->sessionId,
-                    'file_path'  => $filePath,
-                    'src_exists' => file_exists($srcAbs),
-                ]);
                 return false;
             }
 
             Storage::disk('private')->put($storagePath, $contents);
 
             if (!Storage::disk('private')->exists($storagePath)) {
-                Log::error('[ProcessSingleImport] Archivo no existe en private tras put()', [
-                    'session_id'   => $this->sessionId,
-                    'storage_path' => $storagePath,
-                    'dst_absolute' => $dstAbs,
-                ]);
                 return false;
             }
 
@@ -294,25 +296,24 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
 
             return true;
         } catch (Exception $e) {
-            Log::error('[ProcessSingleImport] Excepción en moveToStorage', [
-                'session_id' => $this->sessionId,
-                'file'       => $filePath,
-                'dest'       => $storagePath,
-                'error'      => $e->getMessage(),
-            ]);
             return false;
+        }
+    }
+
+    private function cleanupTempFile(): void
+    {
+        $filePath = $this->tempDir . '/' . $this->fileName;
+        try {
+            if (Storage::disk('local')->exists($filePath)) {
+                Storage::disk('local')->delete($filePath);
+            }
+        } catch (Exception $e) {
+            // Log warning
         }
     }
 
     public function failed(\Throwable $exception): void
     {
-        Log::channel('jobs')->error('[ProcessSingleImport] Job fallido definitivamente', [
-            'session_id' => $this->sessionId,
-            'file'       => $this->fileName,
-            'file_index' => $this->fileIndex,
-            'error'      => $exception->getMessage(),
-        ]);
-
         $importSession = ImportSession::find($this->importSessionId);
         if ($importSession) {
             $this->updateFileEntry($importSession, [
@@ -323,9 +324,6 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
             ]);
         }
 
-        try {
-            Storage::disk('local')->delete($this->tempDir . '/' . $this->fileName);
-        } catch (Exception $e) {
-        }
+        $this->cleanupTempFile();
     }
 }

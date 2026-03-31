@@ -91,13 +91,25 @@ class ImportController extends Controller
         $user      = Auth::user();
         $sessionId = $request->input('session_id');
         $files     = $request->file('files');
-
         $tempDir   = "import_temp/{$sessionId}";
         $fileNames = [];
 
         foreach ($files as $file) {
             $fileName = $file->getClientOriginalName();
-            Storage::disk('local')->put("{$tempDir}/{$fileName}", file_get_contents($file->getRealPath()));
+            $stored   = Storage::disk('local')->putFileAs($tempDir, $file, $fileName);
+
+            if ($stored === false) {
+                return response()->json([
+                    'error' => __('Could not save the file ":file". Check storage permissions.', ['file' => $fileName]),
+                ], 500);
+            }
+
+            if (!Storage::disk('local')->exists($tempDir . '/' . $fileName)) {
+                return response()->json([
+                    'error' => __('Could not verify file ":file" after storage.', ['file' => $fileName]),
+                ], 500);
+            }
+
             $fileNames[] = $fileName;
         }
 
@@ -105,7 +117,7 @@ class ImportController extends Controller
             ['session_id' => $sessionId],
             [
                 'user_id' => $user->id,
-                'title'   => count($fileNames) . ' ' . (count($fileNames) === 1 ? 'documento' : 'documentos'),
+                'title'   => count($fileNames) . ' ' . (count($fileNames) === 1 ? 'document' : 'documents'),
             ]
         );
         $importSession->touch();
@@ -175,8 +187,8 @@ class ImportController extends Controller
             })
             ->where(function ($q) use ($query) {
                 $q->whereRaw("unaccent(name) ILIKE unaccent(?)", ["%{$query}%"])
-                  ->orWhereRaw("unaccent(model) ILIKE unaccent(?)", ["%{$query}%"])
-                  ->orWhereRaw("unaccent(description) ILIKE unaccent(?)", ["%{$query}%"]);
+                    ->orWhereRaw("unaccent(model) ILIKE unaccent(?)", ["%{$query}%"])
+                    ->orWhereRaw("unaccent(description) ILIKE unaccent(?)", ["%{$query}%"]);
             })
             ->select('id', 'name', 'model', 'description', 'unit', 'color', 'dimensions')
             ->orderBy('name')
@@ -211,13 +223,13 @@ class ImportController extends Controller
                 $resolvedProviders = [];
 
                 foreach ($results as $result) {
-                    $provData  = $result['proveedor_extraido'] ?? [];
-                    $productos = $result['productos'] ?? [];
-                    $fileName  = $result['metadata']['fileName'] ?? __('Unknown document');
+                    $provData     = $result['extracted_provider'] ?? [];
+                    $materialsArr = $result['materials'] ?? [];
+                    $fileName     = $result['metadata']['fileName'] ?? __('Unknown document');
 
                     $nif      = isset($provData['nif']) && trim($provData['nif']) !== '' ? strtoupper(trim($provData['nif'])) : null;
                     $email    = isset($provData['email']) && trim($provData['email']) !== '' ? strtolower(trim($provData['email'])) : null;
-                    $provName = trim($provData['nombre'] ?? '');
+                    $provName = trim($provData['name'] ?? '');
 
                     $cacheKey = $nif ? "nif_{$nif}" : ($provName ? "name_" . md5(strtolower($provName)) : null);
 
@@ -267,26 +279,26 @@ class ImportController extends Controller
                         'uploaded_at' => now(),
                     ]);
 
-                    foreach ($productos as $producto) {
-                        $action     = $producto['action'] ?? 'create';
+                    foreach ($materialsArr as $materialData) {
+                        $action     = $materialData['action'] ?? 'create';
                         $materialId = null;
 
-                        if (in_array($action, ['link', 'search']) && !empty($producto['selected_match'])) {
-                            $materialId = $producto['selected_match'];
+                        if (in_array($action, ['link', 'search']) && !empty($materialData['selected_match'])) {
+                            $materialId = $materialData['selected_match'];
                             $summary['materials_linked']++;
-                        } elseif ($action === 'create' || empty($producto['selected_match'])) {
-                            $materialName = trim($producto['nombre_propuesto'] ?? '')
-                                ?: trim($producto['nombre'] ?? '')
-                                ?: trim($producto['descripcion_proveedor'] ?? '')
+                        } elseif ($action === 'create' || empty($materialData['selected_match'])) {
+                            $materialName = trim($materialData['proposed_name'] ?? '')
+                                ?: trim($materialData['name'] ?? '')
+                                ?: trim($materialData['provider_description'] ?? '')
                                 ?: __('Unnamed material');
 
-                            $model      = $producto['modelo'] ?? null;
-                            $color      = $producto['color'] ?? null;
-                            $dimensions = $producto['dimensiones'] ?? null;
+                            $model      = $materialData['model'] ?? null;
+                            $color      = $materialData['color'] ?? null;
+                            $dimensions = $materialData['dimensions'] ?? null;
 
-                            $keywords = $producto['keywords'] ?? [];
-                            if (!empty($producto['keyword'])) {
-                                $kw = strtolower(trim($producto['keyword']));
+                            $keywords = $materialData['keywords'] ?? [];
+                            if (!empty($materialData['keyword'])) {
+                                $kw = strtolower(trim($materialData['keyword']));
                                 if (!in_array($kw, array_map('strtolower', $keywords))) {
                                     array_unshift($keywords, $kw);
                                 }
@@ -312,39 +324,39 @@ class ImportController extends Controller
                                 $materialQuery->whereNull('dimensions');
                             }
 
-                            $material = $materialQuery->first();
+                            $existingMaterial = $materialQuery->first();
 
-                            if ($material) {
+                            if ($existingMaterial) {
                                 $updateData = [];
 
-                                if (!empty(trim($producto['descripcion_material'] ?? ''))) {
-                                    $updateData['description'] = $producto['descripcion_material'];
+                                if (!empty(trim($materialData['material_description'] ?? ''))) {
+                                    $updateData['description'] = $materialData['material_description'];
                                 }
-                                if (!empty(trim($producto['unidad'] ?? ''))) {
-                                    $updateData['unit'] = $producto['unidad'];
+                                if (!empty(trim($materialData['unit'] ?? ''))) {
+                                    $updateData['unit'] = $materialData['unit'];
                                 }
                                 if (!empty($keywords)) {
                                     $updateData['tags'] = json_encode($keywords);
                                 }
 
                                 if (!empty($updateData)) {
-                                    $material->update($updateData);
+                                    $existingMaterial->update($updateData);
                                 }
 
-                                $materialId = $material->id;
+                                $materialId = $existingMaterial->id;
                                 $summary['materials_linked']++;
                             } else {
-                                $material = Material::create([
+                                $newMaterial = Material::create([
                                     'name'        => $materialName,
                                     'model'       => $model,
-                                    'description' => $producto['descripcion_material'] ?? null,
+                                    'description' => $materialData['material_description'] ?? null,
                                     'color'       => $color,
                                     'dimensions'  => $dimensions,
-                                    'unit'        => $producto['unidad'] ?? 'ud',
+                                    'unit'        => $materialData['unit'] ?? 'ud',
                                     'tags'        => !empty($keywords) ? json_encode($keywords) : null,
                                 ]);
 
-                                $materialId = $material->id;
+                                $materialId = $newMaterial->id;
                                 $summary['materials_created']++;
                             }
                         }
@@ -356,11 +368,11 @@ class ImportController extends Controller
                         ProviderMaterial::create([
                             'provider_file_id' => $providerFile->id,
                             'material_id'      => $materialId,
-                            'reference'        => $producto['referencia'] ?? null,
-                            'description'      => $producto['descripcion_proveedor'] ?? null,
-                            'quantity'         => is_numeric($producto['cantidad'] ?? null) ? (float) $producto['cantidad'] : 1,
-                            'discount'         => is_numeric($producto['descuento'] ?? null) ? (float) $producto['descuento'] : 0,
-                            'price'            => is_numeric($producto['precio'] ?? null) ? (float) $producto['precio'] : 0,
+                            'reference'        => $materialData['reference'] ?? null,
+                            'description'      => $materialData['provider_description'] ?? null,
+                            'quantity'         => is_numeric($materialData['quantity'] ?? null) ? (float) $materialData['quantity'] : 1,
+                            'discount'         => is_numeric($materialData['discount'] ?? null) ? (float) $materialData['discount'] : 0,
+                            'price'            => is_numeric($materialData['price'] ?? null) ? (float) $materialData['price'] : 0,
                         ]);
                     }
 
@@ -368,12 +380,6 @@ class ImportController extends Controller
                 }
             });
         } catch (Exception $e) {
-            Log::error('[ImportController@save] Error persisting import', [
-                'session_id' => $sessionId,
-                'error'      => $e->getMessage(),
-                'trace'      => $e->getTraceAsString(),
-            ]);
-
             return response()->json([
                 'error'   => __('Error saving import. Please try again.'),
                 'details' => $e->getMessage(),
@@ -392,12 +398,12 @@ class ImportController extends Controller
     private function mapProviderData(array $provData): array
     {
         return [
-            'name'    => trim($provData['nombre'] ?? __('Unnamed provider')),
+            'name'    => trim($provData['name'] ?? __('Unnamed provider')),
             'email'   => $provData['email'] ?? null,
-            'phone'   => $provData['telefono'] ?? null,
-            'address' => $provData['direccion'] ?? null,
-            'website' => $provData['web'] ?? null,
-            'notes'   => $provData['contacto'] ?? null,
+            'phone'   => $provData['phone'] ?? null,
+            'address' => $provData['address'] ?? null,
+            'website' => $provData['website'] ?? null,
+            'notes'   => $provData['contact'] ?? null,
         ];
     }
 
@@ -413,11 +419,6 @@ class ImportController extends Controller
                 try {
                     Storage::disk('private')->delete($storedPath);
                 } catch (Exception $e) {
-                    Log::warning('[ImportController] Error borrando archivo', [
-                        'session_id'  => $sessionId,
-                        'stored_path' => $storedPath,
-                        'error'       => $e->getMessage(),
-                    ]);
                 }
             }
         }
@@ -428,11 +429,6 @@ class ImportController extends Controller
                 Storage::disk('private')->deleteDirectory($importDir);
             }
         } catch (Exception $e) {
-            Log::warning('[ImportController] Error borrando directorio de imports', [
-                'session_id' => $sessionId,
-                'dir'        => $importDir,
-                'error'      => $e->getMessage(),
-            ]);
         }
 
         $tempDir = "import_temp/{$sessionId}";
@@ -441,11 +437,6 @@ class ImportController extends Controller
                 Storage::disk('local')->deleteDirectory($tempDir);
             }
         } catch (Exception $e) {
-            Log::warning('[ImportController] Error borrando directorio temporal', [
-                'session_id' => $sessionId,
-                'dir'        => $tempDir,
-                'error'      => $e->getMessage(),
-            ]);
         }
     }
 
@@ -455,7 +446,7 @@ class ImportController extends Controller
 
         $user = Auth::user();
         if (!$user) {
-            return response()->json(['error' => 'No autenticado'], 401);
+            return response()->json(['error' => 'Not authenticated'], 401);
         }
 
         $validated = $request->validate([
@@ -472,7 +463,7 @@ class ImportController extends Controller
 
         if (!$hasFile && !$messageText) {
             return response()->json([
-                'error'          => 'Debes escribir un mensaje o adjuntar un fichero.',
+                'error'          => 'You must write a message or attach a file.',
                 'message_status' => 'empty_request',
             ], 422);
         }
@@ -487,7 +478,7 @@ class ImportController extends Controller
 
             if (!in_array($validated['mime_type'] ?? '', $allowedMimes)) {
                 return response()->json([
-                    'error'          => 'Tipo de fichero no permitido. Se admiten: PDF, Excel, CSV.',
+                    'error'          => 'File type not allowed. Supported types: PDF, Excel, CSV.',
                     'message_status' => 'invalid_file_type',
                 ], 422);
             }
@@ -496,7 +487,7 @@ class ImportController extends Controller
             $maxBytes      = 10 * 1024 * 1024;
             if ($estimatedSize > $maxBytes) {
                 return response()->json([
-                    'error'          => 'El fichero supera el tamaño máximo de 10 MB.',
+                    'error'          => 'The file exceeds the maximum size of 10 MB.',
                     'message_status' => 'file_too_large',
                 ], 422);
             }
@@ -525,13 +516,8 @@ class ImportController extends Controller
         try {
             $responseData = $this->n8nService->sendImportMessage($n8nPayload);
         } catch (Exception $e) {
-            Log::error('ValerIAn: excepción al llamar a n8n', [
-                'session_id' => $sessionId,
-                'error'      => $e->getMessage(),
-            ]);
-
             return response()->json([
-                'error'          => 'Error inesperado al procesar el mensaje.',
+                'error'          => 'Unexpected error processing the message.',
                 'message_status' => 'unexpected_error',
             ], 500);
         }
@@ -546,10 +532,6 @@ class ImportController extends Controller
             ?? null;
 
         if (!$output) {
-            Log::warning('ValerIAn: respuesta de n8n sin campo output', [
-                'session_id' => $sessionId,
-                'response'   => $responseData,
-            ]);
             $output = __('The assistant has processed your request but returned no response.');
         }
 
@@ -582,11 +564,6 @@ class ImportController extends Controller
         $storedPath = $fileEntry['stored_path'];
 
         if (!Storage::disk('private')->exists($storedPath)) {
-            Log::error('[ImportController@previewFile] File not found in private storage', [
-                'session_id'  => $sessionId,
-                'file_index'  => $fileIndex,
-                'stored_path' => $storedPath,
-            ]);
             abort(404, __('File not found in storage.'));
         }
 

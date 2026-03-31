@@ -122,7 +122,7 @@ class ProcessImportBatch
 
         if ($providers->isEmpty()) {
             $total = count($files);
-            return "{$total} " . ($total === 1 ? 'documento' : 'documentos');
+            return "{$total} " . ($total === 1 ? 'document' : 'documents');
         }
 
         if ($providers->count() <= 3) {
@@ -136,12 +136,16 @@ class ProcessImportBatch
     private static function cleanupTempDir(string $tempDir, string $sessionId): void
     {
         try {
+            if (!Storage::disk('local')->exists($tempDir)) {
+                return;
+            }
+
             $remaining = Storage::disk('local')->files($tempDir);
             if (empty($remaining)) {
                 Storage::disk('local')->deleteDirectory($tempDir);
             }
         } catch (\Exception $e) {
-            Log::warning('[ProcessImportBatch] Error limpiando temporales', [
+            Log::warning('[ProcessImportBatch] Error cleaning up temp files', [
                 'session_id' => $sessionId,
                 'temp_dir'   => $tempDir,
                 'error'      => $e->getMessage(),

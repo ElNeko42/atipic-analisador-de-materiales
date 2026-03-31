@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { Plus, MoreVertical, Trash2, FileText, ChevronLeft } from 'lucide-vue-next';
 
@@ -45,22 +45,24 @@ const formatDate = (dateStr) => {
     const d = new Date(dateStr);
     const now = new Date();
     const isToday = d.toDateString() === now.toDateString();
+
     const yesterday = new Date(now);
     yesterday.setDate(yesterday.getDate() - 1);
     const isYesterday = d.toDateString() === yesterday.toDateString();
 
-    const time = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-    if (isToday) return `Hoy ${time}`;
-    if (isYesterday) return `Ayer ${time}`;
-    return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) + ` ${time}`;
+    if (isToday) return `Today ${time}`;
+    if (isYesterday) return `Yesterday ${time}`;
+
+    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ` ${time}`;
 };
 
 const sessionLabel = (session) => {
     const count = fileCount(session);
     const date = formatDate(session.created_at);
     if (count > 0) {
-        return `${count} ${count === 1 ? 'documento' : 'documentos'}`;
+        return `${count} ${count === 1 ? 'document' : 'documents'}`;
     }
     return date || session.session_id;
 };
