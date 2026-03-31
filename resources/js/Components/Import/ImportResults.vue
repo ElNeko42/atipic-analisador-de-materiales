@@ -5,7 +5,7 @@ import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import {
     CheckCircle, AlertTriangle, Building2, FileText, ChevronDown, ChevronUp,
     Search, X, Package, Plus, Trash2, Link2, Loader2, UserPen, ExternalLink,
-    Pencil, ArrowUp,
+    Pencil, ArrowUp, Unlink, GitMerge,
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -19,23 +19,86 @@ const props = defineProps({
 const emit = defineEmits(['save', 'clear-error']);
 
 const editableResults = ref(
-    props.results.map(r => ({
-        ...r,
-        expanded: true,
-        extracted_provider: { ...r.extracted_provider },
-        materials: r.materials.map(m => ({
-            ...m,
-            original_match: !!m.has_match,
-            action: m.has_match ? 'link' : 'create',
-            selected_match: m.catalog_matches?.[0]?.id || null,
-            selected_match_name: m.catalog_matches?.[0]?.name || null,
-            proposed_name: m.proposed_name || m.name || '',
-            provider_description: m.provider_description || m.description || '',
-            material_description: m.material_description || '',
-            keywords: Array.isArray(m.keywords) ? [...m.keywords] : (m.keyword ? [m.keyword] : []),
-        })),
-    }))
+    (() => {
+        const items = props.results.map((r, i) => ({
+            ...r,
+            expanded: true,
+            extracted_provider: { ...r.extracted_provider },
+            _originalProvider:  { ...r.extracted_provider },
+            _providerGroupId: r.related_provider_idx ?? i,
+            materials: r.materials.map(m => ({
+                ...m,
+                original_match: !!m.has_match,
+                action: m.has_match ? 'link' : 'create',
+                selected_match: m.catalog_matches?.[0]?.id || null,
+                selected_match_name: m.catalog_matches?.[0]?.name || null,
+                proposed_name: m.proposed_name || m.name || '',
+                provider_description: m.provider_description || m.description || '',
+                material_description: m.material_description || '',
+                keywords: Array.isArray(m.keywords) ? [...m.keywords] : (m.keyword ? [m.keyword] : []),
+            })),
+        }));
+
+        items.forEach((item, i) => {
+            const masterIdx = item._providerGroupId;
+            if (masterIdx !== i && items[masterIdx]) {
+                item.extracted_provider = items[masterIdx].extracted_provider;
+            }
+        });
+
+        return items;
+    })()
 );
+
+const providerLinks = ref({});
+const showProviderMergeMenu = ref({});
+
+const isPrimaryProvider = (rIdx) => {
+    if (providerLinks.value[rIdx] !== undefined) return false;
+    const r = editableResults.value[rIdx];
+    return r._providerGroupId === rIdx;
+};
+
+const getMasterRIdx = (rIdx) => {
+    if (providerLinks.value[rIdx] !== undefined) return providerLinks.value[rIdx];
+    const r = editableResults.value[rIdx];
+    if (r._providerGroupId !== rIdx) return r._providerGroupId;
+    return null;
+};
+
+const getMasterName = (rIdx) => {
+    const masterIdx = getMasterRIdx(rIdx);
+    if (masterIdx === null) return null;
+    return editableResults.value[masterIdx]?.extracted_provider?.name || `File ${masterIdx + 1}`;
+};
+
+const otherProviders = (rIdx) =>
+    editableResults.value
+        .map((r, i) => ({ rIdx: i, name: r.extracted_provider?.name, fileName: r.metadata?.fileName }))
+        .filter(({ rIdx: i }) => i !== rIdx && isPrimaryProvider(i));
+
+const mergeWithProvider = (secondaryRIdx, masterRIdx) => {
+    providerLinks.value = { ...providerLinks.value, [secondaryRIdx]: masterRIdx };
+    editableResults.value[secondaryRIdx].extracted_provider =
+        editableResults.value[masterRIdx].extracted_provider;
+    showProviderMergeMenu.value = { ...showProviderMergeMenu.value, [secondaryRIdx]: false };
+};
+
+const unmergeProvider = (rIdx) => {
+    const original = editableResults.value[rIdx]._originalProvider;
+    editableResults.value[rIdx].extracted_provider = { ...original };
+    editableResults.value[rIdx]._providerGroupId = rIdx;
+    const links = { ...providerLinks.value };
+    delete links[rIdx];
+    providerLinks.value = links;
+};
+
+const toggleMergeMenu = (rIdx) => {
+    showProviderMergeMenu.value = {
+        ...showProviderMergeMenu.value,
+        [rIdx]: !showProviderMergeMenu.value[rIdx],
+    };
+};
 
 const registeredMaterials = (result) =>
     result.materials.filter(m => m.original_match);
@@ -246,7 +309,7 @@ const validate = () => {
     const errs = {};
 
     editableResults.value.forEach((result, rIdx) => {
-        if (!result.extracted_provider?.name?.trim()) {
+        if (isPrimaryProvider(rIdx) && !result.extracted_provider?.name?.trim()) {
             errs[`r${rIdx}.prov.name`] = 'Required';
         }
 
@@ -437,7 +500,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="rootEl" class="space-y-6 relative">
+    <div ref="rootEl" class="space-y-6 relative" @click="showProviderMergeMenu = {}">
         <Transition
             enter-active-class="transition ease-out duration-200"
             enter-from-class="opacity-0 translate-y-2"
@@ -559,11 +622,83 @@ onBeforeUnmount(() => {
                 <div class="px-4 sm:px-6 py-4 border-t border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.01]">
                     <div class="flex items-center gap-2 mb-3">
                         <Building2 class="w-6 h-6 text-slate-500" />
-                        <span class="text-md font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+                        <span class="text-md font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex-1 min-w-0 truncate">
                             {{ $t('Supplier') }} : {{ result.extracted_provider.name }}
                         </span>
+                        <span
+                            v-if="result.existing_provider_id"
+                            class="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400"
+                            :title="$t('This supplier exists in the database (ID: :id)', { id: result.existing_provider_id })"
+                        >
+                            <CheckCircle class="w-3 h-3" />
+                            DB
+                        </span>
+
+                        <!-- Secondary: linked chip + unlink button -->
+                        <template v-if="!isPrimaryProvider(rIdx)">
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-[11px] font-medium">
+                                    <Link2 class="w-3 h-3" />
+                                    {{ $t('Linked to') }} {{ getMasterName(rIdx) }}
+                                </span>
+                                <button
+                                    @click.stop="unmergeProvider(rIdx)"
+                                    class="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-slate-500 dark:text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 border border-slate-200 dark:border-white/10 transition-colors"
+                                    :title="$t('Unlink provider')"
+                                >
+                                    <Unlink class="w-3 h-3" />
+                                    {{ $t('Unlink') }}
+                                </button>
+                            </div>
+                        </template>
+
+                        <!-- Primary: merge button (only if there are other providers) -->
+                        <template v-else-if="editableResults.length > 1">
+                            <div class="relative shrink-0">
+                                <button
+                                    @click.stop="toggleMergeMenu(rIdx)"
+                                    class="flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 border border-slate-200 dark:border-white/10 transition-colors"
+                                    :title="$t('Link to another provider')"
+                                >
+                                    <GitMerge class="w-3.5 h-3.5" />
+                                    {{ $t('Same as...') }}
+                                </button>
+                                <div
+                                    v-if="showProviderMergeMenu[rIdx]"
+                                    class="absolute right-0 top-full mt-1 z-50 min-w-[220px] rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-black/30 overflow-hidden"
+                                >
+                                    <div class="px-3 py-2 border-b border-slate-100 dark:border-white/5">
+                                        <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ $t('This is the same supplier as...') }}</p>
+                                    </div>
+                                    <div class="max-h-48 overflow-y-auto">
+                                        <template v-if="otherProviders(rIdx).length">
+                                            <button
+                                                v-for="op in otherProviders(rIdx)"
+                                                :key="op.rIdx"
+                                                @mousedown.prevent="mergeWithProvider(rIdx, op.rIdx)"
+                                                class="w-full text-left px-3 py-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0"
+                                            >
+                                                <p class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">{{ op.name || $t('Unknown') }}</p>
+                                                <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">{{ op.fileName }}</p>
+                                            </button>
+                                        </template>
+                                        <p v-else class="px-3 py-3 text-[11px] text-slate-400 italic">{{ $t('No other suppliers in this import') }}</p>
+                                    </div>
+                                    <div class="px-3 py-2 border-t border-slate-100 dark:border-white/5">
+                                        <button @click.stop="toggleMergeMenu(rIdx)" class="text-[11px] text-slate-400 hover:text-slate-600 transition-colors">{{ $t('Cancel') }}</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-4">
+
+                    <template v-if="!isPrimaryProvider(rIdx)">
+                        <p class="text-[11px] text-slate-400 italic">
+                            {{ $t('Provider data is shared with the first file of this supplier. Edit the first file to update all.') }}
+                        </p>
+                    </template>
+
+                    <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-4">
                         <div class="2xl:col-span-2">
                             <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Name') }} *</label>
                             <input
@@ -609,11 +744,14 @@ onBeforeUnmount(() => {
                         </span>
                     </div>
 
-                    <div v-if="filteredRegisteredMaterials(result).length" class="divide-y divide-slate-100 dark:divide-white/5">
+                    <div v-if="filteredRegisteredMaterials(result).length" class="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
                         <div
-                            v-for="mat in filteredRegisteredMaterials(result)"
+                            v-for="(mat, matLocalIdx) in filteredRegisteredMaterials(result)"
                             :key="mat.index"
-                            class="px-4 sm:px-6 py-4 hover:bg-slate-50/50 dark:hover:bg-white/[0.02] transition-colors group/row"
+                            :class="matLocalIdx % 2 === 0
+                                ? 'bg-white dark:bg-transparent'
+                                : 'bg-slate-100/70 dark:bg-white/[0.04]'"
+                            class="px-4 sm:px-6 py-4 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/10 transition-colors group/row"
                         >
                             <div class="flex flex-col sm:flex-row gap-3 items-start">
                                 <div class="flex-1 space-y-3 w-full min-w-0">
@@ -832,11 +970,14 @@ onBeforeUnmount(() => {
                         </span>
                     </div>
 
-                    <div v-if="filteredNewMaterials(result).length" class="divide-y divide-slate-100 dark:divide-white/5">
+                    <div v-if="filteredNewMaterials(result).length" class="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
                         <div
-                            v-for="mat in filteredNewMaterials(result)"
+                            v-for="(mat, matLocalIdx) in filteredNewMaterials(result)"
                             :key="mat.index"
-                            class="px-4 sm:px-6 py-4 hover:bg-slate-50/50 dark:hover:bg-white/[0.02] transition-colors group/row"
+                            :class="matLocalIdx % 2 === 0
+                                ? 'bg-white dark:bg-transparent'
+                                : 'bg-slate-100/70 dark:bg-white/[0.04]'"
+                            class="px-4 sm:px-6 py-4 hover:bg-amber-50/50 dark:hover:bg-amber-950/10 transition-colors group/row"
                         >
                             <div class="flex flex-col sm:flex-row gap-3 items-start">
                                 <div class="flex-1 space-y-3 w-full min-w-0">

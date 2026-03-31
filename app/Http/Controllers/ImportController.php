@@ -55,14 +55,7 @@ class ImportController extends Controller
 
                 $status = $metadata['status'] ?? null;
                 if (in_array($status, ['completed', 'completed_with_errors', 'error'])) {
-                    foreach ($metadata['import_files'] ?? [] as $file) {
-                        if (isset($file['n8n_result'])) {
-                            $result                 = $file['n8n_result'];
-                            $result['_file_index']  = $file['index'] ?? null;
-                            $result['_stored_path'] = $file['stored_path'] ?? null;
-                            $initialResults[]       = $result;
-                        }
-                    }
+                    $initialResults = $this->buildResults($metadata['import_files'] ?? []);
                 }
             }
         }
@@ -149,14 +142,7 @@ class ImportController extends Controller
 
         $results = [];
         if (in_array($status, ['completed', 'completed_with_errors', 'error'])) {
-            foreach ($importFiles as $file) {
-                if (isset($file['n8n_result'])) {
-                    $result                 = $file['n8n_result'];
-                    $result['_file_index']  = $file['index'] ?? null;
-                    $result['_stored_path'] = $file['stored_path'] ?? null;
-                    $results[]              = $result;
-                }
-            }
+            $results = $this->buildResults($importFiles);
         }
 
         return response()->json([
@@ -393,6 +379,92 @@ class ImportController extends Controller
             'message' => __('Import saved successfully.'),
             'summary' => $summary,
         ]);
+    }
+
+    private function buildResults(array $importFiles): array
+    {
+        $raw = [];
+        foreach ($importFiles as $file) {
+            if (isset($file['n8n_result'])) {
+                $result                 = $file['n8n_result'];
+                $result['_file_index']  = $file['index'] ?? null;
+                $result['_stored_path'] = $file['stored_path'] ?? null;
+                $raw[]                  = $result;
+            }
+        }
+
+        return $this->resolveProviderRelationships($raw);
+    }
+
+    private function resolveProviderRelationships(array $results): array
+    {
+        if (empty($results)) {
+            return $results;
+        }
+
+        $normalise = fn(string $s): string =>
+            preg_replace('/\s+/', ' ', trim(
+                iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', mb_strtolower($s)) ?: mb_strtolower($s)
+            ));
+
+        $cleanNif = fn(?string $nif): ?string =>
+            $nif && trim($nif) !== '' ? strtoupper(preg_replace('/\s+/', '', trim($nif))) : null;
+
+        $nifs   = [];
+        $names  = [];
+        foreach ($results as $r) {
+            $prov = $r['extracted_provider'] ?? [];
+            $nif  = $cleanNif($prov['nif'] ?? null);
+            $name = trim($prov['name'] ?? '');
+            if ($nif)  $nifs[]  = $nif;
+            if ($name) $names[] = $name;
+        }
+
+        $dbProviders = Provider::query()
+            ->when(!empty($nifs), fn($q) => $q->orWhereIn('nif', $nifs))
+            ->when(!empty($names), fn($q) => $q->orWhereIn('name', $names))
+            ->get(['id', 'nif', 'name']);
+
+        $dbByNif  = $dbProviders->whereNotNull('nif')
+            ->mapWithKeys(fn($p) => [strtoupper(trim($p->nif)) => $p->id]);
+        $dbByName = $dbProviders
+            ->mapWithKeys(fn($p) => [$normalise($p->name) => $p->id]);
+
+        $seenByNif  = [];
+        $seenByName = [];
+
+        foreach ($results as $idx => &$r) {
+            $prov = $r['extracted_provider'] ?? [];
+            $nif  = $cleanNif($prov['nif'] ?? null);
+            $name = trim($prov['name'] ?? '');
+            $norm = $name !== '' ? $normalise($name) : null;
+
+            $existingId = null;
+            if ($nif && isset($dbByNif[$nif])) {
+                $existingId = $dbByNif[$nif];
+            } elseif ($norm && isset($dbByName[$norm])) {
+                $existingId = $dbByName[$norm];
+            }
+            $r['existing_provider_id'] = $existingId;
+
+            $relatedIdx = null;
+
+            if ($nif && isset($seenByNif[$nif])) {
+                $relatedIdx = $seenByNif[$nif];
+            } elseif ($norm && isset($seenByName[$norm])) {
+                $relatedIdx = $seenByName[$norm];
+            }
+
+            $r['related_provider_idx'] = $relatedIdx;
+
+            if ($relatedIdx === null) {
+                if ($nif)  $seenByNif[$nif]   = $idx;
+                if ($norm) $seenByName[$norm]  = $idx;
+            }
+        }
+        unset($r);
+
+        return $results;
     }
 
     private function mapProviderData(array $provData): array
