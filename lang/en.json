@@ -408,5 +408,13 @@
     "Provider data is shared with the first file of this supplier. Edit the first file to update all.": "Provider data is shared with the first file of this supplier. Edit the first file to update all.",
     "Unknown": "Unknown",
     "Unlink provider": "Unlink provider",
-    "Link to another provider": "Link to another provider"
+    "Link to another provider": "Link to another provider",
+    "Supplier already registered": "Supplier already registered",
+    "Not there? Create as new material": "Not there? Create as new material",
+    "Registered": "Registered",
+    "retrying": "retrying",
+    "Retrying": "Retrying",
+    "document": "document",
+    "documents": "documents",
+    "Document": "Document"
 }

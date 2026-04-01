@@ -24,7 +24,7 @@ const editableResults = ref(
             ...r,
             expanded: true,
             extracted_provider: { ...r.extracted_provider },
-            _originalProvider:  { ...r.extracted_provider },
+            _originalProvider: { ...r.extracted_provider },
             _providerGroupId: r.related_provider_idx ?? i,
             materials: r.materials.map(m => ({
                 ...m,
@@ -530,40 +530,31 @@ onBeforeUnmount(() => {
 
 <template>
     <div ref="rootEl" class="space-y-6 relative" @click="showProviderMergeMenu = {}">
-        <Transition
-            enter-active-class="transition ease-out duration-200"
-            enter-from-class="opacity-0 translate-y-2"
-            enter-to-class="opacity-100 translate-y-0"
-            leave-active-class="transition ease-in duration-150"
-            leave-from-class="opacity-100 translate-y-0"
-            leave-to-class="opacity-0 translate-y-2"
-        >
-            <button
-                v-if="showScrollTop"
-                @click="scrollToTop"
+        <Transition enter-active-class="transition ease-out duration-200" enter-from-class="opacity-0 translate-y-2"
+            enter-to-class="opacity-100 translate-y-0" leave-active-class="transition ease-in duration-150"
+            leave-from-class="opacity-100 translate-y-0" leave-to-class="opacity-0 translate-y-2">
+            <button v-if="showScrollTop" @click="scrollToTop"
                 class="fixed bottom-6 right-6 z-50 flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-500/30 hover:bg-indigo-700 transition-all active:scale-95"
-                :title="$t('Scroll to top')"
-            >
+                :title="$t('Scroll to top')">
                 <ArrowUp class="w-5 h-5" />
             </button>
         </Transition>
 
         <div v-if="serverError"
-            class="flex items-start gap-3 px-4 py-3 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30"
-        >
+            class="flex items-start gap-3 px-4 py-3 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30">
             <AlertTriangle class="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
             <div class="flex-1 min-w-0">
                 <p class="text-sm font-medium text-red-700 dark:text-red-300">{{ $t('Error saving import') }}</p>
                 <p class="text-xs text-red-600 dark:text-red-400 mt-1 whitespace-pre-line">{{ serverError }}</p>
             </div>
-            <button @click="emit('clear-error')" class="shrink-0 p-1 rounded text-red-400 hover:text-red-600 transition-colors">
+            <button @click="emit('clear-error')"
+                class="shrink-0 p-1 rounded text-red-400 hover:text-red-600 transition-colors">
                 <X class="w-4 h-4" />
             </button>
         </div>
 
         <div v-if="Object.keys(errors).length > 0"
-            class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30"
-        >
+            class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30">
             <AlertTriangle class="w-4 h-4 text-red-500 shrink-0" />
             <p class="text-xs text-red-600 dark:text-red-400">
                 {{ $t('Please fill in all required fields marked with') }} <span class="font-bold">*</span>
@@ -581,63 +572,52 @@ onBeforeUnmount(() => {
                     </template>
                     <template v-else>
                         {{ totalMaterials }} {{ $t('materials') }} ·
-                        <span class="text-emerald-600 dark:text-emerald-400">{{ totalMatched }} {{ $t('matched') }}</span> ·
+                        <span class="text-emerald-600 dark:text-emerald-400">{{ totalMatched }} {{ $t('matched')
+                            }}</span> ·
                         <span class="text-amber-600 dark:text-amber-400">{{ totalNew }} {{ $t('new') }}</span>
                     </template>
                 </p>
             </div>
         </div>
 
-        <div
-            v-for="{ result, rIdx } in filteredResults"
-            :key="rIdx"
-            class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] overflow-hidden"
-        >
-            <div
-                @click="toggleExpanded(rIdx)"
-                class="flex flex-col sm:flex-row sm:items-center gap-4 px-4 sm:px-6 py-4 cursor-pointer hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors"
-            >
+        <div v-for="{ result, rIdx } in filteredResults" :key="rIdx"
+            class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] overflow-hidden">
+            <div @click="toggleExpanded(rIdx)"
+                class="flex flex-col sm:flex-row sm:items-center gap-4 px-4 sm:px-6 py-4 cursor-pointer hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors">
                 <div class="flex items-center gap-3 flex-1 min-w-0">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                        :class="{
-                            'bg-red-50 dark:bg-red-950/30': fileExtension(result.metadata?.fileName) === 'pdf',
-                            'bg-emerald-50 dark:bg-emerald-950/30': ['xlsx','xls','csv'].includes(fileExtension(result.metadata?.fileName)),
-                            'bg-indigo-50 dark:bg-indigo-950/30': !['pdf','xlsx','xls','csv'].includes(fileExtension(result.metadata?.fileName)),
-                        }">
-                        <FileText class="w-5 h-5"
-                            :class="{
-                                'text-red-500': fileExtension(result.metadata?.fileName) === 'pdf',
-                                'text-emerald-500': ['xlsx','xls','csv'].includes(fileExtension(result.metadata?.fileName)),
-                                'text-indigo-500': !['pdf','xlsx','xls','csv'].includes(fileExtension(result.metadata?.fileName)),
-                            }" />
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" :class="{
+                        'bg-red-50 dark:bg-red-950/30': fileExtension(result.metadata?.fileName) === 'pdf',
+                        'bg-emerald-50 dark:bg-emerald-950/30': ['xlsx', 'xls', 'csv'].includes(fileExtension(result.metadata?.fileName)),
+                        'bg-indigo-50 dark:bg-indigo-950/30': !['pdf', 'xlsx', 'xls', 'csv'].includes(fileExtension(result.metadata?.fileName)),
+                    }">
+                        <FileText class="w-5 h-5" :class="{
+                            'text-red-500': fileExtension(result.metadata?.fileName) === 'pdf',
+                            'text-emerald-500': ['xlsx', 'xls', 'csv'].includes(fileExtension(result.metadata?.fileName)),
+                            'text-indigo-500': !['pdf', 'xlsx', 'xls', 'csv'].includes(fileExtension(result.metadata?.fileName)),
+                        }" />
                     </div>
                     <div class="flex-1 min-w-0">
                         <span class="font-semibold text-slate-800 dark:text-slate-100">
-                            {{ result.metadata?.fileName || `Document ${rIdx + 1}` }}
+                            {{ result.metadata?.fileName || `${$t('Document')} ${rIdx + 1}` }}
                         </span>
                         <span class="text-slate-500 dark:text-slate-400">
                             - {{ result.materials.length }} {{ $t('materials') }}
                         </span>
                     </div>
-                    <button
-                        v-if="previewUrl(result)"
-                        @click="openPreview($event, result)"
+                    <button v-if="previewUrl(result)" @click="openPreview($event, result)"
                         class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
-                        :title="$t('View document')"
-                    >
+                        :title="$t('View document')">
                         <ExternalLink class="w-3.5 h-3.5" />
                         <span class="hidden sm:inline">{{ $t('View') }}</span>
                     </button>
                 </div>
                 <div class="flex items-center gap-2 pl-12 sm:pl-0">
-                    <button v-if="registeredMaterials(result).length"
-                        @click.stop="scrollToSection(rIdx, 'registered')"
+                    <button v-if="registeredMaterials(result).length" @click.stop="scrollToSection(rIdx, 'registered')"
                         class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 text-xs font-medium hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition-colors cursor-pointer">
                         <CheckCircle class="w-3 h-3" />
                         {{ registeredMaterials(result).length }} {{ $t('matched') }}
                     </button>
-                    <button v-if="newMaterials(result).length"
-                        @click.stop="scrollToSection(rIdx, 'new')"
+                    <button v-if="newMaterials(result).length" @click.stop="scrollToSection(rIdx, 'new')"
                         class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 text-xs font-medium hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors cursor-pointer">
                         <AlertTriangle class="w-3 h-3" />
                         {{ newMaterials(result).length }} {{ $t('new') }}
@@ -648,33 +628,32 @@ onBeforeUnmount(() => {
             </div>
 
             <div v-if="result.expanded">
-                <div class="px-4 sm:px-6 py-4 border-t border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.01]">
+                <div
+                    class="px-4 sm:px-6 py-4 border-t border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.01]">
                     <div class="flex items-center gap-2 mb-3">
                         <Building2 class="w-6 h-6 text-slate-500" />
-                        <span class="text-md font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex-1 min-w-0 truncate">
+                        <span
+                            class="text-md font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex-1 min-w-0 truncate">
                             {{ $t('Supplier') }} : {{ result.extracted_provider.name }}
                         </span>
-                        <span
-                            v-if="result.existing_provider_id"
+                        <span v-if="result.existing_provider_id"
                             class="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400"
-                            :title="$t('This supplier exists in the database (ID: :id)', { id: result.existing_provider_id })"
-                        >
+                            :title="$t('Supplier already registered')">
                             <CheckCircle class="w-3 h-3" />
-                            DB
+                            {{ $t('Registered') }}
                         </span>
 
                         <!-- Secondary: linked chip + unlink button -->
                         <template v-if="!isPrimaryProvider(rIdx)">
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-[11px] font-medium">
+                                <span
+                                    class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-[11px] font-medium">
                                     <Link2 class="w-3 h-3" />
                                     {{ $t('Linked to') }} {{ getMasterName(rIdx) }}
                                 </span>
-                                <button
-                                    @click.stop="unmergeProvider(rIdx)"
+                                <button @click.stop="unmergeProvider(rIdx)"
                                     class="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-slate-500 dark:text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 border border-slate-200 dark:border-white/10 transition-colors"
-                                    :title="$t('Unlink provider')"
-                                >
+                                    :title="$t('Unlink provider')">
                                     <Unlink class="w-3 h-3" />
                                     {{ $t('Unlink') }}
                                 </button>
@@ -684,37 +663,39 @@ onBeforeUnmount(() => {
                         <!-- Primary: merge button (only if there are other providers) -->
                         <template v-else-if="editableResults.length > 1">
                             <div class="relative shrink-0">
-                                <button
-                                    @click.stop="toggleMergeMenu(rIdx)"
+                                <button @click.stop="toggleMergeMenu(rIdx)"
                                     class="flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 border border-slate-200 dark:border-white/10 transition-colors"
-                                    :title="$t('Link to another provider')"
-                                >
+                                    :title="$t('Link to another provider')">
                                     <GitMerge class="w-3.5 h-3.5" />
                                     {{ $t('Same as...') }}
                                 </button>
-                                <div
-                                    v-if="showProviderMergeMenu[rIdx]"
-                                    class="absolute right-0 top-full mt-1 z-50 min-w-[220px] rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-black/30 overflow-hidden"
-                                >
+                                <div v-if="showProviderMergeMenu[rIdx]"
+                                    class="absolute right-0 top-full mt-1 z-50 min-w-[220px] rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-black/30 overflow-hidden">
                                     <div class="px-3 py-2 border-b border-slate-100 dark:border-white/5">
-                                        <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ $t('This is the same supplier as...') }}</p>
+                                        <p
+                                            class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                            {{ $t('This is the same supplier as...') }}</p>
                                     </div>
                                     <div class="max-h-48 overflow-y-auto">
                                         <template v-if="otherProviders(rIdx).length">
-                                            <button
-                                                v-for="op in otherProviders(rIdx)"
-                                                :key="op.rIdx"
+                                            <button v-for="op in otherProviders(rIdx)" :key="op.rIdx"
                                                 @mousedown.prevent="mergeWithProvider(rIdx, op.rIdx)"
-                                                class="w-full text-left px-3 py-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0"
-                                            >
-                                                <p class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">{{ op.name || $t('Unknown') }}</p>
-                                                <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">{{ op.fileName }}</p>
+                                                class="w-full text-left px-3 py-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0">
+                                                <p
+                                                    class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
+                                                    {{ op.name || $t('Unknown') }}</p>
+                                                <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">{{
+                                                    op.fileName }}</p>
                                             </button>
                                         </template>
-                                        <p v-else class="px-3 py-3 text-[11px] text-slate-400 italic">{{ $t('No other suppliers in this import') }}</p>
+                                        <p v-else class="px-3 py-3 text-[11px] text-slate-400 italic">{{ $t('No other suppliers in this import')
+                                            }}</p>
                                     </div>
                                     <div class="px-3 py-2 border-t border-slate-100 dark:border-white/5">
-                                        <button @click.stop="toggleMergeMenu(rIdx)" class="text-[11px] text-slate-400 hover:text-slate-600 transition-colors">{{ $t('Cancel') }}</button>
+                                        <button @click.stop="toggleMergeMenu(rIdx)"
+                                            class="text-[11px] text-slate-400 hover:text-slate-600 transition-colors">{{
+                                            $t('Cancel')
+                                            }}</button>
                                     </div>
                                 </div>
                             </div>
@@ -730,13 +711,10 @@ onBeforeUnmount(() => {
                     <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-4">
                         <div class="2xl:col-span-2">
                             <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Name') }} *</label>
-                            <input
-                                v-model="result.extracted_provider.name"
-                                :data-field="`r${rIdx}.prov.name`"
+                            <input v-model="result.extracted_provider.name" :data-field="`r${rIdx}.prov.name`"
                                 :class="fieldClass(`r${rIdx}.prov.name`, inputClass)"
-                                @input="clearError(`r${rIdx}.prov.name`)"
-                            />
-                            <p v-if="hasError(`r${rIdx}.prov.name`)" class="text-[10px] text-red-500 mt-0.5">{{ $t('Supplier name is required') }}</p>
+                                @input="clearError(`r${rIdx}.prov.name`)" />
+                            <p v-if="hasError(`r${rIdx}.prov.name`)" class="text-[10px] text-red-500 mt-0.5">{{$t('Supplier name is required') }}</p>
                         </div>
                         <div>
                             <label class="text-[11px] text-slate-400 mb-1 block">NIF</label>
@@ -765,204 +743,245 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <div v-if="registeredMaterials(result).length" :id="`section-${rIdx}-registered`" class="border-t border-slate-100 dark:border-white/5">
+                <div v-if="registeredMaterials(result).length" :id="`section-${rIdx}-registered`"
+                    class="border-t border-slate-100 dark:border-white/5">
                     <div class="px-4 sm:px-6 py-3 flex items-center gap-2 bg-emerald-50/50 dark:bg-emerald-950/10">
                         <CheckCircle class="w-4 h-4 text-emerald-500" />
-                        <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-                            {{ $t('Registered Materials') }} ({{ filteredRegisteredMaterials(result).length }}<template v-if="activeFilter">/{{ registeredMaterials(result).length }}</template>)
+                        <span
+                            class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+                            {{ $t('Registered Materials') }} ({{ filteredRegisteredMaterials(result).length }}<template
+                                v-if="activeFilter">/{{ registeredMaterials(result).length }}</template>)
                         </span>
                     </div>
 
-                    <div v-if="filteredRegisteredMaterials(result).length" class="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
-                        <div
-                            v-for="(mat, matLocalIdx) in filteredRegisteredMaterials(result)"
-                            :key="mat.index"
-                            :class="matLocalIdx % 2 === 0
-                                ? 'bg-white dark:bg-transparent'
-                                : 'bg-slate-100/70 dark:bg-white/[0.04]'"
-                            class="px-4 sm:px-6 py-4 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/10 transition-colors group/row"
-                        >
+                    <div v-if="filteredRegisteredMaterials(result).length"
+                        class="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
+                        <div v-for="(mat, matLocalIdx) in filteredRegisteredMaterials(result)" :key="mat.index" :class="matLocalIdx % 2 === 0
+                            ? 'bg-white dark:bg-transparent'
+                            : 'bg-slate-100/70 dark:bg-white/[0.04]'"
+                            class="px-4 sm:px-6 py-4 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/10 transition-colors group/row">
                             <div class="flex flex-col sm:flex-row gap-3 items-start">
                                 <div class="flex-1 space-y-3 w-full min-w-0">
                                     <div v-if="mat.manual" class="flex items-center gap-2">
-                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
+                                        <span
+                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
                                             <UserPen class="w-2.5 h-2.5" />
                                             {{ $t('Manual') }}
                                         </span>
                                     </div>
                                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
                                         <div>
-                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Name') }} *</label>
-                                            <input
-                                                v-model="mat.name"
+                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Name') }}
+                                                *</label>
+                                            <input v-model="mat.name"
                                                 :data-field="`r${rIdx}.m${globalIdx(rIdx, mat)}.name`"
                                                 :class="fieldClass(`r${rIdx}.m${globalIdx(rIdx, mat)}.name`, inputClass)"
-                                                @input="clearError(`r${rIdx}.m${globalIdx(rIdx, mat)}.name`)"
-                                            />
-                                            <p v-if="hasError(`r${rIdx}.m${globalIdx(rIdx, mat)}.name`)" class="text-[10px] text-red-500 mt-0.5">{{ $t('Required') }}</p>
+                                                @input="clearError(`r${rIdx}.m${globalIdx(rIdx, mat)}.name`)" />
+                                            <p v-if="hasError(`r${rIdx}.m${globalIdx(rIdx, mat)}.name`)"
+                                                class="text-[10px] text-red-500 mt-0.5">{{ $t('Required') }}</p>
                                         </div>
                                         <div>
-                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Model') }}</label>
+                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Model')
+                                                }}</label>
                                             <input v-model="mat.model" :class="inputClass" />
                                         </div>
                                         <div>
-                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Reference') }}</label>
+                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Reference')
+                                                }}</label>
                                             <input v-model="mat.reference" :class="inputClass" />
                                         </div>
                                         <div>
-                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Color') }}</label>
+                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Color')
+                                                }}</label>
                                             <input v-model="mat.color" :class="inputClass" />
                                         </div>
                                         <div>
-                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Dimensions') }}</label>
+                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Dimensions')
+                                                }}</label>
                                             <input v-model="mat.dimensions" :class="inputClass" />
                                         </div>
                                     </div>
 
                                     <div>
                                         <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Material description') }}</label>
-                                        <input v-model="mat.material_description" :class="inputClass" :placeholder="$t('Brief explanation of what this material is...')" />
+                                        <input v-model="mat.material_description" :class="inputClass"
+                                            :placeholder="$t('Brief explanation of what this material is...')" />
                                     </div>
 
-                                    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-3 items-start lg:items-end">
+                                    <div
+                                        class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-3 items-start lg:items-end">
                                         <div class="col-span-2 sm:col-span-2 lg:col-span-3 min-w-0">
-                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Qty') }}</label>
+                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Qty')
+                                                }}</label>
                                             <div class="flex gap-1 w-full">
-                                                <input v-model.number="mat.quantity" type="number" step="0.01" class="flex-1 min-w-0 w-full h-8 px-2 text-sm text-right rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 outline-none tabular-nums" />
-                                                <select v-model="mat.unit" class="w-[4.5rem] sm:w-[5rem] shrink-0 min-w-0 h-8 px-1 text-xs rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none cursor-pointer">
-                                                    <option v-for="u in unitOptions" :key="u" :value="u" class="bg-white dark:bg-slate-800">{{ u }}</option>
+                                                <input v-model.number="mat.quantity" type="number" step="0.01"
+                                                    class="flex-1 min-w-0 w-full h-8 px-2 text-sm text-right rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 outline-none tabular-nums" />
+                                                <select v-model="mat.unit"
+                                                    class="w-[4.5rem] sm:w-[5rem] shrink-0 min-w-0 h-8 px-1 text-xs rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none cursor-pointer">
+                                                    <option v-for="u in unitOptions" :key="u" :value="u"
+                                                        class="bg-white dark:bg-slate-800">{{ u }}</option>
                                                 </select>
                                             </div>
                                         </div>
                                         <div class="col-span-1 sm:col-span-1 lg:col-span-1 min-w-0">
-                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Disc') }} %</label>
-                                            <input v-model.number="mat.discount" type="number" step="0.01" :class="inputSmClass" />
+                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Disc')
+                                                }} %</label>
+                                            <input v-model.number="mat.discount" type="number" step="0.01"
+                                                :class="inputSmClass" />
                                         </div>
                                         <div class="col-span-1 sm:col-span-1 lg:col-span-2 min-w-0">
-                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Price') }} €</label>
-                                            <input v-model.number="mat.price" type="number" step="0.01" :class="inputSmClass" />
+                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Price')
+                                                }} €</label>
+                                            <input v-model.number="mat.price" type="number" step="0.01"
+                                                :class="inputSmClass" />
                                         </div>
 
                                         <div class="col-span-2 sm:col-span-4 lg:col-span-6 min-w-0">
-                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Catalog match') }}</label>
+                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Catalog match')
+                                                }}</label>
 
                                             <template v-if="mat.action === 'create'">
                                                 <div class="flex flex-col gap-1.5 h-full justify-end">
                                                     <div class="flex items-center justify-between">
-                                                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 w-fit">
+                                                        <span
+                                                            class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 w-fit">
                                                             {{ $t('Create New') }}
                                                         </span>
-                                                        <button @click="revertToMatch(rIdx, globalIdx(rIdx, mat))" class="text-[10px] text-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium hover:underline transition-all">
+                                                        <button @click="revertToMatch(rIdx, globalIdx(rIdx, mat))"
+                                                            class="text-[10px] text-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium hover:underline transition-all">
                                                             {{ $t('Cancel and Link') }}
                                                         </button>
                                                     </div>
-                                                    <div class="relative" :data-field="`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`">
-                                                        <Plus class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-amber-400 pointer-events-none" />
-                                                        <input
-                                                            type="text"
-                                                            v-model="mat.proposed_name"
+                                                    <div class="relative"
+                                                        :data-field="`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`">
+                                                        <Plus
+                                                            class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-amber-400 pointer-events-none" />
+                                                        <input type="text" v-model="mat.proposed_name"
                                                             :placeholder="mat.name || mat.provider_description || $t('New material name...')"
                                                             :class="hasError(`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`)
                                                                 ? 'w-full min-w-0 h-8 pl-8 pr-3 text-xs rounded-lg border-2 border-red-400 dark:border-red-500 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-red-400/20 outline-none transition-all'
                                                                 : 'w-full min-w-0 h-8 pl-8 pr-3 text-xs rounded-lg border-2 border-amber-200 dark:border-amber-700/40 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-amber-400/30 focus:border-amber-400 outline-none transition-all'"
-                                                            @input="clearError(`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`)"
-                                                        />
+                                                            @input="clearError(`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`)" />
                                                     </div>
                                                 </div>
                                             </template>
 
                                             <template v-else>
                                                 <template v-if="!isEditingMatch(rIdx, globalIdx(rIdx, mat))">
-                                                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 min-h-[2rem]">
+                                                    <div
+                                                        class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 min-h-[2rem]">
                                                         <CheckCircle class="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                                                        <span class="text-xs text-emerald-700 dark:text-emerald-300 flex-1 flex items-center gap-2 min-w-0">
-                                                            <span class="truncate">{{ mat.selected_match_name || mat.catalog_matches?.[0]?.name || '—' }}</span>
-                                                            <span v-if="mat.catalog_matches?.length > 1" class="shrink-0 inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[9px] font-bold">
-                                                                +{{ mat.catalog_matches.length - 1 }} {{ $t('options') }}
+                                                        <span
+                                                            class="text-xs text-emerald-700 dark:text-emerald-300 flex-1 flex items-center gap-2 min-w-0">
+                                                            <span class="truncate">{{ mat.selected_match_name ||
+                                                                mat.catalog_matches?.[0]?.name || '—' }}</span>
+                                                            <span v-if="mat.catalog_matches?.length > 1"
+                                                                class="shrink-0 inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[9px] font-bold">
+                                                                +{{ mat.catalog_matches.length - 1 }} {{ $t('options')
+                                                                }}
                                                             </span>
                                                         </span>
-                                                        <button
-                                                            @click.stop="startEditMatch(rIdx, globalIdx(rIdx, mat))"
+                                                        <button @click.stop="startEditMatch(rIdx, globalIdx(rIdx, mat))"
                                                             class="shrink-0 p-1 rounded-md text-emerald-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition-colors"
-                                                            :title="$t('Edit match')"
-                                                        >
+                                                            :title="$t('Edit match')">
                                                             <Pencil class="w-3.5 h-3.5" />
                                                         </button>
                                                     </div>
                                                 </template>
 
                                                 <template v-else>
-                                                    <div class="rounded-xl border border-indigo-200 dark:border-indigo-700/40 bg-indigo-50/40 dark:bg-indigo-950/10 p-3 space-y-2 relative z-10">
-                                                        <p class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
+                                                    <div
+                                                        class="rounded-xl border border-indigo-200 dark:border-indigo-700/40 bg-indigo-50/40 dark:bg-indigo-950/10 p-3 space-y-2 relative z-10">
+                                                        <p
+                                                            class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
                                                             <Pencil class="w-3 h-3" />
                                                             {{ $t('Select the correct match') }}
                                                         </p>
 
-                                                        <div v-if="mat.catalog_matches?.length" class="flex flex-col gap-1 max-h-40 overflow-y-auto pr-1">
-                                                            <button
-                                                                v-for="match in mat.catalog_matches"
-                                                                :key="match.id"
+                                                        <div v-if="mat.catalog_matches?.length"
+                                                            class="flex flex-col gap-1 max-h-40 overflow-y-auto pr-1">
+                                                            <button v-for="match in mat.catalog_matches" :key="match.id"
                                                                 @click="selectMatchFromSuggestions(rIdx, globalIdx(rIdx, mat), match)"
                                                                 class="w-full text-left px-3 py-2 rounded-lg border-2 transition-all flex items-start gap-2.5 group/match"
                                                                 :class="mat.selected_match === match.id
                                                                     ? 'border-emerald-400 dark:border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30'
-                                                                    : 'border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 hover:border-indigo-300 dark:hover:border-indigo-600/50 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20'"
-                                                            >
+                                                                    : 'border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 hover:border-indigo-300 dark:hover:border-indigo-600/50 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20'">
                                                                 <div class="shrink-0 mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors"
                                                                     :class="mat.selected_match === match.id ? 'border-emerald-500 bg-emerald-500' : 'border-slate-300 dark:border-white/20 group-hover/match:border-indigo-400'">
-                                                                    <div v-if="mat.selected_match === match.id" class="w-1.5 h-1.5 rounded-full bg-white"></div>
+                                                                    <div v-if="mat.selected_match === match.id"
+                                                                        class="w-1.5 h-1.5 rounded-full bg-white"></div>
                                                                 </div>
                                                                 <div class="min-w-0 flex-1">
-                                                                    <p class="text-xs font-medium text-slate-800 dark:text-slate-100 truncate" :class="mat.selected_match === match.id ? 'text-emerald-800 dark:text-emerald-200' : ''">
-                                                                        {{ match.name }}{{ match.model ? ` (${match.model})` : '' }}
+                                                                    <p class="text-xs font-medium text-slate-800 dark:text-slate-100 truncate"
+                                                                        :class="mat.selected_match === match.id ? 'text-emerald-800 dark:text-emerald-200' : ''">
+                                                                        {{ match.name }}{{ match.model ? `
+                                                                        (${match.model})` : '' }}
                                                                     </p>
-                                                                    <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5">
-                                                                        {{ [match.color, match.dimensions, match.description].filter(Boolean).join(' · ') || `ID: ${match.id}` }}
+                                                                    <p
+                                                                        class="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5">
+                                                                        {{ [match.color, match.dimensions,
+                                                                        match.description].filter(Boolean).join(' · ')
+                                                                        || `ID: ${match.id}` }}
                                                                     </p>
                                                                 </div>
-                                                                <CheckCircle v-if="mat.selected_match === match.id" class="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                                                                <CheckCircle v-if="mat.selected_match === match.id"
+                                                                    class="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
                                                             </button>
                                                         </div>
 
                                                         <div class="relative pt-1">
                                                             <p class="text-[11px] text-slate-400 mb-1">{{ $t('Or search the catalog:') }}</p>
                                                             <div class="relative">
-                                                                <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
-                                                                <input
-                                                                    type="text"
+                                                                <Search
+                                                                    class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+                                                                <input type="text"
                                                                     v-model="getSearchState(rIdx, globalIdx(rIdx, mat)).query"
                                                                     @input="onSearchInput(rIdx, globalIdx(rIdx, mat))"
                                                                     @focus="getSearchState(rIdx, globalIdx(rIdx, mat)).showDropdown = getSearchState(rIdx, globalIdx(rIdx, mat)).results.length > 0"
                                                                     @blur="closeDropdown(rIdx, globalIdx(rIdx, mat))"
                                                                     :placeholder="$t('Search materials...')"
-                                                                    class="w-full min-w-0 h-8 pl-8 pr-8 text-xs rounded-lg border-2 border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-indigo-400/30 focus:border-indigo-400 outline-none transition-all"
-                                                                />
-                                                                <Loader2 v-if="getSearchState(rIdx, globalIdx(rIdx, mat)).isSearching" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-indigo-400 animate-spin" />
+                                                                    class="w-full min-w-0 h-8 pl-8 pr-8 text-xs rounded-lg border-2 border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-indigo-400/30 focus:border-indigo-400 outline-none transition-all" />
+                                                                <Loader2
+                                                                    v-if="getSearchState(rIdx, globalIdx(rIdx, mat)).isSearching"
+                                                                    class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-indigo-400 animate-spin" />
                                                             </div>
 
-                                                            <div v-if="getSearchState(rIdx, globalIdx(rIdx, mat)).showDropdown" class="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl">
-                                                                <button v-for="searchMat in getSearchState(rIdx, globalIdx(rIdx, mat)).results" :key="searchMat.id" @mousedown.prevent="selectMaterial(rIdx, globalIdx(rIdx, mat), searchMat)" class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0">
-                                                                    <Package class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                                                            <div v-if="getSearchState(rIdx, globalIdx(rIdx, mat)).showDropdown"
+                                                                class="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl">
+                                                                <button
+                                                                    v-for="searchMat in getSearchState(rIdx, globalIdx(rIdx, mat)).results"
+                                                                    :key="searchMat.id"
+                                                                    @mousedown.prevent="selectMaterial(rIdx, globalIdx(rIdx, mat), searchMat)"
+                                                                    class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0">
+                                                                    <Package
+                                                                        class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                                                                     <div class="min-w-0 flex-1">
-                                                                        <p class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">{{ searchMat.name }} {{ searchMat.model ? `(${searchMat.model})` : '' }}</p>
-                                                                        <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">{{ [searchMat.color, searchMat.dimensions, searchMat.description].filter(Boolean).join(' · ') || `ID: ${searchMat.id}` }}</p>
+                                                                        <p
+                                                                            class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
+                                                                            {{ searchMat.name }} {{ searchMat.model ?
+                                                                            `(${searchMat.model})` : '' }}</p>
+                                                                        <p
+                                                                            class="text-[11px] text-slate-400 dark:text-slate-500 truncate">
+                                                                            {{ [searchMat.color, searchMat.dimensions,
+                                                                            searchMat.description].filter(Boolean).join('· ') || `ID: ${searchMat.id}` }}</p>
                                                                     </div>
                                                                 </button>
                                                             </div>
                                                         </div>
 
-                                                        <div class="mt-2 pt-2 border-t border-indigo-200/50 dark:border-indigo-700/30">
+                                                        <div
+                                                            class="mt-2 pt-2 border-t border-indigo-200/50 dark:border-indigo-700/30">
                                                             <button
                                                                 @click.prevent="setAsNewMaterial(rIdx, globalIdx(rIdx, mat))"
-                                                                class="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-indigo-300 dark:border-indigo-600/50 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition-colors"
-                                                            >
+                                                                class="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-indigo-300 dark:border-indigo-600/50 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition-colors">
                                                                 <Plus class="w-3 h-3" />
                                                                 {{ $t('Not there? Create as new material') }}
                                                             </button>
                                                         </div>
 
                                                         <div class="flex justify-end pt-1">
-                                                            <button @click="cancelEditMatch(rIdx, globalIdx(rIdx, mat))" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors">
+                                                            <button @click="cancelEditMatch(rIdx, globalIdx(rIdx, mat))"
+                                                                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors">
                                                                 <X class="w-3.5 h-3.5" />
                                                                 {{ $t('Cancel') }}
                                                             </button>
@@ -975,230 +994,244 @@ onBeforeUnmount(() => {
                                     </div>
                                 </div>
                                 <div class="flex sm:flex-col justify-end w-full sm:w-auto mt-2 sm:mt-5">
-                                    <button
-                                        @click="confirmRemoveMaterial(rIdx, globalIdx(rIdx, mat))"
+                                    <button @click="confirmRemoveMaterial(rIdx, globalIdx(rIdx, mat))"
                                         class="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors sm:opacity-0 sm:group-hover/row:opacity-100"
-                                        :title="$t('Remove')"
-                                    >
+                                        :title="$t('Remove')">
                                         <Trash2 class="w-4 h-4" />
                                     </button>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div v-if="activeFilter && !filteredRegisteredMaterials(result).length" class="px-6 py-4 text-center text-xs text-slate-400 dark:text-slate-500 italic">
+                    <div v-if="activeFilter && !filteredRegisteredMaterials(result).length"
+                        class="px-6 py-4 text-center text-xs text-slate-400 dark:text-slate-500 italic">
                         {{ $t('No materials match the filter') }}
                     </div>
                 </div>
 
-                <div v-if="newMaterials(result).length" :id="`section-${rIdx}-new`" class="border-t border-slate-100 dark:border-white/5">
+                <div v-if="newMaterials(result).length" :id="`section-${rIdx}-new`"
+                    class="border-t border-slate-100 dark:border-white/5">
                     <div class="px-4 sm:px-6 py-3 flex items-center gap-2 bg-amber-50/50 dark:bg-amber-950/10">
                         <AlertTriangle class="w-4 h-4 text-amber-500" />
                         <span class="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
-                            {{ $t('New Materials Detected') }} ({{ filteredNewMaterials(result).length }}<template v-if="activeFilter">/{{ newMaterials(result).length }}</template>)
+                            {{ $t('New Materials Detected') }} ({{ filteredNewMaterials(result).length }}<template
+                                v-if="activeFilter">/{{ newMaterials(result).length }}</template>)
                         </span>
                     </div>
 
-                    <div v-if="filteredNewMaterials(result).length" class="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
-                        <div
-                            v-for="(mat, matLocalIdx) in filteredNewMaterials(result)"
-                            :key="mat.index"
-                            :class="matLocalIdx % 2 === 0
-                                ? 'bg-white dark:bg-transparent'
-                                : 'bg-slate-100/70 dark:bg-white/[0.04]'"
-                            class="px-4 sm:px-6 py-4 hover:bg-amber-50/50 dark:hover:bg-amber-950/10 transition-colors group/row"
-                        >
+                    <div v-if="filteredNewMaterials(result).length"
+                        class="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
+                        <div v-for="(mat, matLocalIdx) in filteredNewMaterials(result)" :key="mat.index" :class="matLocalIdx % 2 === 0
+                            ? 'bg-white dark:bg-transparent'
+                            : 'bg-slate-100/70 dark:bg-white/[0.04]'"
+                            class="px-4 sm:px-6 py-4 hover:bg-amber-50/50 dark:hover:bg-amber-950/10 transition-colors group/row">
                             <div class="flex flex-col sm:flex-row gap-3 items-start">
                                 <div class="flex-1 space-y-3 w-full min-w-0">
                                     <div v-if="mat.manual" class="flex items-center gap-2">
-                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
+                                        <span
+                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
                                             <UserPen class="w-2.5 h-2.5" />
                                             {{ $t('Manual') }}
                                         </span>
                                     </div>
                                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
                                         <div>
-                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Name') }} *</label>
-                                            <input
-                                                v-model="mat.name"
+                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Name') }}
+                                                *</label>
+                                            <input v-model="mat.name"
                                                 :data-field="`r${rIdx}.m${globalIdx(rIdx, mat)}.name`"
                                                 :class="fieldClass(`r${rIdx}.m${globalIdx(rIdx, mat)}.name`, inputClass)"
-                                                @input="clearError(`r${rIdx}.m${globalIdx(rIdx, mat)}.name`)"
-                                            />
-                                            <p v-if="hasError(`r${rIdx}.m${globalIdx(rIdx, mat)}.name`)" class="text-[10px] text-red-500 mt-0.5">{{ $t('Required') }}</p>
+                                                @input="clearError(`r${rIdx}.m${globalIdx(rIdx, mat)}.name`)" />
+                                            <p v-if="hasError(`r${rIdx}.m${globalIdx(rIdx, mat)}.name`)"
+                                                class="text-[10px] text-red-500 mt-0.5">{{ $t('Required') }}</p>
                                         </div>
                                         <div>
-                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Model') }}</label>
+                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Model')
+                                                }}</label>
                                             <input v-model="mat.model" :class="inputClass" />
                                         </div>
                                         <div>
-                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Reference') }}</label>
+                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Reference')
+                                                }}</label>
                                             <input v-model="mat.reference" :class="inputClass" />
                                         </div>
                                         <div>
-                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Color') }}</label>
+                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Color')
+                                                }}</label>
                                             <input v-model="mat.color" :class="inputClass" />
                                         </div>
                                         <div>
-                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Dimensions') }}</label>
+                                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Dimensions')
+                                                }}</label>
                                             <input v-model="mat.dimensions" :class="inputClass" />
                                         </div>
                                     </div>
 
                                     <div>
                                         <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Material description') }}</label>
-                                        <input v-model="mat.material_description" :class="inputClass" :placeholder="$t('Brief explanation of what this material is...')" />
+                                        <input v-model="mat.material_description" :class="inputClass"
+                                            :placeholder="$t('Brief explanation of what this material is...')" />
                                     </div>
 
-                                    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-3 items-start lg:items-end">
+                                    <div
+                                        class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-3 items-start lg:items-end">
                                         <div class="col-span-2 sm:col-span-2 lg:col-span-3 min-w-0">
-                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Qty') }}</label>
+                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Qty')
+                                                }}</label>
                                             <div class="flex gap-1 w-full">
-                                                <input v-model.number="mat.quantity" type="number" step="0.01" class="flex-1 min-w-0 w-full h-8 px-2 text-sm text-right rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 outline-none tabular-nums" />
-                                                <select v-model="mat.unit" class="w-[4.5rem] sm:w-[5rem] shrink-0 min-w-0 h-8 px-1 text-xs rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none cursor-pointer">
-                                                    <option v-for="u in unitOptions" :key="u" :value="u" class="bg-white dark:bg-slate-800">{{ u }}</option>
+                                                <input v-model.number="mat.quantity" type="number" step="0.01"
+                                                    class="flex-1 min-w-0 w-full h-8 px-2 text-sm text-right rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 outline-none tabular-nums" />
+                                                <select v-model="mat.unit"
+                                                    class="w-[4.5rem] sm:w-[5rem] shrink-0 min-w-0 h-8 px-1 text-xs rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none cursor-pointer">
+                                                    <option v-for="u in unitOptions" :key="u" :value="u"
+                                                        class="bg-white dark:bg-slate-800">{{ u }}</option>
                                                 </select>
                                             </div>
                                         </div>
                                         <div class="col-span-1 sm:col-span-1 lg:col-span-1 min-w-0">
-                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Disc') }} %</label>
-                                            <input v-model.number="mat.discount" type="number" step="0.01" :class="inputSmClass" />
+                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Disc')
+                                                }} %</label>
+                                            <input v-model.number="mat.discount" type="number" step="0.01"
+                                                :class="inputSmClass" />
                                         </div>
                                         <div class="col-span-1 sm:col-span-1 lg:col-span-2 min-w-0">
-                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Price') }} €</label>
-                                            <input v-model.number="mat.price" type="number" step="0.01" :class="inputSmClass" />
+                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Price')
+                                                }} €</label>
+                                            <input v-model.number="mat.price" type="number" step="0.01"
+                                                :class="inputSmClass" />
                                         </div>
 
                                         <div class="col-span-2 sm:col-span-4 lg:col-span-6 min-w-0">
-                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Action required') }}</label>
+                                            <label class="text-[11px] text-slate-400 mb-1 block truncate">{{ $t('Action required')
+                                                }}</label>
 
                                             <div v-if="mat.action === 'link' && mat.selected_match">
-                                                <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 min-h-[2rem]">
+                                                <div
+                                                    class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 min-h-[2rem]">
                                                     <Link2 class="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                                                    <span class="text-xs text-emerald-700 dark:text-emerald-300 truncate flex-1">
+                                                    <span
+                                                        class="text-xs text-emerald-700 dark:text-emerald-300 truncate flex-1">
                                                         {{ mat.selected_match_name }}
                                                     </span>
-                                                    <button
-                                                        @click="clearLink(rIdx, globalIdx(rIdx, mat))"
+                                                    <button @click="clearLink(rIdx, globalIdx(rIdx, mat))"
                                                         class="shrink-0 p-0.5 rounded text-emerald-400 hover:text-red-500 transition-colors"
-                                                        :title="$t('Remove link')"
-                                                    >
+                                                        :title="$t('Remove link')">
                                                         <X class="w-3.5 h-3.5" />
                                                     </button>
                                                 </div>
                                             </div>
 
                                             <div v-else class="flex flex-col sm:flex-row sm:items-center gap-2">
-                                                <span class="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 w-fit">
+                                                <span
+                                                    class="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 w-fit">
                                                     {{ $t('No match') }}
                                                 </span>
-                                                <select
-                                                    v-model="mat.action"
+                                                <select v-model="mat.action"
                                                     :class="hasError(`r${rIdx}.m${globalIdx(rIdx, mat)}.match`)
                                                         ? 'flex-1 w-full min-w-0 h-8 px-2 text-xs rounded-lg border-2 border-red-400 dark:border-red-500 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-red-400/20 outline-none cursor-pointer'
                                                         : 'flex-1 w-full min-w-0 h-8 px-2 text-xs rounded-lg border-2 border-amber-300 dark:border-amber-700/50 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-amber-400/30 outline-none cursor-pointer'"
-                                                    @change="clearError(`r${rIdx}.m${globalIdx(rIdx, mat)}.match`)"
-                                                >
-                                                    <option value="create" class="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200">{{ $t('Create New') }}</option>
-                                                    <option value="search" class="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200">{{ $t('Link to Existing') }}</option>
+                                                    @change="clearError(`r${rIdx}.m${globalIdx(rIdx, mat)}.match`)">
+                                                    <option value="create"
+                                                        class="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                                        {{
+                                                        $t('Create New') }}</option>
+                                                    <option value="search"
+                                                        class="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                                        {{
+                                                        $t('Link to Existing') }}</option>
                                                 </select>
                                             </div>
-                                            <p v-if="hasError(`r${rIdx}.m${globalIdx(rIdx, mat)}.match`)" class="text-[10px] text-red-500 mt-0.5">{{ $t('You must select a material from the catalog') }}</p>
+                                            <p v-if="hasError(`r${rIdx}.m${globalIdx(rIdx, mat)}.match`)"
+                                                class="text-[10px] text-red-500 mt-0.5">{{ $t('You must select a material from the catalog') }}</p>
                                         </div>
                                     </div>
 
                                     <div v-if="mat.action === 'create' && !mat.selected_match">
-                                        <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Catalog name') }}</label>
+                                        <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Catalog name')
+                                            }}</label>
                                         <div class="relative"
-                                            :data-field="`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`"
-                                        >
-                                            <Plus class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-amber-400 pointer-events-none" />
-                                            <input
-                                                type="text"
-                                                v-model="mat.proposed_name"
+                                            :data-field="`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`">
+                                            <Plus
+                                                class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-amber-400 pointer-events-none" />
+                                            <input type="text" v-model="mat.proposed_name"
                                                 :placeholder="mat.name || mat.provider_description || $t('New material name...')"
                                                 :class="hasError(`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`)
                                                     ? 'w-full min-w-0 h-8 pl-8 pr-3 text-xs rounded-lg border-2 border-red-400 dark:border-red-500 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-red-400/20 outline-none transition-all'
                                                     : 'w-full min-w-0 h-8 pl-8 pr-3 text-xs rounded-lg border-2 border-amber-200 dark:border-amber-700/40 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-amber-400/30 focus:border-amber-400 outline-none transition-all'"
-                                                @input="clearError(`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`)"
-                                            />
+                                                @input="clearError(`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`)" />
                                         </div>
-                                        <p v-if="hasError(`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`)" class="mt-0.5 text-[10px] text-red-500">{{ $t('A name is required to create a new material') }}</p>
+                                        <p v-if="hasError(`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`)"
+                                            class="mt-0.5 text-[10px] text-red-500">{{ $t('A name is required to create a new material')
+                                            }}</p>
                                         <p v-else class="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
                                             {{ $t('Leave empty to use the description as name') }}
                                         </p>
                                     </div>
 
                                     <div v-if="mat.action === 'search' && !mat.selected_match" class="relative">
-                                        <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Search in catalog') }}</label>
+                                        <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Search in catalog')
+                                            }}</label>
                                         <div class="relative">
-                                            <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-amber-400 pointer-events-none" />
-                                            <input
-                                                type="text"
+                                            <Search
+                                                class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-amber-400 pointer-events-none" />
+                                            <input type="text"
                                                 v-model="getSearchState(rIdx, globalIdx(rIdx, mat)).query"
                                                 @input="onSearchInput(rIdx, globalIdx(rIdx, mat))"
                                                 @focus="getSearchState(rIdx, globalIdx(rIdx, mat)).showDropdown = getSearchState(rIdx, globalIdx(rIdx, mat)).results.length > 0"
                                                 @blur="closeDropdown(rIdx, globalIdx(rIdx, mat))"
                                                 :placeholder="$t('Search materials...')"
-                                                class="w-full min-w-0 h-8 pl-8 pr-8 text-xs rounded-lg border-2 border-amber-200 dark:border-amber-700/40 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-amber-400/30 focus:border-amber-400 outline-none transition-all"
-                                            />
-                                            <Loader2
-                                                v-if="getSearchState(rIdx, globalIdx(rIdx, mat)).isSearching"
-                                                class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-amber-400 animate-spin"
-                                            />
+                                                class="w-full min-w-0 h-8 pl-8 pr-8 text-xs rounded-lg border-2 border-amber-200 dark:border-amber-700/40 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-amber-400/30 focus:border-amber-400 outline-none transition-all" />
+                                            <Loader2 v-if="getSearchState(rIdx, globalIdx(rIdx, mat)).isSearching"
+                                                class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-amber-400 animate-spin" />
                                         </div>
-                                        <div
-                                            v-if="getSearchState(rIdx, globalIdx(rIdx, mat)).showDropdown"
-                                            class="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-black/30"
-                                        >
+                                        <div v-if="getSearchState(rIdx, globalIdx(rIdx, mat)).showDropdown"
+                                            class="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-black/30">
                                             <button
                                                 v-for="searchMat in getSearchState(rIdx, globalIdx(rIdx, mat)).results"
                                                 :key="searchMat.id"
                                                 @mousedown.prevent="selectMaterial(rIdx, globalIdx(rIdx, mat), searchMat)"
-                                                class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-amber-50 dark:hover:bg-amber-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0"
-                                            >
+                                                class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-amber-50 dark:hover:bg-amber-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0">
                                                 <Package class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                                                 <div class="min-w-0 flex-1">
-                                                    <p class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
-                                                        {{ searchMat.name }} {{ searchMat.model ? `(${searchMat.model})` : '' }}
+                                                    <p
+                                                        class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
+                                                        {{ searchMat.name }} {{ searchMat.model ? `(${searchMat.model})`
+                                                        : '' }}
                                                     </p>
                                                     <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">
-                                                        {{ [searchMat.color, searchMat.dimensions, searchMat.description].filter(Boolean).join(' · ') || `ID: ${searchMat.id}` }}
+                                                        {{ [searchMat.color, searchMat.dimensions,
+                                                        searchMat.description].filter(Boolean).join(' · ') || `ID:
+                                                        ${searchMat.id}` }}
                                                     </p>
                                                 </div>
                                             </button>
                                         </div>
-                                        <p
-                                            v-if="!getSearchState(rIdx, globalIdx(rIdx, mat)).showDropdown
-                                                && !getSearchState(rIdx, globalIdx(rIdx, mat)).isSearching
-                                                && getSearchState(rIdx, globalIdx(rIdx, mat)).query.length === 0"
-                                            class="mt-1 text-[11px] text-slate-400 dark:text-slate-500"
-                                        >
+                                        <p v-if="!getSearchState(rIdx, globalIdx(rIdx, mat)).showDropdown
+                                            && !getSearchState(rIdx, globalIdx(rIdx, mat)).isSearching
+                                            && getSearchState(rIdx, globalIdx(rIdx, mat)).query.length === 0"
+                                            class="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
                                             {{ $t('Type at least 2 characters to search') }}
                                         </p>
                                     </div>
                                 </div>
                                 <div class="flex sm:flex-col justify-end w-full sm:w-auto mt-2 sm:mt-5">
-                                    <button
-                                        @click="confirmRemoveMaterial(rIdx, globalIdx(rIdx, mat))"
+                                    <button @click="confirmRemoveMaterial(rIdx, globalIdx(rIdx, mat))"
                                         class="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors sm:opacity-0 sm:group-hover/row:opacity-100"
-                                        :title="$t('Remove')"
-                                    >
+                                        :title="$t('Remove')">
                                         <Trash2 class="w-4 h-4" />
                                     </button>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div v-if="activeFilter && !filteredNewMaterials(result).length" class="px-6 py-4 text-center text-xs text-slate-400 dark:text-slate-500 italic">
+                    <div v-if="activeFilter && !filteredNewMaterials(result).length"
+                        class="px-6 py-4 text-center text-xs text-slate-400 dark:text-slate-500 italic">
                         {{ $t('No materials match the filter') }}
                     </div>
 
                     <div class="px-4 sm:px-6 py-3 border-t border-slate-100 dark:border-white/5">
-                        <button
-                            @click="addProviderMaterial(rIdx)"
-                            class="flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors"
-                        >
+                        <button @click="addProviderMaterial(rIdx)"
+                            class="flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors">
                             <Plus class="w-3.5 h-3.5" />
                             {{ $t('Add material manually') }}
                         </button>
@@ -1207,10 +1240,8 @@ onBeforeUnmount(() => {
 
                 <div v-if="!newMaterials(result).length" class="border-t border-slate-100 dark:border-white/5">
                     <div class="px-4 sm:px-6 py-3">
-                        <button
-                            @click="addProviderMaterial(rIdx)"
-                            class="flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors"
-                        >
+                        <button @click="addProviderMaterial(rIdx)"
+                            class="flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors">
                             <Plus class="w-3.5 h-3.5" />
                             {{ $t('Add material manually') }}
                         </button>
@@ -1220,11 +1251,10 @@ onBeforeUnmount(() => {
                 <div v-if="!result.materials.length"
                     class="px-4 sm:px-6 py-8 text-center border-t border-slate-100 dark:border-white/5">
                     <Package class="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-                    <p class="text-sm text-slate-400 mb-3">{{ $t('No materials were extracted from this document.') }}</p>
-                    <button
-                        @click="addProviderMaterial(rIdx)"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors"
-                    >
+                    <p class="text-sm text-slate-400 mb-3">{{ $t('No materials were extracted from this document.') }}
+                    </p>
+                    <button @click="addProviderMaterial(rIdx)"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors">
                         <Plus class="w-3.5 h-3.5" />
                         {{ $t('Add material manually') }}
                     </button>
@@ -1232,14 +1262,8 @@ onBeforeUnmount(() => {
             </div>
         </div>
 
-        <ConfirmationModal
-            :show="showDeleteModal"
-            :title="$t('Are you sure you want to delete this material?')"
-            :message="$t('This material will be removed from the import results.')"
-            :confirm-text="$t('Delete')"
-            :cancel-text="$t('Cancel')"
-            @close="showDeleteModal = false"
-            @confirm="executeRemoveMaterial"
-        />
+        <ConfirmationModal :show="showDeleteModal" :title="$t('Are you sure you want to delete this material?')"
+            :message="$t('This material will be removed from the import results.')" :confirm-text="$t('Delete')"
+            :cancel-text="$t('Cancel')" @close="showDeleteModal = false" @confirm="executeRemoveMaterial" />
     </div>
 </template>

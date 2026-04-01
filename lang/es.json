@@ -472,5 +472,13 @@
     "Provider data is shared with the first file of this supplier. Edit the first file to update all.": "Los datos del proveedor son compartidos con el primer archivo de este proveedor. Edita el primero para actualizar todos.",
     "Unknown": "Desconocido",
     "Unlink provider": "Desvincular proveedor",
-    "Link to another provider": "Vincular a otro proveedor"
+    "Link to another provider": "Vincular a otro proveedor",
+    "Supplier already registered": "Proveedor ya registrado",
+    "Not there? Create as new material": "¿No está? Crear como material nuevo",
+    "Registered": "Registrado",
+    "retrying": "reintentando",
+    "Retrying": "Reintentando",
+    "document": "documento",
+    "documents": "documentos",
+    "Document": "Documento"
 }

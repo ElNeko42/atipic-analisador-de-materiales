@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { Plus, MoreVertical, Trash2, FileText, ChevronLeft } from 'lucide-vue-next';
+import { trans } from 'laravel-vue-i18n';
 
 const props = defineProps({
     sessions: {
@@ -44,27 +45,23 @@ const formatDate = (dateStr) => {
     if (!dateStr) return '';
     const d = new Date(dateStr);
     const now = new Date();
-    const isToday = d.toDateString() === now.toDateString();
-
     const yesterday = new Date(now);
     yesterday.setDate(yesterday.getDate() - 1);
-    const isYesterday = d.toDateString() === yesterday.toDateString();
 
-    const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-    if (isToday) return `Today ${time}`;
-    if (isYesterday) return `Yesterday ${time}`;
+    if (d.toDateString() === now.toDateString())       return `${trans('Today')} ${time}`;
+    if (d.toDateString() === yesterday.toDateString()) return `${trans('Yesterday')} ${time}`;
 
-    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ` ${time}`;
+    return d.toLocaleDateString([], { day: '2-digit', month: 'short' }) + ` ${time}`;
 };
 
 const sessionLabel = (session) => {
     const count = fileCount(session);
-    const date = formatDate(session.created_at);
     if (count > 0) {
-        return `${count} ${count === 1 ? 'document' : 'documents'}`;
+        return `${count} ${count === 1 ? trans('document') : trans('documents')}`;
     }
-    return date || session.session_id;
+    return formatDate(session.created_at) || session.session_id;
 };
 </script>
 
