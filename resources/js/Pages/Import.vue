@@ -41,6 +41,15 @@ const importResultsRef = ref(null);
 const lastFiles        = ref(null);
 const isRetrying       = ref(false);
 
+const toast     = ref(null);
+let toastTimer  = null;
+
+const showToast = (type, message) => {
+    if (toastTimer) clearTimeout(toastTimer);
+    toast.value = { type, message };
+    toastTimer = setTimeout(() => { toast.value = null; }, 4000);
+};
+
 const failedFiles = computed(() => {
     if (!lastFiles.value) return [];
     const failedNames = new Set(
@@ -68,6 +77,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     stopPolling();
+    if (toastTimer) clearTimeout(toastTimer);
 });
 
 const generateSessionId = () => crypto.randomUUID();
@@ -268,6 +278,38 @@ const stopPolling = () => {
     }
 };
 
+const mapResultsPayload = (editedResults) =>
+    editedResults.map(r => ({
+        proveedor_extraido: {
+            nombre:    r.extracted_provider?.name     || '',
+            nif:       r.extracted_provider?.nif      || null,
+            email:     r.extracted_provider?.email    || null,
+            telefono:  r.extracted_provider?.phone    || null,
+            direccion: r.extracted_provider?.address  || null,
+            web:       r.extracted_provider?.website  || null,
+            contacto:  r.extracted_provider?.contact  || null,
+        },
+        metadata: r.metadata || {},
+        productos: (r.materials || []).map(m => ({
+            action:                m.action,
+            selected_match:        m.selected_match        || null,
+            nombre_propuesto:      m.proposed_name         || null,
+            nombre:                m.name                  || null,
+            modelo:                m.model                 || null,
+            descripcion_proveedor: m.provider_description  || null,
+            descripcion_material:  m.material_description  || null,
+            referencia:            m.reference             || null,
+            color:                 m.color                 || null,
+            dimensiones:           m.dimensions            || null,
+            keyword:               m.keyword               || null,
+            keywords:              m.keywords              || [],
+            unidad:                m.unit                  || null,
+            cantidad:              m.quantity              ?? null,
+            precio:                m.price                 ?? null,
+            descuento:             m.discount              ?? null,
+        })),
+    }));
+
 const saveResults = async (editedResults) => {
     if (isSavingImport.value) return;
     isSavingImport.value = true;
@@ -275,7 +317,7 @@ const saveResults = async (editedResults) => {
 
     try {
         const { data } = await axios.post(route('import.save', sessionId.value), {
-            results: editedResults,
+            results: mapResultsPayload(editedResults),
         });
 
         saveSummary.value = data.summary;
@@ -288,20 +330,17 @@ const saveResults = async (editedResults) => {
         });
     } catch (error) {
         console.error("Error details:", error.response?.data);
-        let msg = '';
 
         if (error.response?.status === 422 && error.response?.data?.errors) {
-            const validationErrors = Object.values(error.response.data.errors).flat();
-            msg = validationErrors.join('\n');
+            importResultsRef.value?.applyServerErrors(error.response.data.errors);
+            serverError.value = trans('Some required fields are missing. Please review the fields marked in red.');
         } else if (error.response?.data?.details) {
-            msg = error.response.data.details;
+            serverError.value = error.response.data.details;
         } else if (error.response?.data?.error) {
-            msg = error.response.data.error;
+            serverError.value = error.response.data.error;
         } else {
-            msg = trans('Error saving import. Please try again.');
+            serverError.value = trans('Error saving import. Please try again.');
         }
-
-        serverError.value = msg;
     } finally {
         isSavingImport.value = false;
     }
@@ -309,17 +348,25 @@ const saveResults = async (editedResults) => {
 
 const createNewImport = () => router.visit(route('import'));
 const confirmDeletion = (session) => { sessionToDelete.value = session; showDeleteModal.value = true; };
-const deleteSession   = () => {
+const deleteSession = async () => {
     if (!sessionToDelete.value) return;
-    router.delete(route('import.destroy', sessionToDelete.value.session_id), {
-        onSuccess: () => {
-            if (sessionId.value === sessionToDelete.value.session_id) router.visit(route('import'));
-            showDeleteModal.value = false;
-            sessionToDelete.value = null;
-        },
-        preserveScroll: true,
-        only: ['sessions'],
-    });
+
+    const targetId = sessionToDelete.value.session_id;
+
+    showDeleteModal.value = false;
+    sessionToDelete.value = null;
+
+    try {
+        await axios.delete(route('import.destroy', targetId));
+        showToast('success', trans('Import deleted successfully.'));
+        if (sessionId.value === targetId) {
+            router.visit(route('import'));
+        } else {
+            router.reload({ only: ['sessions'], preserveState: true, preserveScroll: true });
+        }
+    } catch {
+        showToast('error', trans('Error deleting the import. Please try again.'));
+    }
 };
 </script>
 
@@ -616,6 +663,25 @@ const deleteSession   = () => {
 
             </div>
         </div>
+
+        <Transition
+            enter-active-class="transition duration-300 ease-out"
+            enter-from-class="translate-y-4 opacity-0"
+            enter-to-class="translate-y-0 opacity-100"
+            leave-active-class="transition duration-200 ease-in"
+            leave-from-class="translate-y-0 opacity-100"
+            leave-to-class="translate-y-4 opacity-0"
+        >
+            <div
+                v-if="toast"
+                class="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-xl text-sm font-medium"
+                :class="toast.type === 'success' ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'"
+            >
+                <CheckCircle v-if="toast.type === 'success'" class="w-5 h-5 shrink-0" />
+                <AlertTriangle v-else class="w-5 h-5 shrink-0" />
+                {{ toast.message }}
+            </div>
+        </Transition>
 
         <ConfirmationModal
             :show="showDeleteModal"

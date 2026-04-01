@@ -179,7 +179,36 @@ const handleSave = () => {
 };
 
 const triggerSave = () => handleSave();
-defineExpose({ triggerSave });
+
+const applyServerErrors = (laravelErrors) => {
+    const mapped = {};
+
+    Object.keys(laravelErrors || {}).forEach(key => {
+        let m;
+
+        m = key.match(/^results\.(\d+)\.proveedor_extraido/);
+        if (m) { mapped[`r${m[1]}.prov.name`] = 'Required'; return; }
+
+        m = key.match(/^results\.(\d+)\.productos\.(\d+)\.nombre/);
+        if (m) { mapped[`r${m[1]}.m${m[2]}.name`] = 'Required'; return; }
+
+        m = key.match(/^results\.(\d+)\.productos\.(\d+)\.nombre_propuesto/);
+        if (m) { mapped[`r${m[1]}.m${m[2]}.proposed_name`] = 'Required'; return; }
+
+        m = key.match(/^results\.(\d+)\.productos\.(\d+)\.(match|selected_match)/);
+        if (m) { mapped[`r${m[1]}.m${m[2]}.match`] = 'Required'; return; }
+    });
+
+    errors.value = { ...errors.value, ...mapped };
+
+    const firstKey = Object.keys(mapped)[0];
+    if (firstKey) {
+        const el = document.querySelector(`[data-field="${firstKey}"]`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+};
+
+defineExpose({ triggerSave, applyServerErrors });
 
 const activeFilter = computed(() => props.searchFilter?.trim() || '');
 

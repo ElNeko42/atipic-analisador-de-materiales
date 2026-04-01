@@ -209,13 +209,13 @@ class ImportController extends Controller
                 $resolvedProviders = [];
 
                 foreach ($results as $result) {
-                    $provData     = $result['extracted_provider'] ?? [];
-                    $materialsArr = $result['materials'] ?? [];
+                    $provData     = $result['proveedor_extraido'] ?? [];
+                    $materialsArr = $result['productos'] ?? [];
                     $fileName     = $result['metadata']['fileName'] ?? __('Unknown document');
 
                     $nif      = isset($provData['nif']) && trim($provData['nif']) !== '' ? strtoupper(trim($provData['nif'])) : null;
                     $email    = isset($provData['email']) && trim($provData['email']) !== '' ? strtolower(trim($provData['email'])) : null;
-                    $provName = trim($provData['name'] ?? '');
+                    $provName = trim($provData['nombre'] ?? '');
 
                     $cacheKey = $nif ? "nif_{$nif}" : ($provName ? "name_" . md5(strtolower($provName)) : null);
 
@@ -273,14 +273,14 @@ class ImportController extends Controller
                             $materialId = $materialData['selected_match'];
                             $summary['materials_linked']++;
                         } elseif ($action === 'create' || empty($materialData['selected_match'])) {
-                            $materialName = trim($materialData['proposed_name'] ?? '')
-                                ?: trim($materialData['name'] ?? '')
-                                ?: trim($materialData['provider_description'] ?? '')
+                            $materialName = trim($materialData['nombre_propuesto'] ?? '')
+                                ?: trim($materialData['nombre'] ?? '')
+                                ?: trim($materialData['descripcion_proveedor'] ?? '')
                                 ?: __('Unnamed material');
 
-                            $model      = $materialData['model'] ?? null;
+                            $model      = $materialData['modelo'] ?? null;
                             $color      = $materialData['color'] ?? null;
-                            $dimensions = $materialData['dimensions'] ?? null;
+                            $dimensions = $materialData['dimensiones'] ?? null;
 
                             $keywords = $materialData['keywords'] ?? [];
                             if (!empty($materialData['keyword'])) {
@@ -315,11 +315,11 @@ class ImportController extends Controller
                             if ($existingMaterial) {
                                 $updateData = [];
 
-                                if (!empty(trim($materialData['material_description'] ?? ''))) {
-                                    $updateData['description'] = $materialData['material_description'];
+                                if (!empty(trim($materialData['descripcion_material'] ?? ''))) {
+                                    $updateData['description'] = $materialData['descripcion_material'];
                                 }
-                                if (!empty(trim($materialData['unit'] ?? ''))) {
-                                    $updateData['unit'] = $materialData['unit'];
+                                if (!empty(trim($materialData['unidad'] ?? ''))) {
+                                    $updateData['unit'] = $materialData['unidad'];
                                 }
                                 if (!empty($keywords)) {
                                     $updateData['tags'] = json_encode($keywords);
@@ -335,10 +335,10 @@ class ImportController extends Controller
                                 $newMaterial = Material::create([
                                     'name'        => $materialName,
                                     'model'       => $model,
-                                    'description' => $materialData['material_description'] ?? null,
+                                    'description' => $materialData['descripcion_material'] ?? null,
                                     'color'       => $color,
                                     'dimensions'  => $dimensions,
-                                    'unit'        => $materialData['unit'] ?? 'ud',
+                                    'unit'        => $materialData['unidad'] ?? 'ud',
                                     'tags'        => !empty($keywords) ? json_encode($keywords) : null,
                                 ]);
 
@@ -354,11 +354,11 @@ class ImportController extends Controller
                         ProviderMaterial::create([
                             'provider_file_id' => $providerFile->id,
                             'material_id'      => $materialId,
-                            'reference'        => $materialData['reference'] ?? null,
-                            'description'      => $materialData['provider_description'] ?? null,
-                            'quantity'         => is_numeric($materialData['quantity'] ?? null) ? (float) $materialData['quantity'] : 1,
-                            'discount'         => is_numeric($materialData['discount'] ?? null) ? (float) $materialData['discount'] : 0,
-                            'price'            => is_numeric($materialData['price'] ?? null) ? (float) $materialData['price'] : 0,
+                            'reference'        => $materialData['referencia'] ?? null,
+                            'description'      => $materialData['descripcion_proveedor'] ?? null,
+                            'quantity'         => is_numeric($materialData['cantidad'] ?? null) ? (float) $materialData['cantidad'] : 1,
+                            'discount'         => is_numeric($materialData['descuento'] ?? null) ? (float) $materialData['descuento'] : 0,
+                            'price'            => is_numeric($materialData['precio'] ?? null) ? (float) $materialData['precio'] : 0,
                         ]);
                     }
 
@@ -470,12 +470,12 @@ class ImportController extends Controller
     private function mapProviderData(array $provData): array
     {
         return [
-            'name'    => trim($provData['name'] ?? __('Unnamed provider')),
+            'name'    => trim($provData['nombre'] ?? __('Unnamed provider')),
             'email'   => $provData['email'] ?? null,
-            'phone'   => $provData['phone'] ?? null,
-            'address' => $provData['address'] ?? null,
-            'website' => $provData['website'] ?? null,
-            'notes'   => $provData['contact'] ?? null,
+            'phone'   => $provData['telefono'] ?? null,
+            'address' => $provData['direccion'] ?? null,
+            'website' => $provData['web'] ?? null,
+            'notes'   => $provData['contacto'] ?? null,
         ];
     }
 
