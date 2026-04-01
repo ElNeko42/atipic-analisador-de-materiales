@@ -1,21 +1,31 @@
 <script setup>
 import { computed } from 'vue';
 import { trans } from 'laravel-vue-i18n';
+import { RotateCcw } from 'lucide-vue-next';
+import { useMarkdown } from '@/Composables/useMarkdown';
 
 const props = defineProps({
     messages: {
-        type: Array,
+        type:     Array,
         required: true,
     },
-    isProcessing: {
-        type: Boolean,
+    loading: {
+        type:    Boolean,
         default: false,
     },
+    loadingMessageId: {
+        type:    String,
+        default: null,
+    },
     agent: {
-        type: Object,
+        type:     Object,
         required: true,
     },
 });
+
+const emit = defineEmits(['retry', 'suggestion', 'scroll']);
+
+const { renderMarkdown } = useMarkdown();
 
 const groupedMessages = computed(() => {
     const groups = [];
@@ -34,99 +44,143 @@ const groupedMessages = computed(() => {
 });
 
 const formatDateSeparator = (timestamp) => {
-    const date = new Date(timestamp);
-    const today = new Date();
+    const date      = new Date(timestamp);
+    const today     = new Date();
     const yesterday = new Date();
     yesterday.setDate(today.getDate() - 1);
 
-    if (date.toLocaleDateString() === today.toLocaleDateString()) {
-        return trans('Today');
-    } else if (date.toLocaleDateString() === yesterday.toLocaleDateString()) {
-        return trans('Yesterday');
-    }
+    if (date.toLocaleDateString() === today.toLocaleDateString())     return trans('Today');
+    if (date.toLocaleDateString() === yesterday.toLocaleDateString()) return trans('Yesterday');
 
     return date.toLocaleDateString(undefined, {
-        day: 'numeric',
+        day:   'numeric',
         month: 'long',
-        year: date.getFullYear() !== today.getFullYear() ? 'numeric' : undefined
+        year:  date.getFullYear() !== today.getFullYear() ? 'numeric' : undefined,
     });
 };
-
 </script>
 
 <template>
-    <div class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-8">
+    <div
+        class="flex-1 overflow-y-auto custom-scrollbar px-6 py-4 space-y-6"
+        @scroll="emit('scroll', $event)"
+    >
         <template v-for="(item, index) in groupedMessages" :key="item.id || index">
-            <!-- Separador de Fecha Real -->
+
+            <!-- Separador de Fecha -->
             <div v-if="item.type === 'date'" class="flex justify-center sticky top-0 z-10 py-2">
                 <span class="px-4 py-1 rounded-full bg-slate-200 dark:bg-white/5 backdrop-blur-md text-[10px] font-bold uppercase tracking-widest text-slate-500 shadow-sm">
                     {{ $t(formatDateSeparator(item.value)) }}
                 </span>
             </div>
 
-            <div 
-                v-else
-                class="flex items-end gap-4 max-w-3xl"
-                :class="item.isUser ? 'ml-auto flex-row-reverse' : ''"
-            >
-                <!-- Avatar -->
-                <img 
-                    v-if="item.isUser"
-                    alt="User profile" 
-                    class="h-9 w-9 rounded-full shrink-0 object-cover" 
+            <!-- ── Usuario ────────────────────────────────────────────────── -->
+            <div v-else-if="item.role === 'user'" class="flex items-end justify-end gap-3">
+                <div class="flex flex-col items-end gap-1 max-w-[70%]">
+                    <div class="bg-[#64748b]/20 text-slate-100 px-4 py-3 rounded-2xl rounded-br-none shadow-lg text-sm leading-relaxed">
+                        {{ item.content }}
+                    </div>
+                    <p class="text-[10px] text-slate-500 mr-1">
+                        {{ new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}
+                    </p>
+                </div>
+                <img
+                    alt="User profile"
+                    class="h-8 w-8 rounded-full shrink-0 object-cover mb-5"
                     :src="'https://ui-avatars.com/api/?name=' + $page.props.auth.user.name"
                 >
-                <img 
-                    v-else
-                    :alt="agent.name" 
-                    class="h-9 w-9 rounded-full shrink-0 object-cover" 
+            </div>
+
+            <!-- ── Asistente ──────────────────────────────────────────────── -->
+            <div
+                v-else-if="item.role === 'assistant'"
+                class="flex items-start gap-3 w-full"
+                :data-message-id="item.id"
+            >
+                <img
+                    :alt="agent.name"
+                    class="h-8 w-8 rounded-full shrink-0 object-cover mt-1"
                     :src="agent.avatar"
                 >
 
-                <div class="flex flex-col gap-1.5" :class="item.isUser ? 'items-end' : 'w-full'">
-                    <!-- Nombre -->
-                    <p 
-                        class="text-[11px] font-bold text-slate-400"
-                        :class="item.isUser ? 'mr-1 text-right' : 'ml-1'"
-                    >
-                        {{ item.isUser ? $t('User') : agent.name }}
-                    </p>
+                <div class="flex flex-col gap-1 flex-1 min-w-0">
+                    <p class="text-[11px] font-bold text-slate-400">{{ agent.name }}</p>
 
-                    <!-- Burbuja de Mensaje -->
-                    <div 
-                        class="p-4 rounded-2xl shadow-xl leading-relaxed transition-all duration-300"
-                        :class="[
-                            item.isUser 
-                                ? 'bg-[#64748b]/20 text-slate-100 rounded-br-none' 
-                                : item.isError 
-                                    ? 'bg-red-500/20 text-red-200 rounded-bl-none border border-red-500/30'
-                                    : 'glass-card text-slate-100 rounded-bl-none'
-                        ]"
+                    <div
+                        v-if="loading && item.id === loadingMessageId && item.displayLines.length === 0"
+                        class="flex items-center gap-1.5 py-2"
                     >
-                        <!-- Contenido del Mensaje -->
-                        <div class="text-sm" v-html="item.text"></div>
+                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400 animate-bounce [animation-delay:-0.3s]"></span>
+                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400 animate-bounce [animation-delay:-0.15s]"></span>
+                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400 animate-bounce"></span>
                     </div>
 
-                    <!-- Timestamp -->
-                    <p 
-                        class="text-[10px] text-slate-500 mt-1"
-                        :class="item.isUser ? 'self-end' : 'self-start'"
+                    <template v-else-if="item.error">
+                        <p class="text-sm text-red-300 leading-relaxed">{{ item.content }}</p>
+                        <button
+                            v-if="item.error.isRetryable"
+                            @click="emit('retry')"
+                            class="mt-1 flex items-center gap-1.5 text-xs text-red-400 hover:text-red-200 transition-colors"
+                        >
+                            <RotateCcw class="w-3 h-3" />
+                            {{ $t('Retry') }}
+                        </button>
+                    </template>
+
+                    <div
+                        v-else-if="item.animate && item.displayLines.length > 0"
+                        class="text-sm text-slate-200 leading-relaxed"
                     >
+                        <p
+                            v-for="(line, i) in item.displayLines"
+                            :key="`${item.id}-line-${i}`"
+                            class="fade-in-line"
+                            :style="{ animationDelay: `${i * 30}ms` }"
+                            v-html="line || '&nbsp;'"
+                        />
+                    </div>
+
+                    <div
+                        v-else-if="item.content"
+                        class="prose-valerian text-sm text-slate-200 leading-relaxed"
+                        v-html="renderMarkdown(item.content)"
+                    />
+
+                    <div
+                        v-if="!item.animate && !item.error && item.metadata?.suggestions?.length"
+                        class="flex flex-wrap gap-2 mt-2"
+                    >
+                        <button
+                            v-for="s in item.metadata.suggestions"
+                            :key="s.label"
+                            @click="emit('suggestion', s.query)"
+                            class="text-xs px-3 py-1.5 rounded-full border border-slate-600/60 text-slate-400 hover:border-[#00aeef]/50 hover:text-[#00aeef] hover:bg-[#00aeef]/5 transition-all"
+                        >
+                            {{ s.label }}
+                        </button>
+                    </div>
+
+                    <p v-if="item.content || item.error" class="text-[10px] text-slate-500 mt-0.5">
                         {{ new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}
                     </p>
                 </div>
             </div>
+
         </template>
-        
-        <!-- Typing Indicator -->
-        <div v-if="isProcessing" class="flex items-end gap-4 max-w-3xl">
-            <img :alt="agent.name" class="h-9 w-9 rounded-full shrink-0 object-cover" :src="agent.avatar">
-            <div class="flex flex-col gap-1.5">
-                <p class="text-[11px] font-bold text-slate-400 ml-1">{{ agent.name }}</p>
-                <div class="glass-card px-4 py-2 rounded-2xl rounded-bl-none animate-pulse">
-                    <span class="text-slate-400 text-sm">...</span>
-                </div>
-            </div>
-        </div>
     </div>
 </template>
+
+<style scoped>
+.fade-in-line {
+    opacity: 0;
+    animation: fadeInLine 0.4s ease-out forwards;
+    margin-bottom: 0.1rem;
+    line-height: 1.6;
+}
+.fade-in-line:last-child { margin-bottom: 0; }
+
+@keyframes fadeInLine {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+</style>
