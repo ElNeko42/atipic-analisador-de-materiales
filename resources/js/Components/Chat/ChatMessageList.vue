@@ -2,8 +2,7 @@
 import { computed } from 'vue';
 import { trans } from 'laravel-vue-i18n';
 import { RotateCcw } from 'lucide-vue-next';
-import { useMarkdown } from '@/Composables/useMarkdown';
-
+import { useMarkdown } from '@/Composables/useMarkdown.js';
 const props = defineProps({
     messages: {
         type:     Array,
