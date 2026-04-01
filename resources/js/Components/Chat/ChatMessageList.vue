@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { trans } from 'laravel-vue-i18n';
 import { RotateCcw } from 'lucide-vue-next';
 import { useMarkdown } from '@/Composables/useMarkdown.js';
+
 const props = defineProps({
     messages: {
         type:     Array,
@@ -68,7 +69,7 @@ const formatDateSeparator = (timestamp) => {
 
             <!-- Separador de Fecha -->
             <div v-if="item.type === 'date'" class="flex justify-center sticky top-0 z-10 py-2">
-                <span class="px-4 py-1 rounded-full bg-slate-200 dark:bg-white/5 backdrop-blur-md text-[10px] font-bold uppercase tracking-widest text-slate-500 shadow-sm">
+                <span class="px-4 py-1 rounded-full bg-slate-100 dark:bg-white/5 backdrop-blur-md text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500 shadow-sm">
                     {{ $t(formatDateSeparator(item.value)) }}
                 </span>
             </div>
@@ -76,17 +77,17 @@ const formatDateSeparator = (timestamp) => {
             <!-- ── Usuario ────────────────────────────────────────────────── -->
             <div v-else-if="item.role === 'user'" class="flex items-end justify-end gap-3">
                 <div class="flex flex-col items-end gap-1 max-w-[70%]">
-                    <div class="bg-[#64748b]/20 text-slate-100 px-4 py-3 rounded-2xl rounded-br-none shadow-lg text-sm leading-relaxed">
+                    <div class="bg-[#00aeef]/10 dark:bg-[#64748b]/20 text-slate-800 dark:text-slate-100 px-4 py-3 rounded-2xl rounded-br-none shadow-sm text-sm leading-relaxed border border-[#00aeef]/20 dark:border-transparent">
                         {{ item.content }}
                     </div>
-                    <p class="text-[10px] text-slate-500 mr-1">
+                    <p class="text-[10px] text-slate-400 mr-1">
                         {{ new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}
                     </p>
                 </div>
                 <img
                     alt="User profile"
                     class="h-8 w-8 rounded-full shrink-0 object-cover mb-5"
-                    :src="'https://ui-avatars.com/api/?name=' + $page.props.auth.user.name"
+                    :src="'https://ui-avatars.com/api/?name=' + $page.props.auth.user.name + '&background=0284c7&color=fff'"
                 >
             </div>
 
@@ -103,32 +104,35 @@ const formatDateSeparator = (timestamp) => {
                 >
 
                 <div class="flex flex-col gap-1 flex-1 min-w-0">
-                    <p class="text-[11px] font-bold text-slate-400">{{ agent.name }}</p>
+                    <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">{{ agent.name }}</p>
 
+                    <!-- Loading dots -->
                     <div
                         v-if="loading && item.id === loadingMessageId && item.displayLines.length === 0"
                         class="flex items-center gap-1.5 py-2"
                     >
-                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400 animate-bounce [animation-delay:-0.3s]"></span>
-                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400 animate-bounce [animation-delay:-0.15s]"></span>
-                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400 animate-bounce"></span>
+                        <span class="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-400 animate-bounce [animation-delay:-0.3s]"></span>
+                        <span class="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-400 animate-bounce [animation-delay:-0.15s]"></span>
+                        <span class="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-400 animate-bounce"></span>
                     </div>
 
+                    <!-- Error -->
                     <template v-else-if="item.error">
-                        <p class="text-sm text-red-300 leading-relaxed">{{ item.content }}</p>
+                        <p class="text-sm text-red-500 dark:text-red-300 leading-relaxed">{{ item.content }}</p>
                         <button
                             v-if="item.error.isRetryable"
                             @click="emit('retry')"
-                            class="mt-1 flex items-center gap-1.5 text-xs text-red-400 hover:text-red-200 transition-colors"
+                            class="mt-1 flex items-center gap-1.5 text-xs text-red-400 hover:text-red-600 dark:hover:text-red-200 transition-colors"
                         >
                             <RotateCcw class="w-3 h-3" />
                             {{ $t('Retry') }}
                         </button>
                     </template>
 
+                    <!-- Animación línea a línea -->
                     <div
                         v-else-if="item.animate && item.displayLines.length > 0"
-                        class="text-sm text-slate-200 leading-relaxed"
+                        class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed"
                     >
                         <p
                             v-for="(line, i) in item.displayLines"
@@ -139,12 +143,14 @@ const formatDateSeparator = (timestamp) => {
                         />
                     </div>
 
+                    <!-- Markdown estático -->
                     <div
                         v-else-if="item.content"
-                        class="prose-valerian text-sm text-slate-200 leading-relaxed"
+                        class="prose-valerian text-sm leading-relaxed"
                         v-html="renderMarkdown(item.content)"
                     />
 
+                    <!-- Suggestions -->
                     <div
                         v-if="!item.animate && !item.error && item.metadata?.suggestions?.length"
                         class="flex flex-wrap gap-2 mt-2"
@@ -153,13 +159,13 @@ const formatDateSeparator = (timestamp) => {
                             v-for="s in item.metadata.suggestions"
                             :key="s.label"
                             @click="emit('suggestion', s.query)"
-                            class="text-xs px-3 py-1.5 rounded-full border border-slate-600/60 text-slate-400 hover:border-[#00aeef]/50 hover:text-[#00aeef] hover:bg-[#00aeef]/5 transition-all"
+                            class="text-xs px-3 py-1.5 rounded-full border border-slate-300 dark:border-slate-600/60 text-slate-600 dark:text-slate-400 hover:border-[#00aeef] hover:text-[#00aeef] hover:bg-[#00aeef]/5 transition-all"
                         >
                             {{ s.label }}
                         </button>
                     </div>
 
-                    <p v-if="item.content || item.error" class="text-[10px] text-slate-500 mt-0.5">
+                    <p v-if="item.content || item.error" class="text-[10px] text-slate-400 mt-0.5">
                         {{ new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}
                     </p>
                 </div>

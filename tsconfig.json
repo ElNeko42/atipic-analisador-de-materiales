@@ -23,5 +23,5 @@
     "include": [
         "resources/js/**/*.ts",
         "resources/js/**/*.vue"
-, "resources/js/Composables/UseMarkdown.js"    ]
+, "resources/js/Composables/useMarkdown.js"    ]
 }
