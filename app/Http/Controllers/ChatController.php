@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ChatSession;
+use App\Models\GlobalVariable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -53,7 +54,7 @@ class ChatController extends Controller
                 'name'            => 'ValerIAn',
                 'description'     => __('Price analyst'),
                 'avatar'          => asset('images/valerian-avatar.png'),
-                'welcome_message' => __('Hello! I am ValerIAn, your premium Atipic assistant. My main function is to optimize your supply chain by finding the best prices and suppliers in our database. How can I help you with your product comparison today?'),
+                'welcome_message' => GlobalVariable::getValue('versalian_init_chat_message'),
             ],
         ]);
     }
@@ -92,7 +93,7 @@ class ChatController extends Controller
                 'content'     => $text,
                 'timestamp'   => $msg->created_at,
                 'metadata'    => ['suggestions' => []],
-                'displayLines'=> [],
+                'displayLines' => [],
                 'animate'     => false,
             ];
         }
@@ -109,8 +110,7 @@ class ChatController extends Controller
                 if (is_string($parsed['output'] ?? null)) {
                     $text        = $parsed['output'];
                     $suggestions = $parsed['metadata']['suggestions'] ?? [];
-                }
-                elseif (is_array($parsed['output'] ?? null)) {
+                } elseif (is_array($parsed['output'] ?? null)) {
                     $text        = $parsed['output']['output'] ?? '';
                     $suggestions = $parsed['output']['metadata']['suggestions'] ?? [];
                 }
@@ -131,7 +131,7 @@ class ChatController extends Controller
             'content'     => $text,
             'timestamp'   => $msg->created_at,
             'metadata'    => ['suggestions' => is_array($suggestions) ? $suggestions : []],
-            'displayLines'=> [],
+            'displayLines' => [],
             'animate'     => false,
         ];
     }

@@ -6,7 +6,6 @@ use App\Models\ImportSession;
 use App\Models\ChatMessage;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 
 class ImportSeeder extends Seeder
 {
@@ -26,7 +25,7 @@ class ImportSeeder extends Seeder
         }
 
         // --- SESSION 1: Importación de Proveedores Textiles ---
-        $sid1 = 'imp_7a28b03fde8f734687e63fe7b95932b1';
+        $sid1 = '7a28b03fde8f734687e63fe7b95932b1';
         ImportSession::create([
             'user_id' => $user->id,
             'session_id' => $sid1,
@@ -59,7 +58,7 @@ class ImportSeeder extends Seeder
         foreach ($messages1 as $m) ChatMessage::create($m);
 
         // --- SESSION 2: Tarifas Construcción ---
-        $sid2 = 'imp_2f7af6e2171d5c6a0e3c3e24658b3c32';
+        $sid2 = '2f7af6e2171d5c6a0e3c3e24658b3c32';
         ImportSession::create([
             'user_id' => $user->id,
             'session_id' => $sid2,
@@ -79,7 +78,7 @@ class ImportSeeder extends Seeder
         ]);
 
         // --- SESSION 3: Importación Errónea (Pendiente) ---
-        $sid3 = 'imp_10ff00494494a20f6c66bfea1aaf2874';
+        $sid3 = '10ff00494494a20f6c66bfea1aaf2874';
         ImportSession::create([
             'user_id' => $user->id,
             'session_id' => $sid3,
