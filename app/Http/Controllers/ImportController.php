@@ -118,9 +118,9 @@ class ImportController extends Controller
         $webhookUrl = config('services.n8n.import_webhook');
         $batch      = ProcessImportBatch::dispatch(
             importSession: $importSession,
-            webhookUrl:    $webhookUrl,
-            tempDir:       $tempDir,
-            fileNames:     $fileNames,
+            webhookUrl: $webhookUrl,
+            tempDir: $tempDir,
+            fileNames: $fileNames,
         );
 
         return response()->json([
@@ -172,9 +172,9 @@ class ImportController extends Controller
                 });
             })
             ->where(function ($q) use ($query) {
-                $q->whereRaw("unaccent(name) ILIKE unaccent(?)", ["%{$query}%"])
-                    ->orWhereRaw("unaccent(model) ILIKE unaccent(?)", ["%{$query}%"])
-                    ->orWhereRaw("unaccent(description) ILIKE unaccent(?)", ["%{$query}%"]);
+                $q->where('name', 'ILIKE', "%{$query}%")
+                    ->orWhere('model', 'ILIKE', "%{$query}%")
+                    ->orWhere('description', 'ILIKE', "%{$query}%");
             })
             ->select('id', 'name', 'model', 'description', 'unit', 'color', 'dimensions')
             ->orderBy('name')
@@ -403,12 +403,12 @@ class ImportController extends Controller
         }
 
         $normalise = fn(string $s): string =>
-            preg_replace('/\s+/', ' ', trim(
-                iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', mb_strtolower($s)) ?: mb_strtolower($s)
-            ));
+        preg_replace('/\s+/', ' ', trim(
+            iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', mb_strtolower($s)) ?: mb_strtolower($s)
+        ));
 
         $cleanNif = fn(?string $nif): ?string =>
-            $nif && trim($nif) !== '' ? strtoupper(preg_replace('/\s+/', '', trim($nif))) : null;
+        $nif && trim($nif) !== '' ? strtoupper(preg_replace('/\s+/', '', trim($nif))) : null;
 
         $nifs   = [];
         $names  = [];
