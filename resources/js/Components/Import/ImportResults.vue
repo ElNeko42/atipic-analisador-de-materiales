@@ -437,9 +437,10 @@ const searchMaterialsQuery = async (rIdx, mIdx) => {
             params: { q: query, limit: 10 },
         });
         state.results = data.materials ?? [];
-        state.showDropdown = state.results.length > 0;
+        state.showDropdown = true;
     } catch (e) {
         state.results = [];
+        state.showDropdown = true;
     } finally {
         state.isSearching = false;
     }
@@ -534,7 +535,7 @@ onBeforeUnmount(() => {
             enter-to-class="opacity-100 translate-y-0" leave-active-class="transition ease-in duration-150"
             leave-from-class="opacity-100 translate-y-0" leave-to-class="opacity-0 translate-y-2">
             <button v-if="showScrollTop" @click="scrollToTop"
-                class="fixed bottom-6 right-6 z-50 flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-500/30 hover:bg-indigo-700 transition-all active:scale-95"
+                class="fixed bottom-6 right-6 z-50 flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-500/30 hover:bg-indigo-700 transition-all active:scale-95 cursor-pointer"
                 :title="$t('Scroll to top')">
                 <ArrowUp class="w-5 h-5" />
             </button>
@@ -548,7 +549,7 @@ onBeforeUnmount(() => {
                 <p class="text-xs text-red-600 dark:text-red-400 mt-1 whitespace-pre-line">{{ serverError }}</p>
             </div>
             <button @click="emit('clear-error')"
-                class="shrink-0 p-1 rounded text-red-400 hover:text-red-600 transition-colors">
+                class="shrink-0 p-1 rounded text-red-400 hover:text-red-600 transition-colors cursor-pointer">
                 <X class="w-4 h-4" />
             </button>
         </div>
@@ -605,7 +606,7 @@ onBeforeUnmount(() => {
                         </span>
                     </div>
                     <button v-if="previewUrl(result)" @click="openPreview($event, result)"
-                        class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                        class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
                         :title="$t('View document')">
                         <ExternalLink class="w-3.5 h-3.5" />
                         <span class="hidden sm:inline">{{ $t('View') }}</span>
@@ -629,11 +630,11 @@ onBeforeUnmount(() => {
 
             <div v-if="result.expanded">
                 <div
-                    class="px-4 sm:px-6 py-4 border-t border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.01]">
+                    class="px-4 sm:px-6 py-4 border-t border-violet-200/60 dark:border-violet-900/40 bg-violet-100/60 dark:bg-violet-950/30">
                     <div class="flex items-center gap-2 mb-3">
-                        <Building2 class="w-6 h-6 text-slate-500" />
+                        <Building2 class="w-6 h-6 text-violet-700 dark:text-violet-300" />
                         <span
-                            class="text-md font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex-1 min-w-0 truncate">
+                            class="text-md font-semibold text-violet-800 dark:text-violet-200 uppercase tracking-wider flex-1 min-w-0 truncate">
                             {{ $t('Supplier') }} : {{ result.extracted_provider.name }}
                         </span>
                         <span v-if="result.existing_provider_id"
@@ -652,7 +653,7 @@ onBeforeUnmount(() => {
                                     {{ $t('Linked to') }} {{ getMasterName(rIdx) }}
                                 </span>
                                 <button @click.stop="unmergeProvider(rIdx)"
-                                    class="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-slate-500 dark:text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 border border-slate-200 dark:border-white/10 transition-colors"
+                                    class="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-slate-500 dark:text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 border border-slate-200 dark:border-white/10 transition-colors cursor-pointer"
                                     :title="$t('Unlink provider')">
                                     <Unlink class="w-3 h-3" />
                                     {{ $t('Unlink') }}
@@ -664,7 +665,7 @@ onBeforeUnmount(() => {
                         <template v-else-if="editableResults.length > 1">
                             <div class="relative shrink-0">
                                 <button @click.stop="toggleMergeMenu(rIdx)"
-                                    class="flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 border border-slate-200 dark:border-white/10 transition-colors"
+                                    class="flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 border border-slate-200 dark:border-white/10 transition-colors cursor-pointer"
                                     :title="$t('Link to another provider')">
                                     <GitMerge class="w-3.5 h-3.5" />
                                     {{ $t('Same as...') }}
@@ -680,7 +681,7 @@ onBeforeUnmount(() => {
                                         <template v-if="otherProviders(rIdx).length">
                                             <button v-for="op in otherProviders(rIdx)" :key="op.rIdx"
                                                 @mousedown.prevent="mergeWithProvider(rIdx, op.rIdx)"
-                                                class="w-full text-left px-3 py-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0">
+                                                class="w-full text-left px-3 py-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0 cursor-pointer">
                                                 <p
                                                     class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
                                                     {{ op.name || $t('Unknown') }}</p>
@@ -693,7 +694,7 @@ onBeforeUnmount(() => {
                                     </div>
                                     <div class="px-3 py-2 border-t border-slate-100 dark:border-white/5">
                                         <button @click.stop="toggleMergeMenu(rIdx)"
-                                            class="text-[11px] text-slate-400 hover:text-slate-600 transition-colors">{{
+                                            class="text-[11px] text-slate-400 hover:text-slate-600 transition-colors cursor-pointer">{{
                                             $t('Cancel')
                                             }}</button>
                                     </div>
@@ -703,41 +704,41 @@ onBeforeUnmount(() => {
                     </div>
 
                     <template v-if="!isPrimaryProvider(rIdx)">
-                        <p class="text-[11px] text-slate-400 italic">
+                        <p class="text-[11px] text-violet-700 dark:text-violet-300 italic">
                             {{ $t('Provider data is shared with the first file of this supplier. Edit the first file to update all.') }}
                         </p>
                     </template>
 
                     <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-4">
                         <div class="2xl:col-span-2">
-                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Name') }} *</label>
+                            <label class="text-[11px] text-violet-700 dark:text-violet-300 mb-1 block">{{ $t('Name') }} *</label>
                             <input v-model="result.extracted_provider.name" :data-field="`r${rIdx}.prov.name`"
                                 :class="fieldClass(`r${rIdx}.prov.name`, inputClass)"
                                 @input="clearError(`r${rIdx}.prov.name`)" />
                             <p v-if="hasError(`r${rIdx}.prov.name`)" class="text-[10px] text-red-500 mt-0.5">{{$t('Supplier name is required') }}</p>
                         </div>
                         <div>
-                            <label class="text-[11px] text-slate-400 mb-1 block">NIF</label>
+                            <label class="text-[11px] text-violet-700 dark:text-violet-300 mb-1 block">NIF</label>
                             <input v-model="result.extracted_provider.nif" :class="inputClass" />
                         </div>
                         <div>
-                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Email') }}</label>
+                            <label class="text-[11px] text-violet-700 dark:text-violet-300 mb-1 block">{{ $t('Email') }}</label>
                             <input v-model="result.extracted_provider.email" :class="inputClass" />
                         </div>
                         <div>
-                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Phone') }}</label>
+                            <label class="text-[11px] text-violet-700 dark:text-violet-300 mb-1 block">{{ $t('Phone') }}</label>
                             <input v-model="result.extracted_provider.phone" :class="inputClass" />
                         </div>
                         <div class="sm:col-span-2">
-                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Address') }}</label>
+                            <label class="text-[11px] text-violet-700 dark:text-violet-300 mb-1 block">{{ $t('Address') }}</label>
                             <input v-model="result.extracted_provider.address" :class="inputClass" />
                         </div>
                         <div>
-                            <label class="text-[11px] text-slate-400 mb-1 block">Web</label>
+                            <label class="text-[11px] text-violet-700 dark:text-violet-300 mb-1 block">Web</label>
                             <input v-model="result.extracted_provider.website" :class="inputClass" />
                         </div>
                         <div>
-                            <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Contact') }}</label>
+                            <label class="text-[11px] text-violet-700 dark:text-violet-300 mb-1 block">{{ $t('Contact') }}</label>
                             <input v-model="result.extracted_provider.contact" :class="inputClass" />
                         </div>
                     </div>
@@ -758,7 +759,7 @@ onBeforeUnmount(() => {
                         class="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
                         <div v-for="(mat, matLocalIdx) in filteredRegisteredMaterials(result)" :key="mat.index" :class="matLocalIdx % 2 === 0
                             ? 'bg-white dark:bg-transparent'
-                            : 'bg-slate-100/70 dark:bg-white/[0.04]'"
+                            : 'bg-slate-100 dark:bg-white/[0.05]'"
                             class="px-4 sm:px-6 py-4 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/10 transition-colors group/row">
                             <div class="flex flex-col sm:flex-row gap-3 items-start">
                                 <div class="flex-1 space-y-3 w-full min-w-0">
@@ -848,7 +849,7 @@ onBeforeUnmount(() => {
                                                             {{ $t('Create New') }}
                                                         </span>
                                                         <button @click="revertToMatch(rIdx, globalIdx(rIdx, mat))"
-                                                            class="text-[10px] text-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium hover:underline transition-all">
+                                                            class="text-[10px] text-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium hover:underline transition-all cursor-pointer">
                                                             {{ $t('Cancel and Link') }}
                                                         </button>
                                                     </div>
@@ -882,7 +883,7 @@ onBeforeUnmount(() => {
                                                             </span>
                                                         </span>
                                                         <button @click.stop="startEditMatch(rIdx, globalIdx(rIdx, mat))"
-                                                            class="shrink-0 p-1 rounded-md text-emerald-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition-colors"
+                                                            class="shrink-0 p-1 rounded-md text-emerald-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition-colors cursor-pointer"
                                                             :title="$t('Edit match')">
                                                             <Pencil class="w-3.5 h-3.5" />
                                                         </button>
@@ -902,7 +903,7 @@ onBeforeUnmount(() => {
                                                             class="flex flex-col gap-1 max-h-40 overflow-y-auto pr-1">
                                                             <button v-for="match in mat.catalog_matches" :key="match.id"
                                                                 @click="selectMatchFromSuggestions(rIdx, globalIdx(rIdx, mat), match)"
-                                                                class="w-full text-left px-3 py-2 rounded-lg border-2 transition-all flex items-start gap-2.5 group/match"
+                                                                class="w-full text-left px-3 py-2 rounded-lg border-2 transition-all flex items-start gap-2.5 group/match cursor-pointer"
                                                                 :class="mat.selected_match === match.id
                                                                     ? 'border-emerald-400 dark:border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30'
                                                                     : 'border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 hover:border-indigo-300 dark:hover:border-indigo-600/50 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20'">
@@ -952,7 +953,7 @@ onBeforeUnmount(() => {
                                                                     v-for="searchMat in getSearchState(rIdx, globalIdx(rIdx, mat)).results"
                                                                     :key="searchMat.id"
                                                                     @mousedown.prevent="selectMaterial(rIdx, globalIdx(rIdx, mat), searchMat)"
-                                                                    class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0">
+                                                                    class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0 cursor-pointer">
                                                                     <Package
                                                                         class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                                                                     <div class="min-w-0 flex-1">
@@ -966,6 +967,10 @@ onBeforeUnmount(() => {
                                                                             searchMat.description].filter(Boolean).join('· ') || `ID: ${searchMat.id}` }}</p>
                                                                     </div>
                                                                 </button>
+                                                                <div v-if="!getSearchState(rIdx, globalIdx(rIdx, mat)).results.length && !getSearchState(rIdx, globalIdx(rIdx, mat)).isSearching"
+                                                                    class="px-3 py-3 text-center text-[11px] text-slate-400 dark:text-slate-500 italic">
+                                                                    {{ $t('No materials found') }}
+                                                                </div>
                                                             </div>
                                                         </div>
 
@@ -973,7 +978,7 @@ onBeforeUnmount(() => {
                                                             class="mt-2 pt-2 border-t border-indigo-200/50 dark:border-indigo-700/30">
                                                             <button
                                                                 @click.prevent="setAsNewMaterial(rIdx, globalIdx(rIdx, mat))"
-                                                                class="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-indigo-300 dark:border-indigo-600/50 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition-colors">
+                                                                class="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-indigo-300 dark:border-indigo-600/50 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition-colors cursor-pointer">
                                                                 <Plus class="w-3 h-3" />
                                                                 {{ $t('Not there? Create as new material') }}
                                                             </button>
@@ -981,7 +986,7 @@ onBeforeUnmount(() => {
 
                                                         <div class="flex justify-end pt-1">
                                                             <button @click="cancelEditMatch(rIdx, globalIdx(rIdx, mat))"
-                                                                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors">
+                                                                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors cursor-pointer">
                                                                 <X class="w-3.5 h-3.5" />
                                                                 {{ $t('Cancel') }}
                                                             </button>
@@ -995,7 +1000,7 @@ onBeforeUnmount(() => {
                                 </div>
                                 <div class="flex sm:flex-col justify-end w-full sm:w-auto mt-2 sm:mt-5">
                                     <button @click="confirmRemoveMaterial(rIdx, globalIdx(rIdx, mat))"
-                                        class="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors sm:opacity-0 sm:group-hover/row:opacity-100"
+                                        class="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors sm:opacity-0 sm:group-hover/row:opacity-100 cursor-pointer"
                                         :title="$t('Remove')">
                                         <Trash2 class="w-4 h-4" />
                                     </button>
@@ -1023,7 +1028,7 @@ onBeforeUnmount(() => {
                         class="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
                         <div v-for="(mat, matLocalIdx) in filteredNewMaterials(result)" :key="mat.index" :class="matLocalIdx % 2 === 0
                             ? 'bg-white dark:bg-transparent'
-                            : 'bg-slate-100/70 dark:bg-white/[0.04]'"
+                            : 'bg-slate-100 dark:bg-white/[0.05]'"
                             class="px-4 sm:px-6 py-4 hover:bg-amber-50/50 dark:hover:bg-amber-950/10 transition-colors group/row">
                             <div class="flex flex-col sm:flex-row gap-3 items-start">
                                 <div class="flex-1 space-y-3 w-full min-w-0">
@@ -1114,7 +1119,7 @@ onBeforeUnmount(() => {
                                                         {{ mat.selected_match_name }}
                                                     </span>
                                                     <button @click="clearLink(rIdx, globalIdx(rIdx, mat))"
-                                                        class="shrink-0 p-0.5 rounded text-emerald-400 hover:text-red-500 transition-colors"
+                                                        class="shrink-0 p-0.5 rounded text-emerald-400 hover:text-red-500 transition-colors cursor-pointer"
                                                         :title="$t('Remove link')">
                                                         <X class="w-3.5 h-3.5" />
                                                     </button>
@@ -1190,7 +1195,7 @@ onBeforeUnmount(() => {
                                                 v-for="searchMat in getSearchState(rIdx, globalIdx(rIdx, mat)).results"
                                                 :key="searchMat.id"
                                                 @mousedown.prevent="selectMaterial(rIdx, globalIdx(rIdx, mat), searchMat)"
-                                                class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-amber-50 dark:hover:bg-amber-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0">
+                                                class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-amber-50 dark:hover:bg-amber-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0 cursor-pointer">
                                                 <Package class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                                                 <div class="min-w-0 flex-1">
                                                     <p
@@ -1205,6 +1210,10 @@ onBeforeUnmount(() => {
                                                     </p>
                                                 </div>
                                             </button>
+                                            <div v-if="!getSearchState(rIdx, globalIdx(rIdx, mat)).results.length && !getSearchState(rIdx, globalIdx(rIdx, mat)).isSearching"
+                                                class="px-3 py-3 text-center text-[11px] text-slate-400 dark:text-slate-500 italic">
+                                                {{ $t('No materials found') }}
+                                            </div>
                                         </div>
                                         <p v-if="!getSearchState(rIdx, globalIdx(rIdx, mat)).showDropdown
                                             && !getSearchState(rIdx, globalIdx(rIdx, mat)).isSearching
@@ -1216,7 +1225,7 @@ onBeforeUnmount(() => {
                                 </div>
                                 <div class="flex sm:flex-col justify-end w-full sm:w-auto mt-2 sm:mt-5">
                                     <button @click="confirmRemoveMaterial(rIdx, globalIdx(rIdx, mat))"
-                                        class="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors sm:opacity-0 sm:group-hover/row:opacity-100"
+                                        class="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors sm:opacity-0 sm:group-hover/row:opacity-100 cursor-pointer"
                                         :title="$t('Remove')">
                                         <Trash2 class="w-4 h-4" />
                                     </button>
@@ -1231,7 +1240,7 @@ onBeforeUnmount(() => {
 
                     <div class="px-4 sm:px-6 py-3 border-t border-slate-100 dark:border-white/5">
                         <button @click="addProviderMaterial(rIdx)"
-                            class="flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors">
+                            class="flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors cursor-pointer">
                             <Plus class="w-3.5 h-3.5" />
                             {{ $t('Add material manually') }}
                         </button>
@@ -1241,7 +1250,7 @@ onBeforeUnmount(() => {
                 <div v-if="!newMaterials(result).length" class="border-t border-slate-100 dark:border-white/5">
                     <div class="px-4 sm:px-6 py-3">
                         <button @click="addProviderMaterial(rIdx)"
-                            class="flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors">
+                            class="flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors cursor-pointer">
                             <Plus class="w-3.5 h-3.5" />
                             {{ $t('Add material manually') }}
                         </button>
@@ -1254,7 +1263,7 @@ onBeforeUnmount(() => {
                     <p class="text-sm text-slate-400 mb-3">{{ $t('No materials were extracted from this document.') }}
                     </p>
                     <button @click="addProviderMaterial(rIdx)"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors">
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors cursor-pointer">
                         <Plus class="w-3.5 h-3.5" />
                         {{ $t('Add material manually') }}
                     </button>

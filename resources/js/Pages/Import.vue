@@ -417,7 +417,7 @@ const deleteSession = async () => {
                                 <button
                                     v-if="searchFilter"
                                     @click="searchFilter = ''"
-                                    class="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-600 transition-colors"
+                                    class="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
                                 >
                                     <X class="w-3.5 h-3.5" />
                                 </button>
@@ -426,7 +426,7 @@ const deleteSession = async () => {
                         <button
                             v-if="importResultsRef?.showScrollTop"
                             @click="importResultsRef?.scrollToTop()"
-                            class="shrink-0 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-all"
+                            class="shrink-0 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-all cursor-pointer"
                             :title="$t('Scroll to top')"
                         >
                             <ArrowUp class="w-4 h-4" />
@@ -434,7 +434,7 @@ const deleteSession = async () => {
                         <button
                             @click="importResultsRef?.triggerSave()"
                             :disabled="isSavingImport"
-                            class="shrink-0 flex items-center gap-2 px-5 h-10 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm hover:bg-indigo-700 transition-all active:scale-[0.98] disabled:opacity-50"
+                            class="shrink-0 flex items-center gap-2 px-5 h-10 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm hover:bg-indigo-700 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
                         >
                             <Loader2 v-if="isSavingImport" class="w-4 h-4 animate-spin" />
                             <Save v-else class="w-4 h-4" />
@@ -498,7 +498,7 @@ const deleteSession = async () => {
                                         <button
                                             type="button"
                                             @click.stop="removeAllFiles"
-                                            class="text-xs text-slate-400 hover:text-red-500 transition-colors"
+                                            class="text-xs text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
                                         >
                                             {{ $t('Remove all') }}
                                         </button>
@@ -528,7 +528,7 @@ const deleteSession = async () => {
                                             <button
                                                 type="button"
                                                 @click.stop="removeFile(idx)"
-                                                class="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors opacity-0 group-hover:opacity-100"
+                                                class="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
                                                 :title="$t('Remove file')"
                                             >
                                                 <X class="w-4 h-4" />
@@ -539,7 +539,7 @@ const deleteSession = async () => {
                                     <button
                                         type="button"
                                         @click.stop="triggerFileInput"
-                                        class="mt-2 shrink-0 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-400 dark:text-slate-500 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-600/40 transition-colors"
+                                        class="mt-2 shrink-0 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-400 dark:text-slate-500 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-600/40 transition-colors cursor-pointer"
                                     >
                                         <CloudUpload class="w-3.5 h-3.5" />
                                         {{ $t('Add more files') }}
@@ -601,7 +601,7 @@ const deleteSession = async () => {
                         <button
                             @click="retryFailedFiles"
                             :disabled="isRetrying"
-                            class="shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 transition-all active:scale-[0.98] disabled:opacity-50"
+                            class="shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
                         >
                             <Loader2 v-if="isRetrying" class="w-4 h-4 animate-spin" />
                             <RefreshCw v-else class="w-4 h-4" />
@@ -653,7 +653,7 @@ const deleteSession = async () => {
 
                         <button
                             @click="saveSummary = null; router.visit(route('import'))"
-                            class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm hover:bg-indigo-700 transition-all active:scale-[0.98]"
+                            class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm hover:bg-indigo-700 transition-all active:scale-[0.98] cursor-pointer"
                         >
                             <CloudUpload class="w-4 h-4" />
                             {{ $t('New Import') }}
