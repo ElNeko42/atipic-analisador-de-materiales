@@ -84,6 +84,75 @@ const mergeWithProvider = (secondaryRIdx, masterRIdx) => {
     showProviderMergeMenu.value = { ...showProviderMergeMenu.value, [secondaryRIdx]: false };
 };
 
+const providerSearchStates = ref({});
+
+const getProviderSearchState = (rIdx) => {
+    if (!providerSearchStates.value[rIdx]) {
+        providerSearchStates.value[rIdx] = {
+            query: '',
+            results: [],
+            isSearching: false,
+            searched: false,
+            debounceTimer: null,
+        };
+    }
+    return providerSearchStates.value[rIdx];
+};
+
+const searchDbProvidersQuery = async (rIdx) => {
+    const state = getProviderSearchState(rIdx);
+    const query = state.query.trim();
+
+    if (query.length < 2) {
+        state.results = [];
+        state.searched = false;
+        return;
+    }
+
+    state.isSearching = true;
+
+    try {
+        const { data } = await axios.get(route('import.search-providers'), {
+            params: { q: query, limit: 10 },
+        });
+        state.results = data.providers ?? [];
+        state.searched = true;
+    } catch (e) {
+        state.results = [];
+        state.searched = true;
+    } finally {
+        state.isSearching = false;
+    }
+};
+
+const onProviderSearchInput = (rIdx) => {
+    const state = getProviderSearchState(rIdx);
+    if (state.debounceTimer) clearTimeout(state.debounceTimer);
+    state.debounceTimer = setTimeout(() => searchDbProvidersQuery(rIdx), 300);
+};
+
+const selectDbProvider = (rIdx, dbProvider) => {
+    const result = editableResults.value[rIdx];
+    result.extracted_provider = {
+        ...result.extracted_provider,
+        name: dbProvider.name ?? '',
+        nif: dbProvider.nif ?? '',
+        email: dbProvider.email ?? '',
+        phone: dbProvider.phone ?? '',
+        address: dbProvider.address ?? '',
+        website: dbProvider.website ?? '',
+        contact: dbProvider.notes ?? '',
+    };
+    result.existing_provider_id = dbProvider.id;
+
+    const state = getProviderSearchState(rIdx);
+    state.query = '';
+    state.results = [];
+    state.searched = false;
+
+    showProviderMergeMenu.value = { ...showProviderMergeMenu.value, [rIdx]: false };
+};
+
 const unmergeProvider = (rIdx) => {
     const original = editableResults.value[rIdx]._originalProvider;
     editableResults.value[rIdx].extracted_provider = { ...original };
@@ -670,15 +739,15 @@ onBeforeUnmount(() => {
                                     <GitMerge class="w-3.5 h-3.5" />
                                     {{ $t('Same as...') }}
                                 </button>
-                                <div v-if="showProviderMergeMenu[rIdx]"
-                                    class="absolute right-0 top-full mt-1 z-50 min-w-[220px] rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-black/30 overflow-hidden">
-                                    <div class="px-3 py-2 border-b border-slate-100 dark:border-white/5">
-                                        <p
-                                            class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                                            {{ $t('This is the same supplier as...') }}</p>
-                                    </div>
-                                    <div class="max-h-48 overflow-y-auto">
-                                        <template v-if="otherProviders(rIdx).length">
+                                <div v-if="showProviderMergeMenu[rIdx]" @click.stop
+                                    class="absolute right-0 top-full mt-1 z-50 w-[320px] rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-black/30 overflow-hidden">
+                                    <div v-if="otherProviders(rIdx).length">
+                                        <div class="px-3 py-2 border-b border-slate-100 dark:border-white/5">
+                                            <p
+                                                class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                                {{ $t('From this import') }}</p>
+                                        </div>
+                                        <div class="max-h-40 overflow-y-auto">
                                             <button v-for="op in otherProviders(rIdx)" :key="op.rIdx"
                                                 @mousedown.prevent="mergeWithProvider(rIdx, op.rIdx)"
                                                 class="w-full text-left px-3 py-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0 cursor-pointer">
@@ -688,10 +757,53 @@ onBeforeUnmount(() => {
                                                 <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">{{
                                                     op.fileName }}</p>
                                             </button>
-                                        </template>
-                                        <p v-else class="px-3 py-3 text-[11px] text-slate-400 italic">{{ $t('No other suppliers in this import')
-                                            }}</p>
+                                        </div>
                                     </div>
+
+                                    <div class="px-3 py-2 border-b border-t border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02]">
+                                        <p
+                                            class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
+                                            {{ $t('Search in database') }}</p>
+                                        <div class="relative">
+                                            <Search
+                                                class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+                                            <input type="text"
+                                                v-model="getProviderSearchState(rIdx).query"
+                                                @input="onProviderSearchInput(rIdx)"
+                                                @click.stop
+                                                :placeholder="$t('Search by name, NIF or email...')"
+                                                class="w-full min-w-0 h-8 pl-8 pr-8 text-xs rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-indigo-400/30 focus:border-indigo-400 outline-none transition-all" />
+                                            <Loader2 v-if="getProviderSearchState(rIdx).isSearching"
+                                                class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-indigo-400 animate-spin" />
+                                        </div>
+                                    </div>
+                                    <div v-if="getProviderSearchState(rIdx).results.length"
+                                        class="max-h-48 overflow-y-auto">
+                                        <button
+                                            v-for="dbp in getProviderSearchState(rIdx).results"
+                                            :key="dbp.id"
+                                            @mousedown.prevent="selectDbProvider(rIdx, dbp)"
+                                            class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0 cursor-pointer">
+                                            <Building2 class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                                            <div class="min-w-0 flex-1">
+                                                <p
+                                                    class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
+                                                    {{ dbp.name }}</p>
+                                                <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">
+                                                    {{ [dbp.nif, dbp.email].filter(Boolean).join(' · ') || $t('No additional data') }}
+                                                </p>
+                                            </div>
+                                        </button>
+                                    </div>
+                                    <div v-else-if="getProviderSearchState(rIdx).searched && !getProviderSearchState(rIdx).isSearching"
+                                        class="px-3 py-3 text-center text-[11px] text-slate-400 dark:text-slate-500 italic">
+                                        {{ $t('No providers found') }}
+                                    </div>
+                                    <div v-else-if="!otherProviders(rIdx).length && !getProviderSearchState(rIdx).query"
+                                        class="px-3 py-3 text-[11px] text-slate-400 italic">
+                                        {{ $t('Type at least 2 characters to search') }}
+                                    </div>
+
                                     <div class="px-3 py-2 border-t border-slate-100 dark:border-white/5">
                                         <button @click.stop="toggleMergeMenu(rIdx)"
                                             class="text-[11px] text-slate-400 hover:text-slate-600 transition-colors cursor-pointer">{{

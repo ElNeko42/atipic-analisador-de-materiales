@@ -24,6 +24,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/import', [ImportController::class, 'index'])->name('import');
     Route::get('/import/search-materials', [ImportController::class, 'searchMaterials'])->name('import.search-materials');
+    Route::get('/import/search-providers', [ImportController::class, 'searchProviders'])->name('import.search-providers');
     Route::post('/import/process', [ImportController::class, 'process'])->name('import.process');
     Route::post('/import/message', [ImportController::class, 'processMessage'])->name('import.message');
     Route::get('/import/{sessionId}/progress', [ImportController::class, 'progress'])->name('import.progress');

@@ -659,6 +659,32 @@ class ImportController extends Controller
         );
     }
 
+    public function searchProviders(Request $request)
+    {
+        $request->validate([
+            'q'     => 'required|string|min:2|max:255',
+            'limit' => 'nullable|integer|min:1|max:50',
+        ]);
+
+        $query = $request->input('q');
+        $limit = $request->input('limit', 10);
+
+        $providers = Provider::query()
+            ->where(function ($q) use ($query) {
+                $q->where('name', 'ILIKE', "%{$query}%")
+                    ->orWhere('nif', 'ILIKE', "%{$query}%")
+                    ->orWhere('email', 'ILIKE', "%{$query}%");
+            })
+            ->select('id', 'name', 'nif', 'email', 'phone', 'address', 'website', 'notes')
+            ->orderBy('name')
+            ->limit($limit)
+            ->get();
+
+        return response()->json([
+            'providers' => $providers,
+        ]);
+    }
+
     public function destroy($sessionId)
     {
         $session = Auth::user()->importSessions()
