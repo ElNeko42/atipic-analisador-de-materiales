@@ -81,7 +81,13 @@ class ImportController extends Controller
         $request->validate([
             'session_id' => 'required|string|max:255',
             'files'      => 'required|array|min:1|max:50',
-            'files.*'    => 'required|file|mimes:pdf,xlsx,xls,csv|max:10240',
+            'files.*'    => [
+                'required',
+                'file',
+                'max:10240',
+                'mimetypes:application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/zip,application/octet-stream,text/csv,text/plain',
+                'extensions:pdf,xlsx,xls,csv',
+            ],
         ]);
 
         $user      = Auth::user();

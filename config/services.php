@@ -40,4 +40,6 @@ return [
         ],
     ],
 
+    'python_executable_path' => env('PYTHON_EXECUTABLE_PATH', '/usr/bin/python3'),
+
 ];

@@ -565,7 +565,7 @@ const closeDropdown = (rIdx, mIdx) => {
 
 const inputClass = 'w-full min-w-0 h-8 px-2.5 text-sm rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400/60 outline-none transition-all';
 const inputSmClass = 'w-full min-w-0 h-8 px-2 text-sm text-right rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 outline-none transition-all tabular-nums';
-const unitOptions = ['ud', 'metro', 'm2', 'm3', 'kg', 'g', 'l', 'ml', 'cm', 'mm', 'rollo', 'caja', 'palet', 'saco', 'bobina', 'bote', 'par'];
+const unitOptions = ['ud', 'metro', 'm2', 'm3', 'kg', 'g', 'l', 'ml', 'cm', 'mm', 'rollo', 'caja', 'palet', 'saco', 'bobina', 'bote', 'par','micro', 'pack', 'set', 'otro'];
 
 const showScrollTop = ref(false);
 const scrollContainer = ref(null);

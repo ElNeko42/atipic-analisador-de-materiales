@@ -6,6 +6,7 @@ use App\Models\ImportSession;
 use App\Models\ImportSessionFile;
 use Illuminate\Bus\Batch;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -29,6 +30,10 @@ class ProcessImportBatch
                     ->first();
 
                 if ($file) {
+                    // Release the ShouldBeUnique lock so the job can be re-queued.
+                    // Key format: laravel_unique_job:{FullClass}{uniqueId}
+                    Cache::forget('laravel_unique_job:' . ProcessSingleImport::class . "import_file_{$file->id}");
+
                     $file->update([
                         'status'       => 'pending',
                         'attempt'      => null,
@@ -96,10 +101,10 @@ class ProcessImportBatch
                 $importSession->update([
                     'metadata'     => $metadata,
                     'completed_at' => now(),
-                    'title'        => self::buildTitle($importSession),
+                    'title'        => ProcessImportBatch::buildTitle($importSession),
                 ]);
 
-                self::cleanupTempDir($tempDir, $importSession->session_id);
+                ProcessImportBatch::cleanupTempDir($tempDir, $importSession->session_id);
             })
             ->dispatch();
 
@@ -110,7 +115,7 @@ class ProcessImportBatch
         return $batch;
     }
 
-    private static function buildTitle(ImportSession $importSession): string
+    public static function buildTitle(ImportSession $importSession): string
     {
         $providers = $importSession->files()
             ->whereNotNull('provider')
@@ -133,7 +138,7 @@ class ProcessImportBatch
         return $providers->take(2)->join(', ') . " (+{$remaining})";
     }
 
-    private static function cleanupTempDir(string $tempDir, string $sessionId): void
+    public static function cleanupTempDir(string $tempDir, string $sessionId): void
     {
         try {
             if (!Storage::disk('local')->exists($tempDir)) {

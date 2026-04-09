@@ -14,6 +14,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Process\Process;
 
 class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
 {
@@ -91,19 +92,52 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
             'error'        => null,
         ]);
 
-        $mimeType = mime_content_type($absolutePath) ?: 'application/octet-stream';
+        // Para Excel convertimos a TXT estructurado antes de mandarlo a n8n/Gemini.
+        // PDF y CSV se envían tal cual.
+        $extension = strtolower(pathinfo($this->fileName, PATHINFO_EXTENSION));
+        $payloadAbsolutePath = $absolutePath;
+        $payloadFileName     = $this->fileName;
+        $convertedTmpPath    = null;
+
+        if (in_array($extension, ['xls', 'xlsx', 'xlsm'])) {
+            try {
+                $convertedTmpPath = $this->convertExcelToTxt($absolutePath, $this->fileName);
+                $payloadAbsolutePath = $convertedTmpPath;
+                $payloadFileName     = pathinfo($this->fileName, PATHINFO_FILENAME) . '.txt';
+            } catch (Exception $e) {
+                Log::error('[ProcessSingleImport] Excel conversion failed', [
+                    'session_id' => $this->sessionId,
+                    'file'       => $this->fileName,
+                    'error'      => $e->getMessage(),
+                ]);
+                $file->update([
+                    'status'       => 'error',
+                    'attempt'      => $this->attempts(),
+                    'max_attempts' => $this->tries,
+                    'error'        => 'Excel conversion failed: ' . $e->getMessage(),
+                ]);
+                throw $e;
+            }
+        }
+
+        $mimeType = $this->resolveMimeType($payloadAbsolutePath, $payloadFileName);
 
         $response = Http::timeout(560)
             ->connectTimeout(30)
             ->when(app()->environment('local'), fn($http) => $http->withoutVerifying())
             ->post($this->webhookUrl, [
-                'sessionId'       => $this->sessionId,
-                'importSessionId' => $this->importSessionId,
-                'userId'          => $this->userId,
-                'fileName'        => $this->fileName,
-                'mimeType'        => $mimeType,
-                'data'            => base64_encode(file_get_contents($absolutePath)),
+                'sessionId'         => $this->sessionId,
+                'importSessionId'   => $this->importSessionId,
+                'userId'            => $this->userId,
+                'fileName'          => $payloadFileName,
+                'originalFileName'  => $this->fileName,
+                'mimeType'          => $mimeType,
+                'data'              => base64_encode(file_get_contents($payloadAbsolutePath)),
             ]);
+
+        if ($convertedTmpPath && file_exists($convertedTmpPath)) {
+            @unlink($convertedTmpPath);
+        }
 
         if (!$response || $response->failed()) {
             Log::error('[ProcessSingleImport] Error sending file to n8n', [
@@ -146,6 +180,47 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
         $this->cleanupTempFile();
     }
 
+    private function convertExcelToTxt(string $absoluteSourcePath, string $originalFileName): string
+    {
+        $pythonExecutable = config('services.python_executable_path', 'python');
+        $script           = base_path('scripts/excel_to_rag.py');
+
+        if (!file_exists($script)) {
+            throw new Exception("Conversion script not found at: {$script}");
+        }
+
+        $baseName      = pathinfo($originalFileName, PATHINFO_FILENAME);
+        $outputDir     = Storage::disk('local')->path('tmp');
+
+        if (!is_dir($outputDir)) {
+            mkdir($outputDir, 0775, true);
+        }
+
+        $outputPath = $outputDir . DIRECTORY_SEPARATOR . $baseName . '_' . uniqid() . '.txt';
+
+        $process = new Process([
+            $pythonExecutable,
+            $script,
+            $absoluteSourcePath,
+            $outputPath,
+        ]);
+
+        $process->setTimeout(300);
+        $process->run();
+
+        if (!$process->isSuccessful()) {
+            throw new Exception(
+                'Python script error: ' . trim($process->getErrorOutput() ?: $process->getOutput())
+            );
+        }
+
+        if (!file_exists($outputPath)) {
+            throw new Exception("Converted file not found at: {$outputPath}");
+        }
+
+        return $outputPath;
+    }
+
     private function moveToStorage(string $filePath, string $storagePath): bool
     {
         try {
@@ -186,6 +261,25 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
                 'error' => $e->getMessage(),
             ]);
         }
+    }
+
+    private function resolveMimeType(string $absolutePath, string $fileName): string
+    {
+        $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+
+        $map = [
+            'pdf'  => 'application/pdf',
+            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'xls'  => 'application/vnd.ms-excel',
+            'csv'  => 'text/csv',
+            'txt'  => 'text/plain',
+        ];
+
+        if (isset($map[$extension])) {
+            return $map[$extension];
+        }
+
+        return mime_content_type($absolutePath) ?: 'application/octet-stream';
     }
 
     public function failed(\Throwable $exception): void
