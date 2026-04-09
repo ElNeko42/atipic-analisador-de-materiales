@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Import\SaveImportRequest;
 use App\Jobs\ProcessImportBatch;
 use App\Models\ImportSession;
+use App\Models\ImportSessionFile;
 use App\Models\Material;
 use App\Models\Provider;
 use App\Models\ProviderFile;
@@ -42,20 +43,22 @@ class ImportController extends Controller
 
         if ($sessionId) {
             $currentSession = $user->importSessions()
+                ->with('files')
                 ->where('session_id', $sessionId)
                 ->first();
 
             if ($currentSession) {
                 $metadata = $currentSession->metadata ?? [];
+
                 $initialProgress = [
                     'status'       => $metadata['status'] ?? null,
-                    'import_files' => $metadata['import_files'] ?? [],
-                    'total_files'  => $metadata['total_files'] ?? 0,
+                    'import_files' => $this->serializeFiles($currentSession->files),
+                    'total_files'  => $currentSession->files->count(),
                 ];
 
                 $status = $metadata['status'] ?? null;
                 if (in_array($status, ['completed', 'completed_with_errors', 'error'])) {
-                    $initialResults = $this->buildResults($metadata['import_files'] ?? []);
+                    $initialResults = $this->buildResults($currentSession->files);
                 }
             }
         }
@@ -133,22 +136,22 @@ class ImportController extends Controller
     public function progress($sessionId)
     {
         $session = Auth::user()->importSessions()
+            ->with('files')
             ->where('session_id', $sessionId)
             ->firstOrFail();
 
-        $metadata    = $session->metadata ?? [];
-        $status      = $metadata['status'] ?? 'pending';
-        $importFiles = $metadata['import_files'] ?? [];
+        $metadata = $session->metadata ?? [];
+        $status   = $metadata['status'] ?? 'pending';
 
         $results = [];
         if (in_array($status, ['completed', 'completed_with_errors', 'error'])) {
-            $results = $this->buildResults($importFiles);
+            $results = $this->buildResults($session->files);
         }
 
         return response()->json([
             'status'       => $status,
-            'import_files' => $importFiles,
-            'total_files'  => $metadata['total_files'] ?? 0,
+            'import_files' => $this->serializeFiles($session->files),
+            'total_files'  => $session->files->count(),
             'results'      => $results,
         ]);
     }
@@ -209,13 +212,13 @@ class ImportController extends Controller
                 $resolvedProviders = [];
 
                 foreach ($results as $result) {
-                    $provData     = $result['proveedor_extraido'] ?? [];
-                    $materialsArr = $result['productos'] ?? [];
+                    $provData     = $result['provider'] ?? [];
+                    $materialsArr = $result['materials'] ?? [];
                     $fileName     = $result['metadata']['fileName'] ?? __('Unknown document');
 
                     $nif      = isset($provData['nif']) && trim($provData['nif']) !== '' ? strtoupper(trim($provData['nif'])) : null;
                     $email    = isset($provData['email']) && trim($provData['email']) !== '' ? strtolower(trim($provData['email'])) : null;
-                    $provName = trim($provData['nombre'] ?? '');
+                    $provName = trim($provData['name'] ?? '');
 
                     $cacheKey = $nif ? "nif_{$nif}" : ($provName ? "name_" . md5(strtolower($provName)) : null);
 
@@ -273,14 +276,14 @@ class ImportController extends Controller
                             $materialId = $materialData['selected_match'];
                             $summary['materials_linked']++;
                         } elseif ($action === 'create' || empty($materialData['selected_match'])) {
-                            $materialName = trim($materialData['nombre_propuesto'] ?? '')
-                                ?: trim($materialData['nombre'] ?? '')
-                                ?: trim($materialData['descripcion_proveedor'] ?? '')
+                            $materialName = trim($materialData['proposed_name'] ?? '')
+                                ?: trim($materialData['name'] ?? '')
+                                ?: trim($materialData['provider_description'] ?? '')
                                 ?: __('Unnamed material');
 
-                            $model      = $materialData['modelo'] ?? null;
+                            $model      = $materialData['model'] ?? null;
                             $color      = $materialData['color'] ?? null;
-                            $dimensions = $materialData['dimensiones'] ?? null;
+                            $dimensions = $materialData['dimensions'] ?? null;
 
                             $keywords = $materialData['keywords'] ?? [];
                             if (!empty($materialData['keyword'])) {
@@ -315,11 +318,11 @@ class ImportController extends Controller
                             if ($existingMaterial) {
                                 $updateData = [];
 
-                                if (!empty(trim($materialData['descripcion_material'] ?? ''))) {
-                                    $updateData['description'] = $materialData['descripcion_material'];
+                                if (!empty(trim($materialData['material_description'] ?? ''))) {
+                                    $updateData['description'] = $materialData['material_description'];
                                 }
-                                if (!empty(trim($materialData['unidad'] ?? ''))) {
-                                    $updateData['unit'] = $materialData['unidad'];
+                                if (!empty(trim($materialData['unit'] ?? ''))) {
+                                    $updateData['unit'] = $materialData['unit'];
                                 }
                                 if (!empty($keywords)) {
                                     $updateData['tags'] = json_encode($keywords);
@@ -335,10 +338,10 @@ class ImportController extends Controller
                                 $newMaterial = Material::create([
                                     'name'        => $materialName,
                                     'model'       => $model,
-                                    'description' => $materialData['descripcion_material'] ?? null,
+                                    'description' => $materialData['material_description'] ?? null,
                                     'color'       => $color,
                                     'dimensions'  => $dimensions,
-                                    'unit'        => $materialData['unidad'] ?? 'ud',
+                                    'unit'        => $materialData['unit'] ?? 'ud',
                                     'tags'        => !empty($keywords) ? json_encode($keywords) : null,
                                 ]);
 
@@ -354,11 +357,11 @@ class ImportController extends Controller
                         ProviderMaterial::create([
                             'provider_file_id' => $providerFile->id,
                             'material_id'      => $materialId,
-                            'reference'        => $materialData['referencia'] ?? null,
-                            'description'      => $materialData['descripcion_proveedor'] ?? null,
-                            'quantity'         => is_numeric($materialData['cantidad'] ?? null) ? (float) $materialData['cantidad'] : 1,
-                            'discount'         => is_numeric($materialData['descuento'] ?? null) ? (float) $materialData['descuento'] : 0,
-                            'price'            => is_numeric($materialData['precio'] ?? null) ? (float) $materialData['precio'] : 0,
+                            'reference'        => $materialData['reference'] ?? null,
+                            'description'      => $materialData['provider_description'] ?? null,
+                            'quantity'         => is_numeric($materialData['quantity'] ?? null) ? (float) $materialData['quantity'] : 1,
+                            'discount'         => is_numeric($materialData['discount'] ?? null) ? (float) $materialData['discount'] : 0,
+                            'price'            => is_numeric($materialData['price'] ?? null) ? (float) $materialData['price'] : 0,
                         ]);
                     }
 
@@ -381,16 +384,38 @@ class ImportController extends Controller
         ]);
     }
 
-    private function buildResults(array $importFiles): array
+    private function serializeFiles($files): array
+    {
+        return $files->map(fn($f) => [
+            'index'           => $f->index,
+            'file_name'       => $f->file_name,
+            'status'          => $f->status,
+            'attempt'         => $f->attempt,
+            'max_attempts'    => $f->max_attempts,
+            'error'           => $f->error,
+            'provider_name'   => $f->provider['name'] ?? null,
+            'total_materials' => $f->summary['total_materials'] ?? null,
+            'stored_path'     => $f->stored_path,
+        ])->values()->toArray();
+    }
+
+    private function buildResults($files): array
     {
         $raw = [];
-        foreach ($importFiles as $file) {
-            if (isset($file['n8n_result'])) {
-                $result                 = $file['n8n_result'];
-                $result['_file_index']  = $file['index'] ?? null;
-                $result['_stored_path'] = $file['stored_path'] ?? null;
-                $raw[]                  = $result;
+        foreach ($files as $file) {
+            if (empty($file->provider) && empty($file->materials)) {
+                continue;
             }
+
+            $raw[] = [
+                'extracted_provider' => $file->provider,
+                'materials'          => $file->materials ?? [],
+                'summary'            => $file->summary,
+                'notes'              => $file->notes,
+                'metadata'           => ['fileName' => $file->file_name],
+                '_file_index'        => $file->index,
+                '_stored_path'       => $file->stored_path,
+            ];
         }
 
         return $this->resolveProviderRelationships($raw);
@@ -470,26 +495,23 @@ class ImportController extends Controller
     private function mapProviderData(array $provData): array
     {
         return [
-            'name'    => trim($provData['nombre'] ?? __('Unnamed provider')),
+            'name'    => trim($provData['name'] ?? __('Unnamed provider')),
             'email'   => $provData['email'] ?? null,
-            'phone'   => $provData['telefono'] ?? null,
-            'address' => $provData['direccion'] ?? null,
-            'website' => $provData['web'] ?? null,
-            'notes'   => $provData['contacto'] ?? null,
+            'phone'   => $provData['phone'] ?? null,
+            'address' => $provData['address'] ?? null,
+            'website' => $provData['website'] ?? null,
+            'notes'   => $provData['contact'] ?? null,
         ];
     }
 
     private function deleteSessionFiles(ImportSession $session): void
     {
-        $sessionId   = $session->session_id;
-        $metadata    = $session->metadata ?? [];
-        $importFiles = $metadata['import_files'] ?? [];
+        $sessionId = $session->session_id;
 
-        foreach ($importFiles as $file) {
-            $storedPath = $file['stored_path'] ?? null;
-            if ($storedPath && Storage::disk('private')->exists($storedPath)) {
+        foreach ($session->files as $file) {
+            if ($file->stored_path && Storage::disk('private')->exists($file->stored_path)) {
                 try {
-                    Storage::disk('private')->delete($storedPath);
+                    Storage::disk('private')->delete($file->stored_path);
                 } catch (Exception $e) {
                 }
             }
@@ -621,25 +643,25 @@ class ImportController extends Controller
             ->where('session_id', $sessionId)
             ->firstOrFail();
 
-        $metadata    = $session->metadata ?? [];
-        $importFiles = $metadata['import_files'] ?? [];
-        $fileEntry   = collect($importFiles)->firstWhere('index', (int) $fileIndex);
+        $fileEntry = $session->files()
+            ->where('index', (int) $fileIndex)
+            ->first();
 
         if (!$fileEntry) {
             abort(404, __('File not found.'));
         }
 
-        if (empty($fileEntry['stored_path'])) {
+        if (empty($fileEntry->stored_path)) {
             abort(404, __('File not available. The original document could not be stored.'));
         }
 
-        $storedPath = $fileEntry['stored_path'];
+        $storedPath = $fileEntry->stored_path;
 
         if (!Storage::disk('private')->exists($storedPath)) {
             abort(404, __('File not found in storage.'));
         }
 
-        $fileName     = $fileEntry['file_name'] ?? basename($storedPath);
+        $fileName     = $fileEntry->file_name ?: basename($storedPath);
         $absolutePath = Storage::disk('private')->path($storedPath);
         $mimeType     = Storage::disk('private')->mimeType($storedPath) ?: 'application/octet-stream';
 

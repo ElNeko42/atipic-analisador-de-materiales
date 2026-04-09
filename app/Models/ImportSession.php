@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ImportSession extends Model
 {
@@ -46,4 +47,9 @@ class ImportSession extends Model
         return $this->hasMany(ChatTokenUsage::class, 'ref_id', 'session_id')
             ->where('ref_type', 'import_session');
     }
+
+    public function files(): HasMany
+{
+    return $this->hasMany(ImportSessionFile::class)->orderBy('index');
+}
 }

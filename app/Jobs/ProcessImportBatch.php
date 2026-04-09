@@ -3,8 +3,10 @@
 namespace App\Jobs;
 
 use App\Models\ImportSession;
+use App\Models\ImportSessionFile;
 use Illuminate\Bus\Batch;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -17,54 +19,51 @@ class ProcessImportBatch
         array         $fileNames,
     ): Batch {
 
-        $metadata         = $importSession->metadata ?? [];
-        $existingFiles    = $metadata['import_files'] ?? [];
-        $existingByName   = collect($existingFiles)->keyBy('file_name');
-        $maxExistingIndex = collect($existingFiles)->max('index') ?? 0;
+        $jobs = DB::transaction(function () use ($importSession, $webhookUrl, $tempDir, $fileNames) {
+            $maxIndex = (int) $importSession->files()->max('index');
+            $jobs     = [];
 
-        $newFileEntries = collect($fileNames)->map(function ($name, $i) use ($existingByName, $maxExistingIndex) {
-            if ($existingByName->has($name)) {
-                $entry           = $existingByName[$name];
-                $entry['status'] = 'pending';
-                unset($entry['error'], $entry['attempt'], $entry['max_attempts']);
-                return $entry;
+            foreach ($fileNames as $fileName) {
+                $file = ImportSessionFile::where('import_session_id', $importSession->id)
+                    ->where('file_name', $fileName)
+                    ->first();
+
+                if ($file) {
+                    $file->update([
+                        'status'       => 'pending',
+                        'attempt'      => null,
+                        'max_attempts' => null,
+                        'error'        => null,
+                    ]);
+                } else {
+                    $maxIndex++;
+                    $file = ImportSessionFile::create([
+                        'import_session_id' => $importSession->id,
+                        'index'             => $maxIndex,
+                        'file_name'         => $fileName,
+                        'status'            => 'pending',
+                    ]);
+                }
+
+                $jobs[] = new ProcessSingleImport(
+                    importSessionId:     $importSession->id,
+                    importSessionFileId: $file->id,
+                    sessionId:           $importSession->session_id,
+                    webhookUrl:          $webhookUrl,
+                    tempDir:             $tempDir,
+                    fileName:            $fileName,
+                    userId:              $importSession->user_id,
+                );
             }
-            return [
-                'index'     => $maxExistingIndex + $i + 1,
-                'file_name' => $name,
-                'status'    => 'pending',
-            ];
-        })->values()->toArray();
 
-        $mergedFiles = collect($existingFiles)
-            ->keyBy('file_name')
-            ->merge(collect($newFileEntries)->keyBy('file_name'))
-            ->values()
-            ->sortBy('index')
-            ->values()
-            ->toArray();
+            $metadata                = $importSession->metadata ?? [];
+            $metadata['status']      = 'processing';
+            $metadata['total_files'] = $importSession->files()->count();
+            unset($metadata['import_files']);
+            $importSession->update(['metadata' => $metadata]);
 
-        $metadata['status']       = 'processing';
-        $metadata['total_files']  = count($mergedFiles);
-        $metadata['import_files'] = $mergedFiles;
-
-        $importSession->update(['metadata' => $metadata]);
-
-        $mergedByName = collect($mergedFiles)->keyBy('file_name');
-
-        $jobs = [];
-        foreach ($fileNames as $fileName) {
-            $fileIndex = $mergedByName[$fileName]['index'];
-            $jobs[] = new ProcessSingleImport(
-                importSessionId: $importSession->id,
-                sessionId:       $importSession->session_id,
-                webhookUrl:      $webhookUrl,
-                tempDir:         $tempDir,
-                fileName:        $fileName,
-                fileIndex:       $fileIndex,
-                userId:          $importSession->user_id,
-            );
-        }
+            return $jobs;
+        });
 
         $batch = Bus::batch($jobs)
             ->name("import_batch_{$importSession->session_id}")
@@ -90,38 +89,39 @@ class ProcessImportBatch
                     $status = 'completed';
                 }
 
-                $metadata = $importSession->metadata ?? [];
+                $metadata           = $importSession->metadata ?? [];
                 $metadata['status'] = $status;
                 unset($metadata['batch_id']);
 
                 $importSession->update([
                     'metadata'     => $metadata,
                     'completed_at' => now(),
-                    'title'        => self::buildTitle($metadata),
+                    'title'        => self::buildTitle($importSession),
                 ]);
 
                 self::cleanupTempDir($tempDir, $importSession->session_id);
             })
             ->dispatch();
 
-        $metadata = $importSession->metadata ?? [];
+        $metadata             = $importSession->metadata ?? [];
         $metadata['batch_id'] = $batch->id;
         $importSession->update(['metadata' => $metadata]);
 
         return $batch;
     }
 
-    private static function buildTitle(array $metadata): string
+    private static function buildTitle(ImportSession $importSession): string
     {
-        $files     = $metadata['import_files'] ?? [];
-        $providers = collect($files)
-            ->pluck('provider_name')
+        $providers = $importSession->files()
+            ->whereNotNull('provider')
+            ->get()
+            ->map(fn($f) => $f->provider['name'] ?? null)
             ->filter()
             ->unique()
             ->values();
 
         if ($providers->isEmpty()) {
-            $total = count($files);
+            $total = $importSession->files()->count();
             return "{$total} " . ($total === 1 ? 'document' : 'documents');
         }
 

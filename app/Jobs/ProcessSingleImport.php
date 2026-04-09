@@ -2,16 +2,12 @@
 
 namespace App\Jobs;
 
-use App\Models\ImportSession;
-use App\Models\Material;
-use App\Models\Provider;
-use App\Models\ProviderFile;
-use App\Models\ProviderMaterial;
+use App\Models\ImportSessionFile;
 use Exception;
 use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
@@ -29,41 +25,41 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
 
     public function __construct(
         private int    $importSessionId,
+        private int    $importSessionFileId,
         private string $sessionId,
         private string $webhookUrl,
         private string $tempDir,
         private string $fileName,
-        private int    $fileIndex,
         private int    $userId,
     ) {}
 
     public function uniqueId(): string
     {
-        return "import_{$this->sessionId}_{$this->fileIndex}";
+        return "import_file_{$this->importSessionFileId}";
     }
 
     public function uniqueFor(): int
     {
-        return 55;
+        return 900;
     }
 
     public function handle(): void
     {
-                if ($this->batch()?->cancelled()) {
+        if ($this->batch()?->cancelled()) {
             return;
         }
 
-        $importSession = ImportSession::find($this->importSessionId);
-        if (!$importSession) {
-            Log::error('[ProcessSingleImport] ImportSession not found', [
-                'import_session_id' => $this->importSessionId,
+        $file = ImportSessionFile::find($this->importSessionFileId);
+        if (!$file) {
+            Log::error('[ProcessSingleImport] ImportSessionFile not found', [
+                'import_session_file_id' => $this->importSessionFileId,
             ]);
             return;
         }
 
         $storagePath = "imports/{$this->sessionId}/{$this->fileName}";
-        if (Storage::disk('private')->exists($storagePath)) {
-            Log::info('[ProcessSingleImport] File already in private storage, skipping', [
+        if (Storage::disk('private')->exists($storagePath) && $file->status === 'completed') {
+            Log::info('[ProcessSingleImport] File already processed, skipping', [
                 'session_id'   => $this->sessionId,
                 'storage_path' => $storagePath,
             ]);
@@ -79,7 +75,7 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
                 'file'       => $filePath,
                 'attempt'    => $this->attempts(),
             ]);
-            $this->updateFileEntry($importSession, [
+            $file->update([
                 'status'       => 'error',
                 'attempt'      => $this->attempts(),
                 'max_attempts' => $this->tries,
@@ -88,10 +84,11 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
             return;
         }
 
-        $this->updateFileEntry($importSession, [
+        $file->update([
             'status'       => 'processing',
             'attempt'      => $this->attempts(),
             'max_attempts' => $this->tries,
+            'error'        => null,
         ]);
 
         $mimeType = mime_content_type($absolutePath) ?: 'application/octet-stream';
@@ -116,7 +113,7 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
                 'attempt'    => $this->attempts(),
             ]);
 
-            $this->updateFileEntry($importSession, [
+            $file->update([
                 'status'       => 'error',
                 'attempt'      => $this->attempts(),
                 'max_attempts' => $this->tries,
@@ -131,154 +128,26 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
         $responseData = $response->json();
         $result       = $responseData[0] ?? $responseData;
 
-        $extractedProvider = $result['extracted_provider'] ?? null;
-        $existingProvider  = $result['existing_provider'] ?? null;
-        $materials         = $result['materials'] ?? [];
-        $summary           = $result['summary'] ?? [];
-        $notes             = $result['notes'] ?? null;
-
         $moved = $this->moveToStorage($this->tempDir . '/' . $this->fileName, $storagePath);
 
-        $this->updateFileEntry($importSession, [
-            'status'              => 'completed',
-            'attempt'             => null,
-            'max_attempts'        => null,
-            'provider_name'       => $extractedProvider['name'] ?? null,
-            'total_materials'     => $summary['total_materials'] ?? count($materials),
-            'matched_materials'   => $summary['with_catalog_match'] ?? 0,
-            'unmatched_materials' => $summary['without_catalog_match'] ?? 0,
-            'match_percentage'    => $summary['match_percentage'] ?? 0,
-            'notes'               => $notes,
-            'analyzed_at'         => now()->toISOString(),
-            'n8n_result'          => $result,
-            'stored_path'         => $moved ? $storagePath : null,
+        $file->update([
+            'status'       => 'completed',
+            'attempt'      => null,
+            'max_attempts' => null,
+            'error'        => null,
+            'provider'     => $result['extracted_provider'] ?? null,
+            'materials'    => $result['materials'] ?? [],
+            'summary'      => $result['summary'] ?? null,
+            'notes'        => $result['notes'] ?? null,
+            'analyzed_at'  => now(),
+            'stored_path'  => $moved ? $storagePath : null,
         ]);
 
         $this->cleanupTempFile();
     }
 
-    private function persistToDatabase(?array $extractedProvider, ?array $existingProvider, array $materials): array
-    {
-        $providerId     = null;
-        $providerFileId = null;
-
-        try {
-            if (!empty($existingProvider)) {
-                $first      = is_array($existingProvider[0] ?? null) ? $existingProvider[0] : $existingProvider;
-                $providerId = $first['id'] ?? null;
-            }
-
-            if (!$providerId && $extractedProvider) {
-                $provider = Provider::create([
-                    'name'    => $extractedProvider['name'] ?? 'Unknown provider',
-                    'nif'     => $extractedProvider['nif'] ?? null,
-                    'address' => $extractedProvider['address'] ?? null,
-                    'phone'   => $extractedProvider['phone'] ?? null,
-                    'email'   => $extractedProvider['email'] ?? null,
-                    'website' => $extractedProvider['website'] ?? null,
-                    'notes'   => $extractedProvider['contact'] ?? null,
-                ]);
-                $providerId = $provider->id;
-            }
-
-            if ($providerId) {
-                $providerFile = ProviderFile::create([
-                    'provider_id' => $providerId,
-                    'filename'    => $this->fileName,
-                    'date'        => now()->toDateString(),
-                    'uploaded_at' => now(),
-                ]);
-                $providerFileId = $providerFile->id;
-
-                foreach ($materials as $materialData) {
-                    $materialId     = null;
-                    $catalogMatches = $materialData['catalog_matches'] ?? [];
-
-                    if (!empty($catalogMatches)) {
-                        $materialId = $catalogMatches[0]['id'] ?? null;
-                    }
-
-                    if (!$materialId) {
-                        $newMaterial = Material::create([
-                            'name'        => $materialData['description'] ?? $materialData['keyword'] ?? 'Unnamed material',
-                            'model'       => $materialData['reference'] ?? null,
-                            'description' => $materialData['description'] ?? null,
-                            'unit'        => $materialData['unit'] ?? 'ud',
-                        ]);
-                        $materialId = $newMaterial->id;
-                    }
-
-                    ProviderMaterial::create([
-                        'provider_file_id' => $providerFileId,
-                        'material_id'      => $materialId,
-                        'reference'        => $materialData['reference'] ?? null,
-                        'description'      => $materialData['description'] ?? null,
-                        'quantity'         => $materialData['quantity'] ?? 1,
-                        'discount'         => $materialData['discount'] ?? 0,
-                        'price'            => $materialData['price'] ?? 0,
-                    ]);
-                }
-            }
-        } catch (Exception $e) {
-            Log::error('[ProcessSingleImport] Error persisting to database', [
-                'session_id' => $this->sessionId,
-                'file'       => $this->fileName,
-                'error'      => $e->getMessage(),
-            ]);
-        }
-
-        return [
-            'provider_id'      => $providerId,
-            'provider_file_id' => $providerFileId,
-        ];
-    }
-
-    private function updateFileEntry(ImportSession $importSession, array $fields): void
-    {
-        try {
-            $importSession->refresh();
-            $metadata = $importSession->metadata ?? [];
-            $fileList = $metadata['import_files'] ?? [];
-
-            $existingIdx = null;
-            foreach ($fileList as $idx => $entry) {
-                if (($entry['index'] ?? null) === $this->fileIndex) {
-                    $existingIdx = $idx;
-                    break;
-                }
-            }
-
-            if ($existingIdx === null) {
-                $fileList[]  = ['index' => $this->fileIndex, 'file_name' => $this->fileName];
-                $existingIdx = array_key_last($fileList);
-            }
-
-            foreach ($fields as $key => $value) {
-                if ($value === null) {
-                    unset($fileList[$existingIdx][$key]);
-                } else {
-                    $fileList[$existingIdx][$key] = $value;
-                }
-            }
-
-            usort($fileList, fn($a, $b) => ($a['index'] ?? 0) <=> ($b['index'] ?? 0));
-
-            $metadata['import_files'] = $fileList;
-            $importSession->update(['metadata' => $metadata]);
-        } catch (Exception $e) {
-            Log::error('[ProcessSingleImport] Error in updateFileEntry', [
-                'import_session_id' => $this->importSessionId,
-                'file_index'        => $this->fileIndex,
-                'error'             => $e->getMessage(),
-            ]);
-        }
-    }
-
     private function moveToStorage(string $filePath, string $storagePath): bool
     {
-        $srcAbs = Storage::disk('local')->path($filePath);
-        $dstAbs = Storage::disk('private')->path($storagePath);
-
         try {
             $contents = Storage::disk('local')->get($filePath);
 
@@ -296,6 +165,10 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
 
             return true;
         } catch (Exception $e) {
+            Log::warning('[ProcessSingleImport] Error moving file to storage', [
+                'file'  => $this->fileName,
+                'error' => $e->getMessage(),
+            ]);
             return false;
         }
     }
@@ -308,15 +181,18 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
                 Storage::disk('local')->delete($filePath);
             }
         } catch (Exception $e) {
-            // Log warning
+            Log::warning('[ProcessSingleImport] Error cleaning up temp file', [
+                'file'  => $this->fileName,
+                'error' => $e->getMessage(),
+            ]);
         }
     }
 
     public function failed(\Throwable $exception): void
     {
-        $importSession = ImportSession::find($this->importSessionId);
-        if ($importSession) {
-            $this->updateFileEntry($importSession, [
+        $file = ImportSessionFile::find($this->importSessionFileId);
+        if ($file) {
+            $file->update([
                 'status'       => 'error',
                 'attempt'      => $this->tries,
                 'max_attempts' => $this->tries,
