@@ -27,11 +27,14 @@ const props = defineProps({
 const {
     scroller,
     scrollToBottom,
+    scrollToUserMessage,
     scrollDuringTyping,
     scrollAfterResponse,
     scrollOnSend,
     handleUserScroll,
 } = useChatScroll();
+
+const messageListRef = ref(null);
 
 const { displayMessageLineByLine, activeTypingInterval } = useChatFormatting();
 
@@ -61,6 +64,8 @@ const showDeleteModal = ref(false);
 const canSend = computed(() => !loading.value && userInput.value.trim().length > 0);
 
 onMounted(async () => {
+    scroller.value = messageListRef.value.$el;
+
     if (!sessionId.value) {
         sessionId.value = makeHexSessionId();
         messages.value.push({
@@ -103,7 +108,6 @@ async function sendMessage(text = null) {
     loading.value   = true;
     await scrollOnSend();
 
-    // Placeholder asistente
     const assistantMsgId = makeMsgId();
     messages.value.push({
         id:           assistantMsgId,
@@ -134,11 +138,13 @@ async function sendMessage(text = null) {
             return;
         }
 
-        const botText    = typeof data.output === 'string' ? data.output : JSON.stringify(data.output || data);
+        const botText     = typeof data.output === 'string' ? data.output : JSON.stringify(data.output || data);
         const suggestions = Array.isArray(data.metadata?.suggestions) ? data.metadata.suggestions : [];
 
         const assistantMsg = messages.value.find(m => m.id === assistantMsgId);
         if (assistantMsg) assistantMsg.metadata = { suggestions };
+
+        scrollToUserMessage(assistantMsgId, true);
 
         displayMessageLineByLine(
             assistantMsgId,
@@ -268,7 +274,6 @@ const deleteSession = () => {
             />
 
             <div class="flex-1 flex flex-col overflow-hidden">
-                <!-- Header -->
                 <div class="flex items-center justify-between px-8 py-4 border-b border-slate-200 dark:border-white/5 bg-white/30 dark:bg-transparent backdrop-blur-md">
                     <div class="flex items-center gap-4">
                         <div class="relative">
@@ -288,7 +293,7 @@ const deleteSession = () => {
 
                 <div class="flex-1 flex flex-col h-full overflow-hidden p-2">
                     <ChatMessageList
-                        ref="scroller"
+                        ref="messageListRef"
                         :messages="messages"
                         :loading="loading"
                         :loading-message-id="loadingMessageId"
