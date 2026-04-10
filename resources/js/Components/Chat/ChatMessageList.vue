@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { trans } from 'laravel-vue-i18n';
-import { RotateCcw } from 'lucide-vue-next';
+import { RotateCcw, Download } from 'lucide-vue-next';
 import { useMarkdown } from '@/Composables/useMarkdown.js';
 
 const props = defineProps({
@@ -58,6 +58,38 @@ const formatDateSeparator = (timestamp) => {
         year:  date.getFullYear() !== today.getFullYear() ? 'numeric' : undefined,
     });
 };
+
+function extractTables(content) {
+    if (!content) return [];
+    const tableRegex = /(\|.+\|[\r\n]+\|[-| :]+\|[\r\n]+(?:\|.+\|[\r\n]*)+)/g;
+    return [...content.matchAll(tableRegex)].map(m => m[0].trim());
+}
+
+function parseTableToRows(tableMarkdown) {
+    const lines = tableMarkdown.split('\n').filter(l => l.trim());
+    const rows = [];
+    for (const line of lines) {
+        if (/^\|[-| :]+\|$/.test(line.trim())) continue;
+        const cells = line.split('|').map(c => c.trim()).filter((_, i, arr) => i > 0 && i < arr.length - 1);
+        rows.push(cells);
+    }
+    return rows;
+}
+
+function exportTableAsCsv(tableMarkdown, index) {
+    const rows = parseTableToRows(tableMarkdown);
+    const csv  = rows.map(row =>
+        row.map(cell => `"${cell.replace(/"/g, '""')}"`).join(',')
+    ).join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `tabla-${index + 1}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
 </script>
 
 <template>
@@ -144,11 +176,24 @@ const formatDateSeparator = (timestamp) => {
                     </div>
 
                     <!-- Markdown estático -->
-                    <div
-                        v-else-if="item.content"
-                        class="prose-valerian text-sm leading-relaxed"
-                        v-html="renderMarkdown(item.content)"
-                    />
+                    <template v-else-if="item.content">
+                        <div
+                            class="prose-valerian text-sm leading-relaxed"
+                            v-html="renderMarkdown(item.content)"
+                        />
+
+                        <template v-for="(table, tIdx) in extractTables(item.content)" :key="`table-export-${item.id}-${tIdx}`">
+                            <div class="mt-1">
+                                <button
+                                    @click="exportTableAsCsv(table, tIdx)"
+                                    class="flex items-center gap-1.5 text-xs text-slate-400 hover:text-[#00aeef] dark:hover:text-[#00aeef] transition-colors"
+                                >
+                                    <Download class="w-3.5 h-3.5" />
+                                    {{ $t('Export table') }}{{ extractTables(item.content).length > 1 ? ` ${tIdx + 1}` : '' }}
+                                </button>
+                            </div>
+                        </template>
+                    </template>
 
                     <!-- Suggestions -->
                     <div

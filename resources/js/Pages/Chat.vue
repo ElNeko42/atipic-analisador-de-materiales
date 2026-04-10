@@ -9,7 +9,6 @@ import ChatMessageList from '@/Components/Chat/ChatMessageList.vue';
 import ChatInput from '@/Components/Chat/ChatInput.vue';
 import EditSessionModal from '@/Components/Chat/EditSessionModal.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
-import { Download } from 'lucide-vue-next';
 import { useChatScroll } from '@/Composables/useChatScroll';
 import { useChatFormatting } from '@/Composables/useChatFormatting';
 import { useChatSession } from '@/Composables/useChatSession';
@@ -274,7 +273,7 @@ const deleteSession = () => {
             />
 
             <div class="flex-1 flex flex-col overflow-hidden">
-                <div class="flex items-center justify-between px-8 py-4 border-b border-slate-200 dark:border-white/5 bg-white/30 dark:bg-transparent backdrop-blur-md">
+                <div class="flex items-center px-8 py-4 border-b border-slate-200 dark:border-white/5 bg-white/30 dark:bg-transparent backdrop-blur-md">
                     <div class="flex items-center gap-4">
                         <div class="relative">
                             <img :alt="agent.description" class="h-12 w-12 rounded-xl object-cover ring-2 ring-white/10" :src="agent.avatar">
@@ -285,10 +284,6 @@ const deleteSession = () => {
                             <p class="text-xs text-[#64748b] font-medium mt-1">{{ agent.description }}</p>
                         </div>
                     </div>
-                    <button class="flex h-10 px-4 items-center gap-2 rounded-xl bg-[#00aeef]/10 dark:bg-white/5 hover:bg-[#00aeef]/20 dark:hover:bg-white/10 transition-colors text-[#00aeef] dark:text-slate-200 border border-[#00aeef]/20 dark:border-white/5 cursor-not-allowed shadow-sm dark:shadow-none">
-                        <Download class="w-4 h-4" />
-                        <span class="text-xs font-bold">{{ $t('Export') }}</span>
-                    </button>
                 </div>
 
                 <div class="flex-1 flex flex-col h-full overflow-hidden p-2">
