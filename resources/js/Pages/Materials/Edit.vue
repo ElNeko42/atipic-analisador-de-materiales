@@ -18,7 +18,7 @@ const form = useForm({
     color: props.material.color || '',
     dimensions: props.material.dimensions || '',
     unit: props.material.unit || 'ud.',
-    tags: props.material.tags ? props.material.tags.join(', ') : '',
+    tags: Array.isArray(props.material.tags) ? props.material.tags.join(', ') : (props.material.tags ?? ''),
 });
 
 const unsavedChanges = useUnsavedChanges(form);
