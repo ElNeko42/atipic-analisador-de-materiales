@@ -381,7 +381,7 @@ const deleteSession = async () => {
             </h2>
         </template>
 
-        <div class="flex flex-col md:flex-row h-[calc(100dvh-65px)] overflow-hidden">
+        <div class="flex flex-col md:flex-row h-[calc(100dvh-65px)] overflow-hidden bg-slate-100 dark:bg-transparent">
 
             <ImportSidebar :sessions="sessions" :current-session-id="sessionId" @new-import="createNewImport"
                 @delete="confirmDeletion" />
@@ -389,10 +389,10 @@ const deleteSession = async () => {
             <div class="flex-1 flex flex-col overflow-hidden">
 
                 <div
-                    class="flex items-center gap-4 px-4 md:px-8 py-4 border-b border-slate-200 dark:border-white/5 bg-white/30 dark:bg-transparent backdrop-blur-md shrink-0">
+                    class="flex items-center gap-4 px-4 md:px-8 py-4 border-b border-slate-200 dark:border-white/5 bg-white dark:bg-transparent shadow-sm dark:shadow-none shrink-0">
                     <div class="relative shrink-0">
                         <img :alt="agent.description" :src="agent.avatar"
-                            class="h-12 w-12 rounded-xl object-cover ring-2 ring-white/10">
+                            class="h-12 w-12 rounded-xl object-cover ring-2 ring-slate-200 dark:ring-white/10">
                         <div
                             class="absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full bg-emerald-500 border-2 border-white dark:border-[#0f172a]">
                         </div>
@@ -411,7 +411,7 @@ const deleteSession = async () => {
                                     class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                                 <input v-model="searchFilter" type="text"
                                     :placeholder="$t('Filter by material name...')"
-                                    class="w-full h-9 pl-9 pr-8 text-sm rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400/60 outline-none transition-all" />
+                                    class="w-full h-9 pl-9 pr-8 text-sm rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400/60 outline-none transition-all" />
                                 <button v-if="searchFilter" @click="searchFilter = ''"
                                     class="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-600 transition-colors cursor-pointer">
                                     <X class="w-3.5 h-3.5" />
@@ -419,7 +419,7 @@ const deleteSession = async () => {
                             </div>
                         </div>
                         <button v-if="importResultsRef?.showScrollTop" @click="importResultsRef?.scrollToTop()"
-                            class="shrink-0 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-all cursor-pointer"
+                            class="shrink-0 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-all cursor-pointer"
                             :title="$t('Scroll to top')">
                             <ArrowUp class="w-4 h-4" />
                         </button>
@@ -432,13 +432,13 @@ const deleteSession = async () => {
                     </template>
                 </div>
 
-                <div v-if="currentView === 'upload'" class="flex-1 flex flex-col overflow-y-auto">
+                <div v-if="currentView === 'upload'" class="flex-1 flex flex-col overflow-y-auto bg-slate-50 dark:bg-transparent">
                     <div class="flex-1 flex items-center justify-center px-4 py-8">
                         <div class="w-full max-w-xl">
 
                             <div class="text-center mb-8">
                                 <div
-                                    class="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-indigo-50 dark:bg-indigo-950/40">
+                                    class="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-950/40">
                                     <CloudUpload class="h-10 w-10 text-indigo-500 dark:text-indigo-400" />
                                 </div>
                                 <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100">
@@ -453,7 +453,7 @@ const deleteSession = async () => {
                             <div class="relative rounded-2xl border-2 border-dashed transition-all duration-200 cursor-pointer"
                                 :class="isDragging
                                     ? 'border-indigo-400 bg-indigo-50/60 dark:bg-indigo-950/30 scale-[1.01]'
-                                    : 'border-slate-300 dark:border-white/15 bg-white/50 dark:bg-white/[0.02] hover:border-indigo-300 dark:hover:border-indigo-600/40 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20'"
+                                    : 'border-slate-300 dark:border-white/15 bg-white dark:bg-white/[0.02] hover:border-indigo-300 dark:hover:border-indigo-600/40 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20'"
                                 @click="triggerFileInput" @dragenter="onDragEnter" @dragover="onDragOver"
                                 @dragleave="onDragLeave" @drop="onDrop">
                                 <input type="file" ref="fileInput" class="hidden" accept=".xlsx,.xls,.pdf,.csv" multiple
@@ -461,7 +461,7 @@ const deleteSession = async () => {
 
                                 <div v-if="selectedFiles.length === 0"
                                     class="flex flex-col items-center justify-center py-12 px-6">
-                                    <FileText class="h-12 w-12 text-slate-300 dark:text-slate-600 mb-4" />
+                                    <FileText class="h-12 w-12 text-slate-400 dark:text-slate-600 mb-4" />
                                     <p class="text-sm font-medium text-slate-600 dark:text-slate-300 text-center">
                                         {{ $t('Select or drag PDFs here') }}
                                     </p>
@@ -472,7 +472,7 @@ const deleteSession = async () => {
 
                                 <div v-else class="p-4 flex flex-col" @click.stop>
                                     <div
-                                        class="flex items-center justify-between px-1 pb-2 border-b border-slate-100 dark:border-white/5 mb-2">
+                                        class="flex items-center justify-between px-1 pb-2 border-b border-slate-200 dark:border-white/5 mb-2">
                                         <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">
                                             {{ selectedFiles.length }} {{ selectedFiles.length === 1 ? $t('file ready')
                                             :
@@ -489,8 +489,8 @@ const deleteSession = async () => {
                                             class="flex items-center gap-3 px-4 py-3 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 group transition-all hover:shadow-sm">
                                             <div class="shrink-0 flex h-10 w-10 items-center justify-center rounded-lg text-xs font-bold uppercase"
                                                 :class="{
-                                                    'bg-red-50 dark:bg-red-950/30 text-red-500': fileExtension(file.name) === 'pdf',
-                                                    'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600': ['xlsx', 'xls', 'csv'].includes(fileExtension(file.name)),
+                                                    'bg-red-100 dark:bg-red-950/30 text-red-500': fileExtension(file.name) === 'pdf',
+                                                    'bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600': ['xlsx', 'xls', 'csv'].includes(fileExtension(file.name)),
                                                 }">
                                                 {{ fileExtension(file.name) }}
                                             </div>
@@ -543,7 +543,7 @@ const deleteSession = async () => {
                     </div>
                 </div>
 
-                <div v-else-if="currentView === 'processing'" class="flex-1 flex flex-col overflow-y-auto">
+                <div v-else-if="currentView === 'processing'" class="flex-1 flex flex-col overflow-y-auto bg-slate-50 dark:bg-transparent">
                     <div class="flex-1 flex items-center justify-center px-4 py-8">
                         <div class="flex flex-col items-center gap-4 w-full max-w-xl">
                             <ImportProgress :files="progressFiles" :status="progressStatus" />
@@ -551,15 +551,15 @@ const deleteSession = async () => {
                     </div>
                 </div>
 
-                <div v-else-if="currentView === 'results'" class="flex-1 overflow-y-auto px-4 md:px-8 py-6">
+                <div v-else-if="currentView === 'results'" class="flex-1 overflow-y-auto px-4 md:px-8 py-6 bg-slate-50 dark:bg-transparent">
                     <div v-if="failedFiles.length"
-                        class="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30">
+                        class="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3.5 rounded-xl bg-amber-100/80 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-800/30">
                         <AlertTriangle class="w-5 h-5 text-amber-500 shrink-0" />
                         <div class="flex-1 min-w-0">
                             <p class="text-sm font-semibold text-amber-800 dark:text-amber-300">
                                 {{ failedFiles.length }} {{ failedFiles.length === 1 ? $t('file failed to process') : $t('files failed to process') }}
                             </p>
-                            <p class="text-xs text-amber-600 dark:text-amber-400 mt-0.5 truncate">
+                            <p class="text-xs text-amber-700 dark:text-amber-400 mt-0.5 truncate">
                                 {{failedFiles.map(f => f.name).join(', ')}}
                             </p>
                         </div>
@@ -575,10 +575,10 @@ const deleteSession = async () => {
                         @save="saveResults" @clear-error="serverError = null" />
                 </div>
 
-                <div v-else-if="currentView === 'saved'" class="flex-1 flex items-center justify-center px-4 py-8">
+                <div v-else-if="currentView === 'saved'" class="flex-1 flex items-center justify-center px-4 py-8 bg-slate-50 dark:bg-transparent">
                     <div class="text-center max-w-md">
                         <div
-                            class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40">
+                            class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-950/40">
                             <CheckCircle class="h-10 w-10 text-emerald-500" />
                         </div>
                         <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-2">
@@ -590,27 +590,27 @@ const deleteSession = async () => {
 
                         <div v-if="saveSummary" class="grid grid-cols-2 gap-3 mb-8 text-left">
                             <div v-if="saveSummary.providers_created"
-                                class="px-4 py-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30">
+                                class="px-4 py-3 rounded-xl bg-emerald-100/70 dark:bg-emerald-950/20 border border-emerald-300 dark:border-emerald-800/30">
                                 <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{
                                     saveSummary.providers_created }}</p>
                                 <p class="text-xs text-emerald-700 dark:text-emerald-300">{{ $t('providers created') }}
                                 </p>
                             </div>
                             <div v-if="saveSummary.providers_updated"
-                                class="px-4 py-3 rounded-xl bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/30">
+                                class="px-4 py-3 rounded-xl bg-blue-100/70 dark:bg-blue-950/20 border border-blue-300 dark:border-blue-800/30">
                                 <p class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{
                                     saveSummary.providers_updated
                                     }}</p>
                                 <p class="text-xs text-blue-700 dark:text-blue-300">{{ $t('providers updated') }}</p>
                             </div>
                             <div v-if="saveSummary.materials_created"
-                                class="px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30">
+                                class="px-4 py-3 rounded-xl bg-amber-100/70 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-800/30">
                                 <p class="text-2xl font-bold text-amber-600 dark:text-amber-400">{{
                                     saveSummary.materials_created }}</p>
                                 <p class="text-xs text-amber-700 dark:text-amber-300">{{ $t('materials created') }}</p>
                             </div>
                             <div v-if="saveSummary.materials_linked"
-                                class="px-4 py-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800/30">
+                                class="px-4 py-3 rounded-xl bg-indigo-100/70 dark:bg-indigo-950/20 border border-indigo-300 dark:border-indigo-800/30">
                                 <p class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">{{
                                     saveSummary.materials_linked }}</p>
                                 <p class="text-xs text-indigo-700 dark:text-indigo-300">{{ $t('materials linked') }}</p>

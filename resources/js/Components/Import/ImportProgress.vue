@@ -57,8 +57,8 @@ const fileExtension = (name) => {
         <div class="text-center mb-6">
             <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full"
                 :class="isFinished
-                    ? 'bg-emerald-50 dark:bg-emerald-950/40'
-                    : 'bg-indigo-50 dark:bg-indigo-950/40'">
+                    ? 'bg-emerald-100 dark:bg-emerald-950/40'
+                    : 'bg-indigo-100 dark:bg-indigo-950/40'">
                 <Package v-if="isFinished" class="h-8 w-8 text-emerald-500 dark:text-emerald-400" />
                 <Loader2 v-else class="h-8 w-8 text-indigo-500 dark:text-indigo-400 animate-spin" />
             </div>
@@ -102,11 +102,11 @@ const fileExtension = (name) => {
                 :key="file.index"
                 class="flex items-center gap-3 px-4 py-3 rounded-xl border transition-all"
                 :class="{
-                    'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/30': file.status === 'completed',
-                    'bg-red-50/50 dark:bg-red-950/20 border-red-200 dark:border-red-800/30': file.status === 'error',
-                    'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/30': file.status === 'processing' && file.attempt > 1,
-                    'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10': file.status === 'processing' && !(file.attempt > 1),
-                    'bg-slate-50 dark:bg-white/[0.02] border-slate-200 dark:border-white/10': !['completed','error','processing'].includes(file.status),
+                    'bg-emerald-50 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800/30': file.status === 'completed',
+                    'bg-red-50 dark:bg-red-950/20 border-red-300 dark:border-red-800/30': file.status === 'error',
+                    'bg-amber-50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800/30': file.status === 'processing' && file.attempt > 1,
+                    'bg-white dark:bg-white/5 border-slate-300 dark:border-white/10 shadow-sm': file.status === 'processing' && !(file.attempt > 1),
+                    'bg-slate-100 dark:bg-white/[0.02] border-slate-200 dark:border-white/10': !['completed','error','processing'].includes(file.status),
                 }"
             >
                 <div class="shrink-0 flex h-9 w-9 items-center justify-center rounded-lg text-[10px] font-bold uppercase"
@@ -121,7 +121,7 @@ const fileExtension = (name) => {
                     <p class="text-sm font-medium text-slate-700 dark:text-slate-200 truncate">
                         {{ file.file_name }}
                     </p>
-                    <p v-if="file.status === 'completed' && file.provider_name" class="text-xs text-slate-400 dark:text-slate-500 truncate">
+                    <p v-if="file.status === 'completed' && file.provider_name" class="text-xs text-slate-500 dark:text-slate-500 truncate">
                         {{ file.provider_name }}
                         <span v-if="file.total_materials"> · {{ file.total_materials }} {{ $t('materials') }}</span>
                     </p>

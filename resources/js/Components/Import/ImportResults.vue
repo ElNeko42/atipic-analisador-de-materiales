@@ -568,8 +568,8 @@ const closeDropdown = (rIdx, mIdx) => {
     }, 200);
 };
 
-const inputClass = 'w-full min-w-0 h-8 px-2.5 text-sm rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400/60 outline-none transition-all';
-const inputSmClass = 'w-full min-w-0 h-8 px-2 text-sm text-right rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 outline-none transition-all tabular-nums';
+const inputClass = 'w-full min-w-0 h-8 px-2.5 text-sm rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400/60 outline-none transition-all';
+const inputSmClass = 'w-full min-w-0 h-8 px-2 text-sm text-right rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 outline-none transition-all tabular-nums';
 const unitOptions = ['ud', 'metro', 'm2', 'm3', 'kg', 'g', 'l', 'ml', 'cm', 'mm', 'rollo', 'caja', 'palet', 'saco', 'bobina', 'bote', 'par','micro', 'pack', 'set', 'otro'];
 
 const showScrollTop = ref(false);
@@ -616,7 +616,7 @@ onBeforeUnmount(() => {
         </Transition>
 
         <div v-if="serverError"
-            class="flex items-start gap-3 px-4 py-3 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30">
+            class="flex items-start gap-3 px-4 py-3 rounded-xl bg-red-100/70 dark:bg-red-950/20 border border-red-300 dark:border-red-800/30">
             <AlertTriangle class="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
             <div class="flex-1 min-w-0">
                 <p class="text-sm font-medium text-red-700 dark:text-red-300">{{ $t('Error saving import') }}</p>
@@ -629,7 +629,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-if="Object.keys(errors).length > 0"
-            class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30">
+            class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-100/70 dark:bg-red-950/20 border border-red-300 dark:border-red-800/30">
             <AlertTriangle class="w-4 h-4 text-red-500 shrink-0" />
             <p class="text-xs text-red-600 dark:text-red-400">
                 {{ $t('Please fill in all required fields marked with') }} <span class="font-bold">*</span>
@@ -656,14 +656,14 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-for="{ result, rIdx } in filteredResults" :key="rIdx"
-            class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] overflow-hidden">
+            class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] overflow-hidden shadow-sm dark:shadow-none">
             <div @click="toggleExpanded(rIdx)"
                 class="flex flex-col sm:flex-row sm:items-center gap-4 px-4 sm:px-6 py-4 cursor-pointer hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors">
                 <div class="flex items-center gap-3 flex-1 min-w-0">
                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" :class="{
-                        'bg-red-50 dark:bg-red-950/30': fileExtension(result.metadata?.fileName) === 'pdf',
-                        'bg-emerald-50 dark:bg-emerald-950/30': ['xlsx', 'xls', 'csv'].includes(fileExtension(result.metadata?.fileName)),
-                        'bg-indigo-50 dark:bg-indigo-950/30': !['pdf', 'xlsx', 'xls', 'csv'].includes(fileExtension(result.metadata?.fileName)),
+                        'bg-red-100 dark:bg-red-950/30': fileExtension(result.metadata?.fileName) === 'pdf',
+                        'bg-emerald-100 dark:bg-emerald-950/30': ['xlsx', 'xls', 'csv'].includes(fileExtension(result.metadata?.fileName)),
+                        'bg-indigo-100 dark:bg-indigo-950/30': !['pdf', 'xlsx', 'xls', 'csv'].includes(fileExtension(result.metadata?.fileName)),
                     }">
                         <FileText class="w-5 h-5" :class="{
                             'text-red-500': fileExtension(result.metadata?.fileName) === 'pdf',
@@ -680,7 +680,7 @@ onBeforeUnmount(() => {
                         </span>
                     </div>
                     <button v-if="previewUrl(result)" @click="openPreview($event, result)"
-                        class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                        class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-white/10 text-slate-500 dark:text-slate-400 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
                         :title="$t('View document')">
                         <ExternalLink class="w-3.5 h-3.5" />
                         <span class="hidden sm:inline">{{ $t('View') }}</span>
@@ -688,12 +688,12 @@ onBeforeUnmount(() => {
                 </div>
                 <div class="flex items-center gap-2 pl-12 sm:pl-0">
                     <button v-if="registeredMaterials(result).length" @click.stop="scrollToSection(rIdx, 'registered')"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 text-xs font-medium hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition-colors cursor-pointer">
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 text-xs font-medium hover:bg-emerald-200 dark:hover:bg-emerald-950/50 transition-colors cursor-pointer">
                         <CheckCircle class="w-3 h-3" />
                         {{ registeredMaterials(result).length }} {{ $t('matched') }}
                     </button>
                     <button v-if="newMaterials(result).length" @click.stop="scrollToSection(rIdx, 'new')"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 text-xs font-medium hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors cursor-pointer">
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 text-xs font-medium hover:bg-amber-200 dark:hover:bg-amber-950/50 transition-colors cursor-pointer">
                         <AlertTriangle class="w-3 h-3" />
                         {{ newMaterials(result).length }} {{ $t('new') }}
                     </button>
@@ -704,7 +704,7 @@ onBeforeUnmount(() => {
 
             <div v-if="result.expanded">
                 <div
-                    class="px-4 sm:px-6 py-4 border-t border-violet-200/60 dark:border-violet-900/40 bg-violet-100/60 dark:bg-violet-950/30">
+                    class="px-4 sm:px-6 py-4 border-t border-violet-300/80 dark:border-violet-900/40 bg-violet-100 dark:bg-violet-950/30">
                     <div class="flex items-center gap-2 mb-3">
                         <Building2 class="w-6 h-6 text-violet-700 dark:text-violet-300" />
                         <span
@@ -718,7 +718,6 @@ onBeforeUnmount(() => {
                             {{ $t('Registered') }}
                         </span>
 
-                        <!-- Secondary: linked chip + unlink button -->
                         <template v-if="!isPrimaryProvider(rIdx)">
                             <div class="flex items-center gap-1.5 shrink-0">
                                 <span
@@ -727,7 +726,7 @@ onBeforeUnmount(() => {
                                     {{ $t('Linked to') }} {{ getMasterName(rIdx) }}
                                 </span>
                                 <button @click.stop="unmergeProvider(rIdx)"
-                                    class="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-slate-500 dark:text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 border border-slate-200 dark:border-white/10 transition-colors cursor-pointer"
+                                    class="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-slate-500 dark:text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 border border-slate-300 dark:border-white/10 transition-colors cursor-pointer"
                                     :title="$t('Unlink provider')">
                                     <Unlink class="w-3 h-3" />
                                     {{ $t('Unlink') }}
@@ -735,19 +734,18 @@ onBeforeUnmount(() => {
                             </div>
                         </template>
 
-                        <!-- Primary: merge button (only if there are other providers) -->
                         <template v-else-if="editableResults.length > 1">
                             <div class="relative shrink-0">
                                 <button @click.stop="toggleMergeMenu(rIdx)"
-                                    class="flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 border border-slate-200 dark:border-white/10 transition-colors cursor-pointer"
+                                    class="flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 border border-slate-300 dark:border-white/10 transition-colors cursor-pointer"
                                     :title="$t('Link to another provider')">
                                     <GitMerge class="w-3.5 h-3.5" />
                                     {{ $t('Same as...') }}
                                 </button>
                                 <div v-if="showProviderMergeMenu[rIdx]" @click.stop
-                                    class="absolute right-0 top-full mt-1 z-50 w-[320px] rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-black/30 overflow-hidden">
+                                    class="absolute right-0 top-full mt-1 z-50 w-[320px] rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl shadow-slate-300/40 dark:shadow-black/30 overflow-hidden">
                                     <div v-if="otherProviders(rIdx).length">
-                                        <div class="px-3 py-2 border-b border-slate-100 dark:border-white/5">
+                                        <div class="px-3 py-2 border-b border-slate-200 dark:border-white/5">
                                             <p
                                                 class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                                                 {{ $t('From this import') }}</p>
@@ -765,7 +763,7 @@ onBeforeUnmount(() => {
                                         </div>
                                     </div>
 
-                                    <div class="px-3 py-2 border-b border-t border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02]">
+                                    <div class="px-3 py-2 border-b border-t border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-white/[0.02]">
                                         <p
                                             class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
                                             {{ $t('Search in database') }}</p>
@@ -777,7 +775,7 @@ onBeforeUnmount(() => {
                                                 @input="onProviderSearchInput(rIdx)"
                                                 @click.stop
                                                 :placeholder="$t('Search by name, NIF or email...')"
-                                                class="w-full min-w-0 h-8 pl-8 pr-8 text-xs rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-indigo-400/30 focus:border-indigo-400 outline-none transition-all" />
+                                                class="w-full min-w-0 h-8 pl-8 pr-8 text-xs rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-indigo-400/30 focus:border-indigo-400 outline-none transition-all" />
                                             <Loader2 v-if="getProviderSearchState(rIdx).isSearching"
                                                 class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-indigo-400 animate-spin" />
                                         </div>
@@ -788,7 +786,7 @@ onBeforeUnmount(() => {
                                             v-for="dbp in getProviderSearchState(rIdx).results"
                                             :key="dbp.id"
                                             @mousedown.prevent="selectDbProvider(rIdx, dbp)"
-                                            class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0 cursor-pointer">
+                                            class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors border-b border-slate-200 dark:border-white/5 last:border-0 cursor-pointer">
                                             <Building2 class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                                             <div class="min-w-0 flex-1">
                                                 <p
@@ -809,7 +807,7 @@ onBeforeUnmount(() => {
                                         {{ $t('Type at least 2 characters to search') }}
                                     </div>
 
-                                    <div class="px-3 py-2 border-t border-slate-100 dark:border-white/5">
+                                    <div class="px-3 py-2 border-t border-slate-200 dark:border-white/5">
                                         <button @click.stop="toggleMergeMenu(rIdx)"
                                             class="text-[11px] text-slate-400 hover:text-slate-600 transition-colors cursor-pointer">{{
                                             $t('Cancel')
@@ -862,8 +860,8 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div v-if="registeredMaterials(result).length" :id="`section-${rIdx}-registered`"
-                    class="border-t border-slate-100 dark:border-white/5">
-                    <div class="px-4 sm:px-6 py-3 flex items-center gap-2 bg-emerald-50/50 dark:bg-emerald-950/10">
+                    class="border-t border-slate-200 dark:border-white/5">
+                    <div class="px-4 sm:px-6 py-3 flex items-center gap-2 bg-emerald-100/80 dark:bg-emerald-950/10">
                         <CheckCircle class="w-4 h-4 text-emerald-500" />
                         <span
                             class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
@@ -873,11 +871,11 @@ onBeforeUnmount(() => {
                     </div>
 
                     <div v-if="filteredRegisteredMaterials(result).length"
-                        class="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
+                        class="divide-y divide-slate-200 dark:divide-white/[0.06]">
                         <div v-for="(mat, matLocalIdx) in filteredRegisteredMaterials(result)" :key="mat.index" :class="matLocalIdx % 2 === 0
                             ? 'bg-white dark:bg-transparent'
-                            : 'bg-slate-100 dark:bg-white/[0.05]'"
-                            class="px-4 sm:px-6 py-4 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/10 transition-colors group/row">
+                            : 'bg-slate-50 dark:bg-white/[0.05]'"
+                            class="px-4 sm:px-6 py-4 hover:bg-indigo-50 dark:hover:bg-indigo-950/10 transition-colors group/row">
                             <div class="flex flex-col sm:flex-row gap-3 items-start">
                                 <div class="flex-1 space-y-3 w-full min-w-0">
                                     <div v-if="mat.manual" class="flex items-center gap-2">
@@ -933,9 +931,9 @@ onBeforeUnmount(() => {
                                                 }}</label>
                                             <div class="flex gap-1 w-full">
                                                 <input v-model.number="mat.quantity" type="number" step="0.01"
-                                                    class="flex-1 min-w-0 w-full h-8 px-2 text-sm text-right rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 outline-none tabular-nums" />
+                                                    class="flex-1 min-w-0 w-full h-8 px-2 text-sm text-right rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 outline-none tabular-nums" />
                                                 <select v-model="mat.unit"
-                                                    class="w-[4.5rem] sm:w-[5rem] shrink-0 min-w-0 h-8 px-1 text-xs rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none cursor-pointer">
+                                                    class="w-[4.5rem] sm:w-[5rem] shrink-0 min-w-0 h-8 px-1 text-xs rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none cursor-pointer">
                                                     <option v-for="u in unitOptions" :key="u" :value="u"
                                                         class="bg-white dark:bg-slate-800">{{ u }}</option>
                                                 </select>
@@ -978,7 +976,7 @@ onBeforeUnmount(() => {
                                                             :placeholder="mat.name || mat.provider_description || $t('New material name...')"
                                                             :class="hasError(`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`)
                                                                 ? 'w-full min-w-0 h-8 pl-8 pr-3 text-xs rounded-lg border-2 border-red-400 dark:border-red-500 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-red-400/20 outline-none transition-all'
-                                                                : 'w-full min-w-0 h-8 pl-8 pr-3 text-xs rounded-lg border-2 border-amber-200 dark:border-amber-700/40 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-amber-400/30 focus:border-amber-400 outline-none transition-all'"
+                                                                : 'w-full min-w-0 h-8 pl-8 pr-3 text-xs rounded-lg border-2 border-amber-300 dark:border-amber-700/40 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-amber-400/30 focus:border-amber-400 outline-none transition-all'"
                                                             @input="clearError(`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`)" />
                                                     </div>
                                                 </div>
@@ -987,7 +985,7 @@ onBeforeUnmount(() => {
                                             <template v-else>
                                                 <template v-if="!isEditingMatch(rIdx, globalIdx(rIdx, mat))">
                                                     <div
-                                                        class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 min-h-[2rem]">
+                                                        class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-100/70 dark:bg-emerald-950/20 border border-emerald-300 dark:border-emerald-800/30 min-h-[2rem]">
                                                         <CheckCircle class="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                                                         <span
                                                             class="text-xs text-emerald-700 dark:text-emerald-300 flex-1 flex items-center gap-2 min-w-0">
@@ -1009,7 +1007,7 @@ onBeforeUnmount(() => {
 
                                                 <template v-else>
                                                     <div
-                                                        class="rounded-xl border border-indigo-200 dark:border-indigo-700/40 bg-indigo-50/40 dark:bg-indigo-950/10 p-3 space-y-2 relative z-10">
+                                                        class="rounded-xl border border-indigo-300 dark:border-indigo-700/40 bg-indigo-50 dark:bg-indigo-950/10 p-3 space-y-2 relative z-10">
                                                         <p
                                                             class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
                                                             <Pencil class="w-3 h-3" />
@@ -1023,9 +1021,9 @@ onBeforeUnmount(() => {
                                                                 class="w-full text-left px-3 py-2 rounded-lg border-2 transition-all flex items-start gap-2.5 group/match cursor-pointer"
                                                                 :class="mat.selected_match === match.id
                                                                     ? 'border-emerald-400 dark:border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30'
-                                                                    : 'border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 hover:border-indigo-300 dark:hover:border-indigo-600/50 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20'">
+                                                                    : 'border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 hover:border-indigo-300 dark:hover:border-indigo-600/50 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20'">
                                                                 <div class="shrink-0 mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors"
-                                                                    :class="mat.selected_match === match.id ? 'border-emerald-500 bg-emerald-500' : 'border-slate-300 dark:border-white/20 group-hover/match:border-indigo-400'">
+                                                                    :class="mat.selected_match === match.id ? 'border-emerald-500 bg-emerald-500' : 'border-slate-400 dark:border-white/20 group-hover/match:border-indigo-400'">
                                                                     <div v-if="mat.selected_match === match.id"
                                                                         class="w-1.5 h-1.5 rounded-full bg-white"></div>
                                                                 </div>
@@ -1058,19 +1056,19 @@ onBeforeUnmount(() => {
                                                                     @focus="getSearchState(rIdx, globalIdx(rIdx, mat)).showDropdown = getSearchState(rIdx, globalIdx(rIdx, mat)).results.length > 0"
                                                                     @blur="closeDropdown(rIdx, globalIdx(rIdx, mat))"
                                                                     :placeholder="$t('Search materials...')"
-                                                                    class="w-full min-w-0 h-8 pl-8 pr-8 text-xs rounded-lg border-2 border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-indigo-400/30 focus:border-indigo-400 outline-none transition-all" />
+                                                                    class="w-full min-w-0 h-8 pl-8 pr-8 text-xs rounded-lg border-2 border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-indigo-400/30 focus:border-indigo-400 outline-none transition-all" />
                                                                 <Loader2
                                                                     v-if="getSearchState(rIdx, globalIdx(rIdx, mat)).isSearching"
                                                                     class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-indigo-400 animate-spin" />
                                                             </div>
 
                                                             <div v-if="getSearchState(rIdx, globalIdx(rIdx, mat)).showDropdown"
-                                                                class="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl">
+                                                                class="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl shadow-slate-300/40 dark:shadow-black/30">
                                                                 <button
                                                                     v-for="searchMat in getSearchState(rIdx, globalIdx(rIdx, mat)).results"
                                                                     :key="searchMat.id"
                                                                     @mousedown.prevent="selectMaterial(rIdx, globalIdx(rIdx, mat), searchMat)"
-                                                                    class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0 cursor-pointer">
+                                                                    class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-colors border-b border-slate-200 dark:border-white/5 last:border-0 cursor-pointer">
                                                                     <Package
                                                                         class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                                                                     <div class="min-w-0 flex-1">
@@ -1132,8 +1130,8 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div v-if="newMaterials(result).length" :id="`section-${rIdx}-new`"
-                    class="border-t border-slate-100 dark:border-white/5">
-                    <div class="px-4 sm:px-6 py-3 flex items-center gap-2 bg-amber-50/50 dark:bg-amber-950/10">
+                    class="border-t border-slate-200 dark:border-white/5">
+                    <div class="px-4 sm:px-6 py-3 flex items-center gap-2 bg-amber-100/80 dark:bg-amber-950/10">
                         <AlertTriangle class="w-4 h-4 text-amber-500" />
                         <span class="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
                             {{ $t('New Materials Detected') }} ({{ filteredNewMaterials(result).length }}<template
@@ -1142,11 +1140,11 @@ onBeforeUnmount(() => {
                     </div>
 
                     <div v-if="filteredNewMaterials(result).length"
-                        class="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
+                        class="divide-y divide-slate-200 dark:divide-white/[0.06]">
                         <div v-for="(mat, matLocalIdx) in filteredNewMaterials(result)" :key="mat.index" :class="matLocalIdx % 2 === 0
                             ? 'bg-white dark:bg-transparent'
-                            : 'bg-slate-100 dark:bg-white/[0.05]'"
-                            class="px-4 sm:px-6 py-4 hover:bg-amber-50/50 dark:hover:bg-amber-950/10 transition-colors group/row">
+                            : 'bg-slate-50 dark:bg-white/[0.05]'"
+                            class="px-4 sm:px-6 py-4 hover:bg-amber-50 dark:hover:bg-amber-950/10 transition-colors group/row">
                             <div class="flex flex-col sm:flex-row gap-3 items-start">
                                 <div class="flex-1 space-y-3 w-full min-w-0">
                                     <div v-if="mat.manual" class="flex items-center gap-2">
@@ -1202,9 +1200,9 @@ onBeforeUnmount(() => {
                                                 }}</label>
                                             <div class="flex gap-1 w-full">
                                                 <input v-model.number="mat.quantity" type="number" step="0.01"
-                                                    class="flex-1 min-w-0 w-full h-8 px-2 text-sm text-right rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 outline-none tabular-nums" />
+                                                    class="flex-1 min-w-0 w-full h-8 px-2 text-sm text-right rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 outline-none tabular-nums" />
                                                 <select v-model="mat.unit"
-                                                    class="w-[4.5rem] sm:w-[5rem] shrink-0 min-w-0 h-8 px-1 text-xs rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none cursor-pointer">
+                                                    class="w-[4.5rem] sm:w-[5rem] shrink-0 min-w-0 h-8 px-1 text-xs rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none cursor-pointer">
                                                     <option v-for="u in unitOptions" :key="u" :value="u"
                                                         class="bg-white dark:bg-slate-800">{{ u }}</option>
                                                 </select>
@@ -1229,7 +1227,7 @@ onBeforeUnmount(() => {
 
                                             <div v-if="mat.action === 'link' && mat.selected_match">
                                                 <div
-                                                    class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 min-h-[2rem]">
+                                                    class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-100/70 dark:bg-emerald-950/20 border border-emerald-300 dark:border-emerald-800/30 min-h-[2rem]">
                                                     <Link2 class="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                                                     <span
                                                         class="text-xs text-emerald-700 dark:text-emerald-300 truncate flex-1">
@@ -1279,7 +1277,7 @@ onBeforeUnmount(() => {
                                                 :placeholder="mat.name || mat.provider_description || $t('New material name...')"
                                                 :class="hasError(`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`)
                                                     ? 'w-full min-w-0 h-8 pl-8 pr-3 text-xs rounded-lg border-2 border-red-400 dark:border-red-500 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-red-400/20 outline-none transition-all'
-                                                    : 'w-full min-w-0 h-8 pl-8 pr-3 text-xs rounded-lg border-2 border-amber-200 dark:border-amber-700/40 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-amber-400/30 focus:border-amber-400 outline-none transition-all'"
+                                                    : 'w-full min-w-0 h-8 pl-8 pr-3 text-xs rounded-lg border-2 border-amber-300 dark:border-amber-700/40 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-amber-400/30 focus:border-amber-400 outline-none transition-all'"
                                                 @input="clearError(`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`)" />
                                         </div>
                                         <p v-if="hasError(`r${rIdx}.m${globalIdx(rIdx, mat)}.proposed_name`)"
@@ -1302,17 +1300,17 @@ onBeforeUnmount(() => {
                                                 @focus="getSearchState(rIdx, globalIdx(rIdx, mat)).showDropdown = getSearchState(rIdx, globalIdx(rIdx, mat)).results.length > 0"
                                                 @blur="closeDropdown(rIdx, globalIdx(rIdx, mat))"
                                                 :placeholder="$t('Search materials...')"
-                                                class="w-full min-w-0 h-8 pl-8 pr-8 text-xs rounded-lg border-2 border-amber-200 dark:border-amber-700/40 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-amber-400/30 focus:border-amber-400 outline-none transition-all" />
+                                                class="w-full min-w-0 h-8 pl-8 pr-8 text-xs rounded-lg border-2 border-amber-300 dark:border-amber-700/40 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-amber-400/30 focus:border-amber-400 outline-none transition-all" />
                                             <Loader2 v-if="getSearchState(rIdx, globalIdx(rIdx, mat)).isSearching"
                                                 class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-amber-400 animate-spin" />
                                         </div>
                                         <div v-if="getSearchState(rIdx, globalIdx(rIdx, mat)).showDropdown"
-                                            class="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-black/30">
+                                            class="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 shadow-xl shadow-slate-300/40 dark:shadow-black/30">
                                             <button
                                                 v-for="searchMat in getSearchState(rIdx, globalIdx(rIdx, mat)).results"
                                                 :key="searchMat.id"
                                                 @mousedown.prevent="selectMaterial(rIdx, globalIdx(rIdx, mat), searchMat)"
-                                                class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-amber-50 dark:hover:bg-amber-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0 cursor-pointer">
+                                                class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-amber-50 dark:hover:bg-amber-950/20 transition-colors border-b border-slate-200 dark:border-white/5 last:border-0 cursor-pointer">
                                                 <Package class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                                                 <div class="min-w-0 flex-1">
                                                     <p
@@ -1355,7 +1353,7 @@ onBeforeUnmount(() => {
                         {{ $t('No materials match the filter') }}
                     </div>
 
-                    <div class="px-4 sm:px-6 py-3 border-t border-slate-100 dark:border-white/5">
+                    <div class="px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-white/5">
                         <button @click="addProviderMaterial(rIdx)"
                             class="flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors cursor-pointer">
                             <Plus class="w-3.5 h-3.5" />
@@ -1364,7 +1362,7 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <div v-if="!newMaterials(result).length" class="border-t border-slate-100 dark:border-white/5">
+                <div v-if="!newMaterials(result).length" class="border-t border-slate-200 dark:border-white/5">
                     <div class="px-4 sm:px-6 py-3">
                         <button @click="addProviderMaterial(rIdx)"
                             class="flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-white/15 text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors cursor-pointer">
@@ -1375,8 +1373,8 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div v-if="!result.materials.length"
-                    class="px-4 sm:px-6 py-8 text-center border-t border-slate-100 dark:border-white/5">
-                    <Package class="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
+                    class="px-4 sm:px-6 py-8 text-center border-t border-slate-200 dark:border-white/5">
+                    <Package class="w-8 h-8 text-slate-400 dark:text-slate-600 mx-auto mb-2" />
                     <p class="text-sm text-slate-400 mb-3">{{ $t('No materials were extracted from this document.') }}
                     </p>
                     <button @click="addProviderMaterial(rIdx)"

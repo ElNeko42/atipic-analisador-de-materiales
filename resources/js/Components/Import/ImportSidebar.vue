@@ -72,14 +72,14 @@ const sessionLabel = (session) => {
     >
         <button
             @click="isCollapsed = !isCollapsed"
-            class="absolute top-6 z-50 hidden md:flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-500 hover:text-indigo-500 dark:hover:text-indigo-400 shadow-md transition-all duration-300"
+            class="absolute top-6 z-50 hidden md:flex h-8 w-8 items-center justify-center rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-indigo-500 dark:hover:text-indigo-400 shadow-md transition-all duration-300"
             :class="isCollapsed ? '-right-10' : '-right-4'"
         >
             <ChevronLeft class="h-4 w-4 transition-transform duration-300" :class="isCollapsed ? 'rotate-180' : ''" />
         </button>
 
         <div
-            class="flex flex-col overflow-hidden h-auto max-h-[35vh] md:max-h-none md:h-full transition-all duration-300 border-b md:border-b-0 md:border-r border-gray-200 dark:border-slate-100/10 bg-gray-50 dark:bg-slate-900/60 dark:backdrop-blur-xl"
+            class="flex flex-col overflow-hidden h-auto max-h-[35vh] md:max-h-none md:h-full transition-all duration-300 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-100/10 bg-slate-100 dark:bg-slate-900/60 dark:backdrop-blur-xl"
             :class="isCollapsed ? 'w-0 p-0 opacity-0' : 'w-full md:w-80 p-4 opacity-100'"
         >
             <div class="flex-1 flex flex-col h-full md:w-[18rem] min-w-[18rem]">
@@ -93,7 +93,7 @@ const sessionLabel = (session) => {
                     </button>
                     <button
                         @click="isCollapsed = !isCollapsed"
-                        class="md:hidden ml-2 p-2 rounded-lg text-gray-400 dark:text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-white/10 transition-all"
+                        class="md:hidden ml-2 p-2 rounded-lg text-slate-400 dark:text-gray-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 transition-all"
                     >
                         <ChevronLeft class="h-5 w-5 transition-transform duration-300" :class="isCollapsed ? 'rotate-180' : ''" />
                     </button>
@@ -111,7 +111,7 @@ const sessionLabel = (session) => {
                                 class="flex-1 px-3 py-3 rounded-xl transition-all pr-10 border mb-1"
                                 :class="session.session_id === currentSessionId
                                     ? 'bg-[#00aeef]/10 text-[#00aeef] border-[#00aeef]/20 shadow-sm shadow-[#00aeef]/5'
-                                    : 'hover:bg-white dark:hover:bg-white/5 text-gray-600 dark:text-gray-400 border-transparent hover:border-gray-200 dark:hover:border-transparent hover:shadow-sm dark:hover:shadow-none'"
+                                    : 'hover:bg-white dark:hover:bg-white/5 text-slate-600 dark:text-gray-400 border-transparent hover:border-slate-200 dark:hover:border-transparent hover:shadow-sm dark:hover:shadow-none'"
                             >
                                 <div class="flex items-center gap-2.5">
                                     <FileText class="w-4 h-4 shrink-0 opacity-50" />
@@ -130,8 +130,8 @@ const sessionLabel = (session) => {
                                 <div class="relative flex items-center justify-center pointer-events-auto">
                                     <button
                                         @click="(e) => toggleMenu(e, session.id)"
-                                        class="py-1 px-0.25 rounded-md text-gray-400 dark:text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-white/10 transition-all z-10"
-                                        :class="activeMenu === session.id ? 'opacity-100 bg-gray-200 dark:bg-white/10' : 'opacity-0 md:group-hover:opacity-100'"
+                                        class="py-1 px-0.25 rounded-md text-slate-400 dark:text-gray-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 transition-all z-10"
+                                        :class="activeMenu === session.id ? 'opacity-100 bg-slate-200 dark:bg-white/10' : 'opacity-0 md:group-hover:opacity-100'"
                                     >
                                         <MoreVertical class="h-5 w-5" />
                                     </button>
@@ -140,7 +140,7 @@ const sessionLabel = (session) => {
 
                             <div
                                 v-if="activeMenu === session.id"
-                                class="absolute right-2 top-10 w-40 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 py-1 z-20 text-gray-700 dark:text-gray-200"
+                                class="absolute right-2 top-10 w-40 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-slate-200 dark:border-gray-700 py-1 z-20 text-slate-700 dark:text-gray-200"
                                 @click.stop
                             >
                                 <button
@@ -154,7 +154,7 @@ const sessionLabel = (session) => {
                         </div>
                     </template>
 
-                    <div v-if="sessions.length === 0" class="text-center p-4 text-gray-500 text-sm italic">
+                    <div v-if="sessions.length === 0" class="text-center p-4 text-slate-500 text-sm italic">
                         {{ $t('No imports yet.') }}
                     </div>
                 </div>
