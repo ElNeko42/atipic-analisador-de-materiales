@@ -213,9 +213,20 @@ class ImportController extends Controller
             'files_processed'   => 0,
         ];
 
+        $lists = [
+            'providers_created' => [],
+            'providers_updated' => [],
+            'materials_created' => [],
+            'materials_linked'  => [],
+        ];
+
         try {
-            DB::transaction(function () use ($results, &$summary) {
-                $resolvedProviders = [];
+            DB::transaction(function () use ($results, &$summary, &$lists) {
+                $resolvedProviders   = [];
+                $createdProvidersMap = [];
+                $updatedProvidersMap = [];
+                $createdMaterialsMap = [];
+                $linkedMaterialsMap  = [];
 
                 foreach ($results as $result) {
                     $provData     = $result['provider'] ?? [];
@@ -232,6 +243,7 @@ class ImportController extends Controller
                         $provider = $resolvedProviders[$cacheKey];
                         $provider->update($this->mapProviderData($provData));
                         $summary['providers_updated']++;
+                        $updatedProvidersMap[$provider->id] = $provider;
                     } else {
                         $provider = null;
 
@@ -254,12 +266,14 @@ class ImportController extends Controller
                             }
                             $provider->update($updateData);
                             $summary['providers_updated']++;
+                            $updatedProvidersMap[$provider->id] = $provider;
                         } else {
                             $provider = Provider::create(array_merge(
                                 $this->mapProviderData($provData),
                                 $nif ? ['nif' => $nif] : []
                             ));
                             $summary['providers_created']++;
+                            $createdProvidersMap[$provider->id] = $provider;
                         }
 
                         if ($cacheKey) {
@@ -281,6 +295,24 @@ class ImportController extends Controller
                         if (in_array($action, ['link', 'search']) && !empty($materialData['selected_match'])) {
                             $materialId = $materialData['selected_match'];
                             $summary['materials_linked']++;
+
+                            $mat = Material::find($materialId);
+                            if ($mat && !isset($linkedMaterialsMap[$materialId])) {
+                                $linkedMaterialsMap[$materialId] = [
+                                    'name'                 => $mat->name,
+                                    'model'                => $mat->model,
+                                    'description'          => $mat->description,
+                                    'color'                => $mat->color,
+                                    'dimensions'           => $mat->dimensions,
+                                    'unit'                 => $mat->unit,
+                                    'provider'             => $provider->name,
+                                    'reference'            => $materialData['reference'] ?? null,
+                                    'provider_description' => $materialData['provider_description'] ?? null,
+                                    'quantity'             => is_numeric($materialData['quantity'] ?? null) ? (float) $materialData['quantity'] : null,
+                                    'discount'             => is_numeric($materialData['discount'] ?? null) ? (float) $materialData['discount'] : null,
+                                    'price'                => is_numeric($materialData['price'] ?? null) ? number_format((float) $materialData['price'], 2) : null,
+                                ];
+                            }
                         } elseif ($action === 'create' || empty($materialData['selected_match'])) {
                             $materialName = trim($materialData['proposed_name'] ?? '')
                                 ?: trim($materialData['name'] ?? '')
@@ -340,6 +372,23 @@ class ImportController extends Controller
 
                                 $materialId = $existingMaterial->id;
                                 $summary['materials_linked']++;
+
+                                if (!isset($linkedMaterialsMap[$materialId])) {
+                                    $linkedMaterialsMap[$materialId] = [
+                                        'name'                 => $existingMaterial->name,
+                                        'model'                => $existingMaterial->model,
+                                        'description'          => $existingMaterial->description,
+                                        'color'                => $existingMaterial->color,
+                                        'dimensions'           => $existingMaterial->dimensions,
+                                        'unit'                 => $existingMaterial->unit,
+                                        'provider'             => $provider->name,
+                                        'reference'            => $materialData['reference'] ?? null,
+                                        'provider_description' => $materialData['provider_description'] ?? null,
+                                        'quantity'             => is_numeric($materialData['quantity'] ?? null) ? (float) $materialData['quantity'] : null,
+                                        'discount'             => is_numeric($materialData['discount'] ?? null) ? (float) $materialData['discount'] : null,
+                                        'price'                => is_numeric($materialData['price'] ?? null) ? number_format((float) $materialData['price'], 2) : null,
+                                    ];
+                                }
                             } else {
                                 $newMaterial = Material::create([
                                     'name'        => $materialName,
@@ -353,6 +402,21 @@ class ImportController extends Controller
 
                                 $materialId = $newMaterial->id;
                                 $summary['materials_created']++;
+
+                                $createdMaterialsMap[$materialId] = [
+                                    'name'                 => $newMaterial->name,
+                                    'model'                => $newMaterial->model,
+                                    'description'          => $newMaterial->description,
+                                    'color'                => $newMaterial->color,
+                                    'dimensions'           => $newMaterial->dimensions,
+                                    'unit'                 => $newMaterial->unit,
+                                    'provider'             => $provider->name,
+                                    'reference'            => $materialData['reference'] ?? null,
+                                    'provider_description' => $materialData['provider_description'] ?? null,
+                                    'quantity'             => is_numeric($materialData['quantity'] ?? null) ? (float) $materialData['quantity'] : null,
+                                    'discount'             => is_numeric($materialData['discount'] ?? null) ? (float) $materialData['discount'] : null,
+                                    'price'                => is_numeric($materialData['price'] ?? null) ? number_format((float) $materialData['price'], 2) : null,
+                                ];
                             }
                         }
 
@@ -373,6 +437,29 @@ class ImportController extends Controller
 
                     $summary['files_processed']++;
                 }
+
+                $lists['providers_created'] = array_values(array_map(fn($p) => [
+                    'name'    => $p->name,
+                    'nif'     => $p->nif,
+                    'email'   => $p->email,
+                    'phone'   => $p->phone,
+                    'address' => $p->address,
+                    'website' => $p->website,
+                    'notes'   => $p->notes,
+                ], $createdProvidersMap));
+
+                $lists['providers_updated'] = array_values(array_map(fn($p) => [
+                    'name'    => $p->name,
+                    'nif'     => $p->nif,
+                    'email'   => $p->email,
+                    'phone'   => $p->phone,
+                    'address' => $p->address,
+                    'website' => $p->website,
+                    'notes'   => $p->notes,
+                ], $updatedProvidersMap));
+
+                $lists['materials_created'] = array_values($createdMaterialsMap);
+                $lists['materials_linked']  = array_values($linkedMaterialsMap);
             });
         } catch (Exception $e) {
             return response()->json([
@@ -386,7 +473,7 @@ class ImportController extends Controller
 
         return response()->json([
             'message' => __('Import saved successfully.'),
-            'summary' => $summary,
+            'summary' => array_merge($summary, ['lists' => $lists]),
         ]);
     }
 

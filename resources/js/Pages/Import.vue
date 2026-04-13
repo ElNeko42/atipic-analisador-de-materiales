@@ -10,6 +10,7 @@ import ImportResults from '@/Components/Import/ImportResults.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import {
     CloudUpload, FileText, Loader2, X, ArrowRight, CheckCircle, Save, Search, ArrowUp, RefreshCw, AlertTriangle,
+    Users, Package, Link2, Building2,
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -43,6 +44,95 @@ const isRetrying = ref(false);
 
 const toast = ref(null);
 let toastTimer = null;
+
+const summaryModal = ref({ open: false, type: null });
+
+const summaryModalConfig = {
+    providers_created: {
+        label: 'providers created',
+        color: 'emerald',
+        icon: 'building',
+        fields: [
+            { key: 'name',    label: 'Name' },
+            { key: 'nif',     label: 'NIF' },
+            { key: 'email',   label: 'Email' },
+            { key: 'phone',   label: 'Phone' },
+            { key: 'address', label: 'Address' },
+            { key: 'website', label: 'Website' },
+            { key: 'notes',   label: 'Notes' },
+        ],
+    },
+    providers_updated: {
+        label: 'providers updated',
+        color: 'blue',
+        icon: 'building',
+        fields: [
+            { key: 'name',    label: 'Name' },
+            { key: 'nif',     label: 'NIF' },
+            { key: 'email',   label: 'Email' },
+            { key: 'phone',   label: 'Phone' },
+            { key: 'address', label: 'Address' },
+            { key: 'website', label: 'Website' },
+            { key: 'notes',   label: 'Notes' },
+        ],
+    },
+    materials_created: {
+        label: 'materials created',
+        color: 'amber',
+        icon: 'package',
+        fields: [
+            { key: 'name',                 label: 'Name' },
+            { key: 'model',                label: 'Model' },
+            { key: 'description',          label: 'Description' },
+            { key: 'color',                label: 'Color' },
+            { key: 'dimensions',           label: 'Dimensions' },
+            { key: 'unit',                 label: 'Unit' },
+            { key: 'provider',             label: 'Provider' },
+            { key: 'reference',            label: 'Reference' },
+            { key: 'provider_description', label: 'Provider description' },
+            { key: 'quantity',             label: 'Qty' },
+            { key: 'discount',             label: 'Discount %' },
+            { key: 'price',                label: 'Price €' },
+        ],
+    },
+    materials_linked: {
+        label: 'materials linked',
+        color: 'indigo',
+        icon: 'link',
+        fields: [
+            { key: 'name',                 label: 'Name' },
+            { key: 'model',                label: 'Model' },
+            { key: 'description',          label: 'Description' },
+            { key: 'color',                label: 'Color' },
+            { key: 'dimensions',           label: 'Dimensions' },
+            { key: 'unit',                 label: 'Unit' },
+            { key: 'provider',             label: 'Provider' },
+            { key: 'reference',            label: 'Reference' },
+            { key: 'provider_description', label: 'Provider description' },
+            { key: 'quantity',             label: 'Qty' },
+            { key: 'discount',             label: 'Discount %' },
+            { key: 'price',                label: 'Price €' },
+        ],
+    },
+};
+
+const openSummaryModal = (type) => {
+    const list = saveSummary.value?.lists?.[type];
+    if (!list?.length) return;
+    summaryModal.value = { open: true, type };
+};
+
+const closeSummaryModal = () => {
+    summaryModal.value = { open: false, type: null };
+};
+
+const currentModalConfig = computed(() =>
+    summaryModal.value.type ? summaryModalConfig[summaryModal.value.type] : null
+);
+
+const currentModalList = computed(() =>
+    summaryModal.value.type ? (saveSummary.value?.lists?.[summaryModal.value.type] ?? []) : []
+);
 
 const showToast = (type, message) => {
     if (toastTimer) clearTimeout(toastTimer);
@@ -575,55 +665,210 @@ const deleteSession = async () => {
                         @save="saveResults" @clear-error="serverError = null" />
                 </div>
 
-                <div v-else-if="currentView === 'saved'" class="flex-1 flex items-center justify-center px-4 py-8 bg-slate-50 dark:bg-transparent">
-                    <div class="text-center max-w-md">
-                        <div
-                            class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-950/40">
-                            <CheckCircle class="h-10 w-10 text-emerald-500" />
-                        </div>
-                        <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-2">
-                            {{ $t('Import saved successfully') }}
-                        </h2>
-                        <p class="text-sm text-slate-500 dark:text-slate-400 mb-8">
-                            {{ $t('The providers and materials have been saved to the database.') }}
-                        </p>
-
-                        <div v-if="saveSummary" class="grid grid-cols-2 gap-3 mb-8 text-left">
-                            <div v-if="saveSummary.providers_created"
-                                class="px-4 py-3 rounded-xl bg-emerald-100/70 dark:bg-emerald-950/20 border border-emerald-300 dark:border-emerald-800/30">
-                                <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{
-                                    saveSummary.providers_created }}</p>
-                                <p class="text-xs text-emerald-700 dark:text-emerald-300">{{ $t('providers created') }}
-                                </p>
+                <div v-else-if="currentView === 'saved'" class="flex-1 overflow-y-auto px-4 py-8 bg-slate-50 dark:bg-transparent">
+                    <div class="max-w-lg mx-auto">
+                        <div class="text-center mb-8">
+                            <div
+                                class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-950/40">
+                                <CheckCircle class="h-10 w-10 text-emerald-500" />
                             </div>
-                            <div v-if="saveSummary.providers_updated"
-                                class="px-4 py-3 rounded-xl bg-blue-100/70 dark:bg-blue-950/20 border border-blue-300 dark:border-blue-800/30">
-                                <p class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{
-                                    saveSummary.providers_updated
-                                    }}</p>
-                                <p class="text-xs text-blue-700 dark:text-blue-300">{{ $t('providers updated') }}</p>
-                            </div>
-                            <div v-if="saveSummary.materials_created"
-                                class="px-4 py-3 rounded-xl bg-amber-100/70 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-800/30">
-                                <p class="text-2xl font-bold text-amber-600 dark:text-amber-400">{{
-                                    saveSummary.materials_created }}</p>
-                                <p class="text-xs text-amber-700 dark:text-amber-300">{{ $t('materials created') }}</p>
-                            </div>
-                            <div v-if="saveSummary.materials_linked"
-                                class="px-4 py-3 rounded-xl bg-indigo-100/70 dark:bg-indigo-950/20 border border-indigo-300 dark:border-indigo-800/30">
-                                <p class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">{{
-                                    saveSummary.materials_linked }}</p>
-                                <p class="text-xs text-indigo-700 dark:text-indigo-300">{{ $t('materials linked') }}</p>
-                            </div>
+                            <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-2">
+                                {{ $t('Import saved successfully') }}
+                            </h2>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">
+                                {{ $t('The providers and materials have been saved to the database.') }}
+                            </p>
                         </div>
 
-                        <button @click="saveSummary = null; router.visit(route('import'))"
-                            class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm hover:bg-indigo-700 transition-all active:scale-[0.98] cursor-pointer">
-                            <CloudUpload class="w-4 h-4" />
-                            {{ $t('New Import') }}
-                        </button>
+                        <div v-if="saveSummary" class="grid grid-cols-2 gap-3 mb-8">
+                            <button v-if="saveSummary.providers_created"
+                                @click="openSummaryModal('providers_created')"
+                                class="group text-left px-4 py-4 rounded-xl bg-emerald-100/70 dark:bg-emerald-950/20 border border-emerald-300 dark:border-emerald-800/30 transition-all hover:bg-emerald-200/70 dark:hover:bg-emerald-950/40 hover:shadow-sm hover:scale-[1.02] active:scale-[0.99] cursor-pointer"
+                                :class="saveSummary.lists?.providers_created?.length ? '' : 'opacity-70 cursor-default'">
+                                <div class="flex items-start justify-between mb-2">
+                                    <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-200 dark:bg-emerald-900/50">
+                                        <Building2 class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                                    </div>
+                                    <span v-if="saveSummary.lists?.providers_created?.length"
+                                        class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        {{ $t('Ver detalle') }} →
+                                    </span>
+                                </div>
+                                <p class="text-3xl font-black text-emerald-600 dark:text-emerald-400">{{ saveSummary.providers_created }}</p>
+                                <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300 mt-0.5">{{ $t('providers created') }}</p>
+                            </button>
+
+                            <button v-if="saveSummary.providers_updated"
+                                @click="openSummaryModal('providers_updated')"
+                                class="group text-left px-4 py-4 rounded-xl bg-blue-100/70 dark:bg-blue-950/20 border border-blue-300 dark:border-blue-800/30 transition-all hover:bg-blue-200/70 dark:hover:bg-blue-950/40 hover:shadow-sm hover:scale-[1.02] active:scale-[0.99] cursor-pointer"
+                                :class="saveSummary.lists?.providers_updated?.length ? '' : 'opacity-70 cursor-default'">
+                                <div class="flex items-start justify-between mb-2">
+                                    <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-200 dark:bg-blue-900/50">
+                                        <Building2 class="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                                    </div>
+                                    <span v-if="saveSummary.lists?.providers_updated?.length"
+                                        class="text-[10px] font-semibold text-blue-600 dark:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        {{ $t('Ver detalle') }} →
+                                    </span>
+                                </div>
+                                <p class="text-3xl font-black text-blue-600 dark:text-blue-400">{{ saveSummary.providers_updated }}</p>
+                                <p class="text-xs font-medium text-blue-700 dark:text-blue-300 mt-0.5">{{ $t('providers updated') }}</p>
+                            </button>
+
+                            <button v-if="saveSummary.materials_created"
+                                @click="openSummaryModal('materials_created')"
+                                class="group text-left px-4 py-4 rounded-xl bg-amber-100/70 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-800/30 transition-all hover:bg-amber-200/70 dark:hover:bg-amber-950/40 hover:shadow-sm hover:scale-[1.02] active:scale-[0.99] cursor-pointer"
+                                :class="saveSummary.lists?.materials_created?.length ? '' : 'opacity-70 cursor-default'">
+                                <div class="flex items-start justify-between mb-2">
+                                    <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-200 dark:bg-amber-900/50">
+                                        <Package class="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                                    </div>
+                                    <span v-if="saveSummary.lists?.materials_created?.length"
+                                        class="text-[10px] font-semibold text-amber-600 dark:text-amber-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        {{ $t('Ver detalle') }} →
+                                    </span>
+                                </div>
+                                <p class="text-3xl font-black text-amber-600 dark:text-amber-400">{{ saveSummary.materials_created }}</p>
+                                <p class="text-xs font-medium text-amber-700 dark:text-amber-300 mt-0.5">{{ $t('materials created') }}</p>
+                            </button>
+
+                            <button v-if="saveSummary.materials_linked"
+                                @click="openSummaryModal('materials_linked')"
+                                class="group text-left px-4 py-4 rounded-xl bg-indigo-100/70 dark:bg-indigo-950/20 border border-indigo-300 dark:border-indigo-800/30 transition-all hover:bg-indigo-200/70 dark:hover:bg-indigo-950/40 hover:shadow-sm hover:scale-[1.02] active:scale-[0.99] cursor-pointer"
+                                :class="saveSummary.lists?.materials_linked?.length ? '' : 'opacity-70 cursor-default'">
+                                <div class="flex items-start justify-between mb-2">
+                                    <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-200 dark:bg-indigo-900/50">
+                                        <Link2 class="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                                    </div>
+                                    <span v-if="saveSummary.lists?.materials_linked?.length"
+                                        class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        {{ $t('Ver detalle') }} →
+                                    </span>
+                                </div>
+                                <p class="text-3xl font-black text-indigo-600 dark:text-indigo-400">{{ saveSummary.materials_linked }}</p>
+                                <p class="text-xs font-medium text-indigo-700 dark:text-indigo-300 mt-0.5">{{ $t('materials linked') }}</p>
+                            </button>
+                        </div>
+
+                        <div class="text-center">
+                            <button @click="saveSummary = null; router.visit(route('import'))"
+                                class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm hover:bg-indigo-700 transition-all active:scale-[0.98] cursor-pointer">
+                                <CloudUpload class="w-4 h-4" />
+                                {{ $t('New Import') }}
+                            </button>
+                        </div>
                     </div>
                 </div>
+
+                <!-- Modal detalle de resumen -->
+                <Teleport to="body">
+                    <Transition
+                        enter-active-class="transition duration-200 ease-out"
+                        enter-from-class="opacity-0"
+                        enter-to-class="opacity-100"
+                        leave-active-class="transition duration-150 ease-in"
+                        leave-from-class="opacity-100"
+                        leave-to-class="opacity-0">
+                        <div v-if="summaryModal.open"
+                            class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/40 backdrop-blur-sm"
+                            @click.self="closeSummaryModal">
+                            <Transition
+                                enter-active-class="transition duration-200 ease-out"
+                                enter-from-class="opacity-0 scale-95 translate-y-2"
+                                enter-to-class="opacity-100 scale-100 translate-y-0"
+                                leave-active-class="transition duration-150 ease-in"
+                                leave-from-class="opacity-100 scale-100 translate-y-0"
+                                leave-to-class="opacity-0 scale-95 translate-y-2">
+                                <div v-if="summaryModal.open && currentModalConfig"
+                                    class="w-full max-w-[96vw] xl:max-w-[90vw] h-[90vh] flex flex-col bg-white dark:bg-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+
+                                    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-white/5"
+                                        :class="{
+                                            'bg-emerald-50 dark:bg-emerald-950/30': currentModalConfig.color === 'emerald',
+                                            'bg-blue-50 dark:bg-blue-950/30':    currentModalConfig.color === 'blue',
+                                            'bg-amber-50 dark:bg-amber-950/30':  currentModalConfig.color === 'amber',
+                                            'bg-indigo-50 dark:bg-indigo-950/30': currentModalConfig.color === 'indigo',
+                                        }">
+                                        <div class="flex items-center gap-3">
+                                            <div class="flex h-9 w-9 items-center justify-center rounded-xl"
+                                                :class="{
+                                                    'bg-emerald-100 dark:bg-emerald-900/40': currentModalConfig.color === 'emerald',
+                                                    'bg-blue-100 dark:bg-blue-900/40':    currentModalConfig.color === 'blue',
+                                                    'bg-amber-100 dark:bg-amber-900/40':  currentModalConfig.color === 'amber',
+                                                    'bg-indigo-100 dark:bg-indigo-900/40': currentModalConfig.color === 'indigo',
+                                                }">
+                                                <Building2 v-if="currentModalConfig.icon === 'building'" class="w-4 h-4"
+                                                    :class="{
+                                                        'text-emerald-600 dark:text-emerald-400': currentModalConfig.color === 'emerald',
+                                                        'text-blue-600 dark:text-blue-400':    currentModalConfig.color === 'blue',
+                                                    }" />
+                                                <Package v-else-if="currentModalConfig.icon === 'package'" class="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                                                <Link2  v-else-if="currentModalConfig.icon === 'link'"    class="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                                            </div>
+                                            <div>
+                                                <p class="font-bold text-slate-800 dark:text-slate-100">
+                                                    {{ $t(currentModalConfig.label) }}
+                                                </p>
+                                                <p class="text-xs font-medium"
+                                                    :class="{
+                                                        'text-emerald-600 dark:text-emerald-400': currentModalConfig.color === 'emerald',
+                                                        'text-blue-600 dark:text-blue-400':    currentModalConfig.color === 'blue',
+                                                        'text-amber-600 dark:text-amber-400':  currentModalConfig.color === 'amber',
+                                                        'text-indigo-600 dark:text-indigo-400': currentModalConfig.color === 'indigo',
+                                                    }">
+                                                    {{ currentModalList.length }} {{ $t('records') }}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <button @click="closeSummaryModal"
+                                            class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer">
+                                            <X class="w-4 h-4" />
+                                        </button>
+                                    </div>
+
+                                    <div class="flex-1 overflow-auto min-h-0">
+                                        <table class="w-full text-sm border-collapse" style="min-width: max-content;">
+                                            <thead class="sticky top-0 bg-slate-50 dark:bg-slate-700/60 border-b border-slate-200 dark:border-white/5 z-10">
+                                                <tr>
+                                                    <th class="text-left px-4 py-2.5 text-xs font-semibold text-slate-400 dark:text-slate-500 w-8 shrink-0">#</th>
+                                                    <th v-for="field in currentModalConfig.fields" :key="field.key"
+                                                        class="text-left px-4 py-2.5 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap">
+                                                        {{ $t(field.label) }}
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-slate-100 dark:divide-white/[0.04]">
+                                                <tr v-for="(item, idx) in currentModalList" :key="item.id ?? idx"
+                                                    :class="idx % 2 === 0 ? 'bg-white dark:bg-transparent' : 'bg-slate-50/70 dark:bg-white/[0.02]'"
+                                                    class="hover:bg-indigo-50/50 dark:hover:bg-white/[0.04] transition-colors">
+                                                    <td class="px-4 py-3 text-xs text-slate-400 dark:text-slate-500 tabular-nums font-medium">
+                                                        {{ idx + 1 }}
+                                                    </td>
+                                                    <td v-for="field in currentModalConfig.fields" :key="field.key"
+                                                        class="px-4 py-3 text-slate-700 dark:text-slate-200 whitespace-nowrap max-w-[220px]">
+                                                        <span v-if="item[field.key]"
+                                                            class="block truncate"
+                                                            :title="String(item[field.key])">
+                                                            {{ item[field.key] }}
+                                                        </span>
+                                                        <span v-else class="text-slate-300 dark:text-slate-600">—</span>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <div class="px-6 py-3 border-t border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02] flex justify-end">
+                                        <button @click="closeSummaryModal"
+                                            class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold hover:bg-slate-700 dark:hover:bg-slate-100 transition-colors cursor-pointer">
+                                            {{ $t('Close') }}
+                                        </button>
+                                    </div>
+                                </div>
+                            </Transition>
+                        </div>
+                    </Transition>
+                </Teleport>
 
             </div>
         </div>

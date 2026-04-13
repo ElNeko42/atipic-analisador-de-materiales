@@ -31,14 +31,6 @@ class ChatController extends Controller
                 $dbMessages = $currentSession->messages()
                     ->orderBy('created_at', 'asc')
                     ->get();
-
-                // DEBUG — borrar después de confirmar
-                Log::info('RAW chat_messages', $dbMessages->map(fn($m) => [
-                    'type'    => $m->message['type'] ?? '??',
-                    'content' => substr(json_encode($m->message['content'] ?? null), 0, 120),
-                    'keys'    => array_keys($m->message ?? []),
-                ])->toArray());
-
                 $messages = $dbMessages
                     ->map(fn($msg) => $this->parseDbMessage($msg))
                     ->filter()
@@ -121,7 +113,6 @@ class ChatController extends Controller
 
         $text = trim($text);
 
-        // Descartar vacíos y tool calls intermedios
         if ($text === '') return null;
         if (preg_match('/^Calling (\w+|tools)[\s:]/', $text)) return null;
 
