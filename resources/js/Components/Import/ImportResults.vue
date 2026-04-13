@@ -384,7 +384,12 @@ const revertToMatch = (rIdx, mIdx) => {
 
 const scrollToSection = (rIdx, type) => {
     const el = document.getElementById(`section-${rIdx}-${type}`);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (el && scrollContainer.value) {
+        const containerTop = scrollContainer.value.getBoundingClientRect().top;
+        const elTop = el.getBoundingClientRect().top;
+        const offset = elTop - containerTop + scrollContainer.value.scrollTop;
+        scrollContainer.value.scrollTo({ top: offset, behavior: 'smooth' });
+    }
 };
 
 const errors = ref({});

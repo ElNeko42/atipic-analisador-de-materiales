@@ -9,12 +9,36 @@ import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
 import { Link } from '@inertiajs/vue3';
 import {
     MessageSquareText, ArrowDownUp, Users, Package,
-    User, LogOut, Settings, ChevronDown, Menu, X, Moon, Sun
+    User, LogOut, Settings, ChevronDown, Menu, X, Moon, Sun,
+    Trash2, // TODO: TEMP — borrar cuando se elimine el botón Reset DB
 } from 'lucide-vue-next';
+import axios from 'axios'; // TODO: TEMP — borrar si no se usa en otro sitio de este componente
 
 const page = usePage();
 const showingNavigationDropdown = ref(false);
 const isDark = ref(false);
+
+// ============================================================
+// TODO: TEMP — Bloque Reset DB — BORRAR ANTES DE PRODUCCIÓN
+// ============================================================
+const showResetModal = ref(false);
+const isResetting = ref(false);
+
+const resetAll = async () => {
+    isResetting.value = true;
+    try {
+        await axios.delete(route('dev.reset-all'));
+        showResetModal.value = false;
+        router.visit(route('chat'));
+    } catch (e) {
+        alert('Error al resetear: ' + (e.response?.data?.message ?? e.message));
+    } finally {
+        isResetting.value = false;
+    }
+};
+// ============================================================
+// FIN bloque TEMP Reset DB
+// ============================================================
 
 const toggleDarkMode = (e) => {
     e.preventDefault();
@@ -104,6 +128,17 @@ onUnmounted(() => {
                 </div>
 
                 <div class="hidden sm:flex sm:items-center sm:justify-end w-1/4 gap-4">
+
+                    <!-- TODO: TEMP — Botón Reset DB — BORRAR ANTES DE PRODUCCIÓN -->
+                    <button
+                        @click="showResetModal = true"
+                        class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-800/50 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-100 dark:hover:bg-red-950/60 transition-colors cursor-pointer"
+                        title="[TEMP] Resetear toda la base de datos"
+                    >
+                        <Trash2 class="w-3.5 h-3.5" />
+                        Reset DB
+                    </button>
+                    <!-- FIN TEMP Reset DB -->
 
                     <div class="flex items-center gap-3 border-r border-gray-200 dark:border-gray-700 pr-4">
                         <div class="flex flex-col items-end leading-tight">
@@ -266,4 +301,40 @@ onUnmounted(() => {
             </div>
         </div>
     </nav>
+
+    <!-- TODO: TEMP — Modal Reset DB — BORRAR ANTES DE PRODUCCIÓN -->
+    <Teleport to="body">
+        <div v-if="showResetModal"
+            class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm"
+            @click.self="showResetModal = false">
+            <div class="w-full max-w-sm mx-4 rounded-2xl bg-white dark:bg-gray-800 shadow-2xl overflow-hidden">
+                <div class="px-6 py-5 border-b border-gray-100 dark:border-gray-700">
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 dark:bg-red-950/40">
+                            <Trash2 class="w-5 h-5 text-red-600 dark:text-red-400" />
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-900 dark:text-gray-100">¿Resetear toda la base de datos?</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                Se borrarán proveedores, materiales, imports, chats y tokens.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="px-6 py-4 flex gap-3 justify-end">
+                    <button @click="showResetModal = false"
+                        class="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button @click="resetAll" :disabled="isResetting"
+                        class="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition-colors disabled:opacity-50 cursor-pointer">
+                        <Trash2 v-if="!isResetting" class="w-4 h-4" />
+                        <span v-else class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        {{ isResetting ? 'Borrando...' : 'Sí, resetear todo' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </Teleport>
+    <!-- FIN TEMP Modal Reset DB -->
 </template>

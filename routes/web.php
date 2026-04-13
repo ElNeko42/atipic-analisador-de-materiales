@@ -37,11 +37,37 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
     Route::get('/credits/status', fn() => response()->json([
-    'used'       => \App\Models\ChatTokenUsage::getUsedCredits(),
-    'available'  => \App\Models\ChatTokenUsage::getAvailableCredits(),
-    'total'      => \App\Models\ChatTokenUsage::TOTAL_CREDITS,
-    'percentage' => round((\App\Models\ChatTokenUsage::getUsedCredits() / \App\Models\ChatTokenUsage::TOTAL_CREDITS) * 100, 2),
-]))->middleware('auth')->name('credits.status');
+        'used'       => \App\Models\ChatTokenUsage::getUsedCredits(),
+        'available'  => \App\Models\ChatTokenUsage::getAvailableCredits(),
+        'total'      => \App\Models\ChatTokenUsage::TOTAL_CREDITS,
+        'percentage' => round((\App\Models\ChatTokenUsage::getUsedCredits() / \App\Models\ChatTokenUsage::TOTAL_CREDITS) * 100, 2),
+    ]))->middleware('auth')->name('credits.status');
+
+    // ============================================================
+    // TODO: TEMP — Ruta Reset DB — BORRAR ANTES DE PRODUCCIÓN
+    // Borra TODOS los datos de la BBDD para pruebas en desarrollo.
+    // Eliminar esta ruta y el botón en TopBar.vue cuando ya no sea necesario.
+    // ============================================================
+    Route::delete('/dev/reset-all', function () {
+        \Illuminate\Support\Facades\DB::statement('
+            TRUNCATE TABLE
+                provider_materials,
+                provider_files,
+                providers,
+                materials,
+                chat_messages,
+                chat_sessions,
+                chat_tokens_usage,
+                import_session_files,
+                import_sessions
+            RESTART IDENTITY CASCADE
+        ');
+
+        return response()->json(['ok' => true]);
+    })->name('dev.reset-all');
+    // ============================================================
+    // FIN bloque TEMP Reset DB
+    // ============================================================
 });
 
 require __DIR__ . '/auth.php';
