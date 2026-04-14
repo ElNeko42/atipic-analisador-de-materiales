@@ -13,6 +13,7 @@ return new class extends Migration
             $table->foreignId('import_session_id')->constrained()->cascadeOnDelete();
             $table->integer('index', false, true);
             $table->string('file_name');
+            $table->string('file_path');
             $table->json('provider')->nullable();
             $table->json('materials')->nullable();
             $table->json('summary')->nullable();
@@ -21,12 +22,9 @@ return new class extends Migration
             $table->unsignedInteger('attempt')->nullable();
             $table->unsignedInteger('max_attempts')->nullable();
             $table->text('error')->nullable();
-            $table->string('stored_path')->nullable();
             $table->timestamps();
             $table->timestamp('analyzed_at')->nullable();
-
             $table->unique(['import_session_id', 'index']);
-            $table->unique(['import_session_id', 'file_name']);
             $table->index(['import_session_id', 'status']);
         });
     }

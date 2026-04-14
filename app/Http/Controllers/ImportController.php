@@ -141,8 +141,7 @@ class ImportController extends Controller
 
     public function progress($sessionId)
     {
-        $session = Auth::user()->importSessions()
-            ->with('files')
+        $session = ImportSession::with('files')
             ->where('session_id', $sessionId)
             ->firstOrFail();
 
@@ -199,8 +198,7 @@ class ImportController extends Controller
     {
         set_time_limit(300);
 
-        $session = Auth::user()->importSessions()
-            ->where('session_id', $sessionId)
+        $session = ImportSession::where('session_id', $sessionId)
             ->firstOrFail();
 
         $results = $request->validated()['results'];
@@ -732,8 +730,7 @@ class ImportController extends Controller
 
     public function previewFile($sessionId, $fileIndex)
     {
-        $session = Auth::user()->importSessions()
-            ->where('session_id', $sessionId)
+        $session = ImportSession::where('session_id', $sessionId)
             ->firstOrFail();
 
         $fileEntry = $session->files()
@@ -802,8 +799,7 @@ class ImportController extends Controller
 
     public function destroy($sessionId)
     {
-        $session = Auth::user()->importSessions()
-            ->where('session_id', $sessionId)
+        $session = ImportSession::where('session_id', $sessionId)
             ->firstOrFail();
 
         $this->deleteSessionFiles($session);
