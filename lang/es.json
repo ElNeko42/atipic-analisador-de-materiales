@@ -496,5 +496,15 @@
     "File not available. The original document could not be stored.": "Archivo no disponible. No se pudo almacenar el documento original.",
     "File not found in storage.": "Archivo no encontrado en el almacenamiento.",
     "Could not save the file \":file\". Check storage permissions.": "No se pudo guardar el archivo \":file\". Comprueba los permisos de almacenamiento.",
-    "Could not verify file \":file\" after storage.": "No se pudo verificar el archivo \":file\" después de guardarlo."
+    "Could not verify file \":file\" after storage.": "No se pudo verificar el archivo \":file\" después de guardarlo.",
+    "From this import": "De esta importación",
+    "Search in database": "Buscar en base de datos",
+    "Search by name, NIF or email...": "Buscar por nombre, NIF o email...",
+    "No providers found": "No se encontraron proveedores",
+    "No additional data": "Sin datos adicionales",
+    "options": "opciones",
+    "No materials found": "No se encontraron materiales",
+    "Brief explanation of what this material is...": "Breve explicación de qué es este material...",
+    "chat.errors.internal": "Lo siento, hubo un error",
+    "Retry": "Reintentar"
 }

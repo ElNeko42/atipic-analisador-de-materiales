@@ -34,10 +34,14 @@ const isRegistered = props.variant === 'registered';
 
 <template>
     <div :class="[
-        rowIndex % 2 === 0 ? 'bg-white dark:bg-transparent' : 'bg-slate-50 dark:bg-white/[0.05]',
+        rowIndex % 2 === 0
+            ? 'bg-slate-50 dark:bg-transparent'
+            : isRegistered
+                ? 'bg-emerald-100/40 dark:bg-white/[0.05]'
+                : 'bg-amber-100/40 dark:bg-white/[0.05]',
         isRegistered
-            ? 'hover:bg-indigo-50 dark:hover:bg-indigo-950/10'
-            : 'hover:bg-amber-50 dark:hover:bg-amber-950/10',
+            ? 'hover:bg-indigo-100/50 dark:hover:bg-indigo-950/10'
+            : 'hover:bg-amber-100/60 dark:hover:bg-amber-950/10',
         'px-4 sm:px-6 py-4 transition-colors group/row'
     ]">
         <div class="flex flex-col sm:flex-row gap-3 items-start">
