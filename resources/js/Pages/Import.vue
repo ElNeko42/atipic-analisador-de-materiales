@@ -35,7 +35,8 @@ const importResults = ref(props.initialResults || []);
 const sessionToDelete = ref(null);
 const showDeleteModal = ref(false);
 const isSavingImport = ref(false);
-const saveSummary = ref(null);
+const saveSummary    = ref(null);
+const savePollTimer  = ref(null);  // ← timer para el polling del guardado async
 const serverError = ref(null);
 const searchFilter = ref('');
 const importResultsRef = ref(null);
@@ -167,6 +168,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     stopPolling();
+    stopSavePolling();  // ← limpiar también el timer de guardado
     if (toastTimer) clearTimeout(toastTimer);
 });
 
@@ -400,27 +402,27 @@ const mapResultsPayload = (editedResults) =>
         })),
     }));
 
+// Detiene el polling del guardado y limpia el timer
+const stopSavePolling = () => {
+    if (savePollTimer.value) {
+        clearInterval(savePollTimer.value);
+        savePollTimer.value = null;
+    }
+};
+
 const saveResults = async (editedResults) => {
     if (isSavingImport.value) return;
     isSavingImport.value = true;
     serverError.value = null;
 
+    // 1. POST → el backend responde 202 inmediatamente y encola el job.
+    //    El botón "Guardar" ya muestra spinner porque isSavingImport === true.
     try {
-        const { data } = await axios.post(route('import.save', sessionId.value), {
+        await axios.post(route('import.save', sessionId.value), {
             results: mapResultsPayload(editedResults),
         });
-
-        saveSummary.value = data.summary;
-        importResults.value = [];
-        progressStatus.value = 'saved';
-        router.reload({
-            only: ['sessions'],
-            preserveState: true,
-            preserveScroll: true,
-        });
     } catch (error) {
-        console.error("Error details:", error.response?.data);
-
+        // 422 con errores de validación → marcar campos en rojo
         if (error.response?.status === 422 && error.response?.data?.errors) {
             importResultsRef.value?.applyServerErrors(error.response.data.errors);
             serverError.value = trans('Some required fields are missing. Please review the fields marked in red.');
@@ -431,9 +433,35 @@ const saveResults = async (editedResults) => {
         } else {
             serverError.value = trans('Error saving import. Please try again.');
         }
-    } finally {
         isSavingImport.value = false;
+        return;
     }
+
+    // 2. Polling a save-status cada 2s hasta que el job termine.
+    //    isSavingImport se mantiene true → spinner activo todo el tiempo.
+    savePollTimer.value = setInterval(async () => {
+        try {
+            const { data } = await axios.get(route('import.save-status', sessionId.value));
+
+            if (data.status === 'saved') {
+                stopSavePolling();
+                isSavingImport.value = false;
+                saveSummary.value    = data.summary;
+                importResults.value  = [];
+                progressStatus.value = 'saved';
+                router.reload({ only: ['sessions'], preserveState: true, preserveScroll: true });
+            }
+
+            if (data.status === 'save_error') {
+                stopSavePolling();
+                isSavingImport.value = false;
+                serverError.value    = data.error ?? trans('Error saving import. Please try again.');
+            }
+            // status === 'saving' → esperar siguiente tick
+        } catch {
+            // Error de red puntual — ignorar y reintentar en el próximo tick
+        }
+    }, 2000);
 };
 
 const createNewImport = () => router.visit(route('import'));
@@ -517,7 +545,7 @@ const deleteSession = async () => {
                             class="shrink-0 flex items-center gap-2 px-5 h-10 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm hover:bg-indigo-700 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer">
                             <Loader2 v-if="isSavingImport" class="w-4 h-4 animate-spin" />
                             <Save v-else class="w-4 h-4" />
-                            {{ $t('Save Import') }}
+                            {{ isSavingImport ? $t('Saving...') : $t('Save Import') }}
                         </button>
                     </template>
                 </div>

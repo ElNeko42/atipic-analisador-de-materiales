@@ -14,6 +14,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Mime\MimeTypes;
 use Symfony\Component\Process\Process;
 
 class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
@@ -125,14 +126,14 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
         $response = Http::timeout(560)
             ->connectTimeout(30)
             ->when(app()->environment('local'), fn($http) => $http->withoutVerifying())
+            ->attach('file', file_get_contents($payloadAbsolutePath), $payloadFileName)
             ->post($this->webhookUrl, [
-                'sessionId'         => $this->sessionId,
-                'importSessionId'   => $this->importSessionId,
-                'userId'            => $this->userId,
-                'fileName'          => $payloadFileName,
-                'originalFileName'  => $this->fileName,
-                'mimeType'          => $mimeType,
-                'data'              => base64_encode(file_get_contents($payloadAbsolutePath)),
+                'sessionId'        => $this->sessionId,
+                'importSessionId'  => $this->importSessionId,
+                'userId'           => $this->userId,
+                'fileName'         => $payloadFileName,
+                'originalFileName' => $this->fileName,
+                'mimeType'         => $mimeType,
             ]);
 
         if ($convertedTmpPath && file_exists($convertedTmpPath)) {
@@ -266,20 +267,14 @@ class ProcessSingleImport implements ShouldQueue, ShouldBeUnique
     private function resolveMimeType(string $absolutePath, string $fileName): string
     {
         $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+        $mimeTypes = MimeTypes::getDefault();
 
-        $map = [
-            'pdf'  => 'application/pdf',
-            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'xls'  => 'application/vnd.ms-excel',
-            'csv'  => 'text/csv',
-            'txt'  => 'text/plain',
-        ];
-
-        if (isset($map[$extension])) {
-            return $map[$extension];
+        $types = $mimeTypes->getMimeTypes($extension);
+        if (!empty($types)) {
+            return $types[0];
         }
 
-        return mime_content_type($absolutePath) ?: 'application/octet-stream';
+        return $mimeTypes->guessMimeType($absolutePath) ?? 'application/octet-stream';
     }
 
     public function failed(\Throwable $exception): void

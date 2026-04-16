@@ -32,6 +32,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/import/{sessionId}/save', [ImportController::class, 'save'])->name('import.save');
     Route::delete('/import/{sessionId}', [ImportController::class, 'destroy'])->name('import.destroy');
     Route::get('/import/{sessionId}', [ImportController::class, 'index'])->name('import.show');
+    Route::get('/import/{sessionId}/save-status', [ImportController::class, 'saveStatus'])->name('import.save-status');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
