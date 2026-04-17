@@ -47,25 +47,25 @@ const props = defineProps({
                             :filters="filters"
                             :config="config"
                         >
-                            <template #header-left>
-                                <Link :href="route('providers.index')" class="inline-flex items-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors w-fit">
-                                    <ArrowLeft class="w-6 h-6 me-2" />
-                                    {{ $t('Back') }}
-                                </Link>
-                            </template>
-                            <template #cell-provQuantity="{ row }">
-                                {{ row.provQuantity + ' ' + row.unit }}
-                            </template>
-                            <template #cell-provDiscount="{ row }">
-                                {{ row.provDiscount ? row.provDiscount + ' %' : '' }}
-                            </template>
-                            <template #cell-provPrice="{ row }">
-                                {{ row.provPrice + ' €' }}
-                            </template>
-                            <template #cell-provUnitPrice="{ row }">
-                                {{ row.provUnitPrice + ' €' }}
-                            </template>
-                        </DataTable>
+                        <template #header-left>
+                            <Link :href="route('providers.index')" class="inline-flex items-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors w-fit">
+                                <ArrowLeft class="w-6 h-6 me-2" />
+                                {{ $t('Back') }}
+                            </Link>
+                        </template>
+                        <template #cell-provQuantity="{ row }">
+                            {{ row.provQuantity + ' ' + row.unit }}
+                        </template>
+                        <template #cell-provDiscount="{ row }">
+                            {{ row.provDiscount ? row.provDiscount + ' %' : '' }}
+                        </template>
+                        <template #cell-provPrice="{ row }">
+                            {{ row.provPrice + ' €' }}
+                        </template>
+                        <template #cell-provUnitPrice="{ row }">
+                            {{ row.provUnitPrice + ' €' }}
+                        </template>
+                    </DataTable>
                 </div>
             </div>
         </div>

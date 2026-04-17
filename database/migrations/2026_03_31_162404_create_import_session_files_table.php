@@ -24,6 +24,7 @@ return new class extends Migration
             $table->text('error')->nullable();
             $table->timestamps();
             $table->timestamp('analyzed_at')->nullable();
+
             $table->unique(['import_session_id', 'index']);
             $table->index(['import_session_id', 'status']);
         });

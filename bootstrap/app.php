@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -27,6 +28,14 @@ return Application::configure(basePath: dirname(__DIR__))
                 return back()->with([
                     'toastType' => 'error',
                     'toastMessage' => __('The requested resource was not found.'),
+                ]);
+            }
+        });
+        $exceptions->render(function (AccessDeniedHttpException $e, Request $request) {
+            if ($request->header('X-Inertia')) {
+                return back()->with([
+                    'toastType' => 'error',
+                    'toastMessage' => $e->getMessage() ?: __('This action is unauthorized.'),
                 ]);
             }
         });

@@ -14,9 +14,9 @@ return new class extends Migration
         Schema::create('provider_files', function (Blueprint $table) {
             $table->id();
             $table->foreignId('provider_id')->constrained()->cascadeOnDelete();
-            $table->string('filename');
+            $table->foreignId('import_session_file_id')->constrained('import_session_files', 'id')->cascadeOnDelete();
             $table->date('date')->nullable();
-            $table->timestamp('uploaded_at')->useCurrent();
+            $table->timestamp('uploaded_at')->nullable();
         });
     }
 

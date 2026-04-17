@@ -57,6 +57,7 @@ const { deleteState, confirmDelete, executeDelete, closeDeleteModal } = useTable
                 <template #cell-actions="{ row }">
                     <div class="flex justify-end gap-2">
                         <ViewIcon 
+                            v-if="row.num_materials > 0"
                             :href="route('providers.materials', row.id)" 
                             :title="$t('providers.view_materials')"
                         />

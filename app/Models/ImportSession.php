@@ -2,25 +2,27 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ImportSession extends Model
 {
-    use SoftDeletes;
+    use HasFactory, SoftDeletes;
     protected $table = 'import_sessions';
 
     protected $fillable = [
         'session_id',
         'user_id',
-        'provider_file_id',
         'title',
-        'metadata',
+        'summary',
+        'status',
+        'error',
     ];
 
     protected $casts = [
-        'metadata' => 'array',
+        'summary'     => 'array',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'completed_at' => 'datetime',
@@ -30,11 +32,6 @@ class ImportSession extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
-    }
-
-    public function providerFile()
-    {
-        return $this->belongsTo(ProviderFile::class);
     }
 
     public function messages()
@@ -49,7 +46,7 @@ class ImportSession extends Model
     }
 
     public function files(): HasMany
-{
-    return $this->hasMany(ImportSessionFile::class)->orderBy('index');
-}
+    {
+        return $this->hasMany(ImportSessionFile::class)->orderBy('index');
+    }
 }

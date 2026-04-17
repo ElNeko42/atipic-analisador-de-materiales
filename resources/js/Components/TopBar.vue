@@ -65,11 +65,7 @@ const stopPolling = () => {
 };
 
 onMounted(() => {
-    const savedTheme = localStorage.getItem('theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    isDark.value = savedTheme === 'dark' || (!savedTheme && prefersDark);
-    document.documentElement.classList.toggle('dark', isDark.value);
-
+    isDark.value = document.documentElement.classList.contains('dark');
     startPolling();
 });
 

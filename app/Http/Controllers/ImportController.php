@@ -3,18 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Import\SaveImportRequest;
-use App\Jobs\ProcessImportBatch;
 use App\Jobs\ProcessImportSave;
+use App\Jobs\ProcessImportSessionFile;
 use App\Models\ImportSession;
+use App\Models\ImportSessionFile;
 use App\Models\Material;
 use App\Models\Provider;
-use App\Models\ProviderFile;
-use App\Models\ProviderMaterial;
 use App\Services\N8nService;
 use Exception;
+use Illuminate\Bus\Batch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -43,16 +44,13 @@ class ImportController extends Controller
                 ->first();
 
             if ($currentSession) {
-                $metadata = $currentSession->metadata ?? [];
-                $status   = $metadata['status'] ?? null;
-
                 $initialProgress = [
-                    'status'       => $status,
+                    'status'       => $currentSession->status,
                     'import_files' => $this->serializeFiles($currentSession->files),
                     'total_files'  => $currentSession->files->count(),
                 ];
 
-                if (in_array($status, ['completed', 'completed_with_errors', 'error'])) {
+                if (in_array($currentSession->status, ['completed', 'completed_with_errors', 'error'])) {
                     $initialResults = $this->buildResults($currentSession->files);
                 }
             }
@@ -74,8 +72,7 @@ class ImportController extends Controller
     public function progress($sessionId): JsonResponse
     {
         $session  = ImportSession::with('files')->where('session_id', $sessionId)->firstOrFail();
-        $metadata = $session->metadata ?? [];
-        $status   = $metadata['status'] ?? 'pending';
+        $status   = $session->status ?? 'pending';
 
         $results = [];
         if (in_array($status, ['completed', 'completed_with_errors', 'error'])) {
@@ -99,17 +96,17 @@ class ImportController extends Controller
             abort(404, __('File not found.'));
         }
 
-        if (empty($fileEntry->stored_path)) {
+        if (empty($fileEntry->file_path)) {
             abort(404, __('File not available. The original document could not be stored.'));
         }
 
-        if (!Storage::disk('private')->exists($fileEntry->stored_path)) {
+        if (!Storage::disk('private')->exists($fileEntry->file_path)) {
             abort(404, __('File not found in storage.'));
         }
 
-        $absolutePath = Storage::disk('private')->path($fileEntry->stored_path);
-        $mimeType     = Storage::disk('private')->mimeType($fileEntry->stored_path) ?: 'application/octet-stream';
-        $fileName     = $fileEntry->file_name ?: basename($fileEntry->stored_path);
+        $absolutePath = Storage::disk('private')->path($fileEntry->file_path);
+        $mimeType     = Storage::disk('private')->mimeType($fileEntry->file_path) ?: 'application/octet-stream';
+        $fileName     = $fileEntry->file_name ?: basename($fileEntry->file_path);
 
         return response()->stream(
             function () use ($absolutePath) {
@@ -127,14 +124,15 @@ class ImportController extends Controller
         );
     }
 
-
     public function process(Request $request): JsonResponse
     {
         $request->validate([
             'session_id' => 'required|string|max:255',
             'files'      => 'required|array|min:1|max:50',
             'files.*'    => [
-                'required', 'file', 'max:10240',
+                'required',
+                'file',
+                'max:10240',
                 'mimetypes:application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/zip,application/octet-stream,text/csv,text/plain',
                 'extensions:pdf,xlsx,xls,csv',
             ],
@@ -172,11 +170,11 @@ class ImportController extends Controller
         );
         $importSession->touch();
 
-        $batch = ProcessImportBatch::dispatch(
-            importSession: $importSession,
-            webhookUrl: config('services.n8n.import_webhook'),
-            tempDir: $tempDir,
-            fileNames: $fileNames,
+        $batch = $this->createImportBatch(
+            $importSession,
+            config('services.n8n.import_webhook'),
+            $tempDir,
+            $fileNames
         );
 
         return response()->json([
@@ -186,16 +184,66 @@ class ImportController extends Controller
         ]);
     }
 
+    private function createImportBatch(ImportSession $importSession, string $webhookUrl, string $tempDir, array $fileNames)
+    {
+        $jobs = [];
+
+        foreach ($fileNames as $idx => $fileName) {
+            $file = ImportSessionFile::create([
+                'import_session_id' => $importSession->id,
+                'index' => $idx,
+                'file_name' => $fileName,
+                'status' => 'pending',
+            ]);
+            $jobs[] = new ProcessImportSessionFile(
+                $file,
+                $webhookUrl,
+                $tempDir
+            );
+        }
+
+        $batch = Bus::batch($jobs)
+            ->name("import_session_{$importSession->session_id}")
+            ->allowFailures()
+            ->onQueue('import-session')
+            ->catch(function (Batch $batch, \Throwable $e) use ($importSession) {
+                Log::warning('[ImportController] Job failed in batch', [
+                    'session_id' => $importSession->session_id,
+                    'error' => $e->getMessage(),
+                    'failed_jobs' => $batch->failedJobs,
+                ]);
+            })
+            ->finally(function (Batch $batch) use ($importSession, $tempDir) {
+                if ($batch->cancelled()) {
+                    $status = 'cancelled';
+                } elseif ($batch->failedJobs === $batch->totalJobs) {
+                    $status = 'error';
+                } elseif ($batch->failedJobs > 0) {
+                    $status = 'completed_with_errors';
+                } else {
+                    $status = 'completed';
+                }
+                $importSession->update([
+                    'status' => $status
+                ]);
+                $this->cleanDir($tempDir);
+            })
+            ->dispatch();
+
+        $importSession->update(['status' => 'processing']);
+
+        return $batch;
+    }
 
     public function save(SaveImportRequest $request, string $sessionId): JsonResponse
     {
         $session = ImportSession::where('session_id', $sessionId)->firstOrFail();
         $results = $request->validated()['results'];
 
-        $this->setSessionStatus($session, 'saving');
+        $session->update(['status' => 'saving']);
 
         ProcessImportSave::dispatch($session, $results)
-            ->onQueue('import-processing');
+            ->onQueue('import-session');
 
         return response()->json([
             'message'    => __('Import queued for saving.'),
@@ -207,18 +255,17 @@ class ImportController extends Controller
     public function saveStatus(string $sessionId): JsonResponse
     {
         $session  = ImportSession::where('session_id', $sessionId)->firstOrFail();
-        $metadata = $session->metadata ?? [];
-        $status   = $metadata['status'] ?? 'saving';
+        $status   = $session->status ?? 'saving';
 
         return match ($status) {
             'saved' => response()->json([
                 'status'  => 'saved',
-                'summary' => $metadata['save_summary'] ?? [],
+                'summary' => $session->summary ?? [],
             ]),
 
             'save_error' => response()->json([
                 'status' => 'save_error',
-                'error'  => $metadata['save_error'] ?? __('Unknown error.'),
+                'error'  => $session->error ?? __('Unknown error.'),
             ], 500),
 
             default => response()->json(['status' => $status]),
@@ -239,15 +286,20 @@ class ImportController extends Controller
         $providerId = $request->input('provider_id');
 
         $materials = Material::query()
-            ->when($providerId, fn($q) =>
-                $q->whereHas('providerMaterials', fn($q2) =>
+            ->when(
+                $providerId,
+                fn($q) =>
+                $q->whereHas(
+                    'providerMaterials',
+                    fn($q2) =>
                     $q2->whereHas('providerFile', fn($q3) => $q3->where('provider_id', $providerId))
                 )
             )
-            ->where(fn($q) =>
+            ->where(
+                fn($q) =>
                 $q->whereLike('name', "%{$query}%")
-                  ->orWhereLike('model', "%{$query}%")
-                  ->orWhereLike('description', "%{$query}%")
+                    ->orWhereLike('model', "%{$query}%")
+                    ->orWhereLike('description', "%{$query}%")
             )
             ->select('id', 'name', 'model', 'description', 'unit', 'color', 'dimensions')
             ->orderBy('name')
@@ -268,10 +320,11 @@ class ImportController extends Controller
         $limit = $request->input('limit', 10);
 
         $providers = Provider::query()
-            ->where(fn($q) =>
+            ->where(
+                fn($q) =>
                 $q->whereLike('name', "%{$query}%")
-                  ->orWhereLike('nif', "%{$query}%")
-                  ->orWhereLike('email', "%{$query}%")
+                    ->orWhereLike('nif', "%{$query}%")
+                    ->orWhereLike('email', "%{$query}%")
             )
             ->select('id', 'name', 'nif', 'email', 'phone', 'address', 'website', 'notes')
             ->orderBy('name')
@@ -387,14 +440,6 @@ class ImportController extends Controller
         return response()->noContent();
     }
 
-    private function setSessionStatus(ImportSession $session, string $status): void
-    {
-        $metadata           = $session->metadata ?? [];
-        $metadata['status'] = $status;
-        $session->update(['metadata' => $metadata]);
-    }
-
-
     private function serializeFiles($files): array
     {
         return $files->map(fn($f) => [
@@ -406,7 +451,7 @@ class ImportController extends Controller
             'error'           => $f->error,
             'provider_name'   => $f->provider['name'] ?? null,
             'total_materials' => $f->summary['total_materials'] ?? null,
-            'stored_path'     => $f->stored_path,
+            'file_path'     => $f->file_path,
         ])->values()->toArray();
     }
 
@@ -424,9 +469,9 @@ class ImportController extends Controller
                 'materials'          => $file->materials ?? [],
                 'summary'            => $file->summary,
                 'notes'              => $file->notes,
-                'metadata'           => ['fileName' => $file->file_name],
+                'metadata'           => ['fileName' => $file->file_name, 'importSessionFileId' => $file->id],
                 '_file_index'        => $file->index,
-                '_stored_path'       => $file->stored_path,
+                '_file_path'         => $file->file_path,
             ];
         }
 
@@ -440,14 +485,14 @@ class ImportController extends Controller
         }
 
         $normalise = fn(string $s): string =>
-            preg_replace('/\s+/', ' ', trim(
-                iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', mb_strtolower($s)) ?: mb_strtolower($s)
-            ));
+        preg_replace('/\s+/', ' ', trim(
+            iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', mb_strtolower($s)) ?: mb_strtolower($s)
+        ));
 
         $cleanNif = fn(?string $nif): ?string =>
-            $nif && trim($nif) !== ''
-                ? strtoupper(preg_replace('/\s+/', '', trim($nif)))
-                : null;
+        $nif && trim($nif) !== ''
+            ? strtoupper(preg_replace('/\s+/', '', trim($nif)))
+            : null;
 
         $nifs  = [];
         $names = [];
@@ -510,19 +555,21 @@ class ImportController extends Controller
         $sessionId = $session->session_id;
 
         foreach ($session->files as $file) {
-            if ($file->stored_path && Storage::disk('private')->exists($file->stored_path)) {
+            if ($file->file_path && Storage::disk('private')->exists($file->file_path)) {
                 try {
-                    Storage::disk('private')->delete($file->stored_path);
+                    Storage::disk('private')->delete($file->file_path);
                 } catch (Exception) {
                     // Non-fatal.
                 }
             }
         }
 
-        foreach ([
-            ['private', "imports/{$sessionId}"],
-            ['local',   "import_temp/{$sessionId}"],
-        ] as [$disk, $dir]) {
+        foreach (
+            [
+                ['private', "imports/{$sessionId}"],
+                ['local',   "import_temp/{$sessionId}"],
+            ] as [$disk, $dir]
+        ) {
             try {
                 if (Storage::disk($disk)->exists($dir)) {
                     Storage::disk($disk)->deleteDirectory($dir);

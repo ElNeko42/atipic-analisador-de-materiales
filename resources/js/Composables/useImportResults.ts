@@ -112,7 +112,7 @@ export function useImportResults(props) {
 
     const previewUrl = (result) => {
         const fileIndex = result._file_index;
-        if (!fileIndex || !result._stored_path) return null;
+        if (!fileIndex || !result._file_path) return null;
         return route('import.preview-file', [props.sessionId, fileIndex]);
     };
 

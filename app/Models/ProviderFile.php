@@ -9,22 +9,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ProviderFile extends Model
 {
-    use HasFactory;
     protected $table = 'provider_files';
     public $timestamps = false;
 
     protected $fillable = [
         'provider_id',
-        'filename',
+        'import_session_file_id',
         'date',
         'uploaded_at',
     ];
 
-    /**
-     * Los atributos que deben ser convertidos.
-     *
-     * @var array<string, string>
-     */
     protected $casts = [
         'date' => 'date',
         'uploaded_at' => 'datetime',
@@ -44,5 +38,13 @@ class ProviderFile extends Model
     public function providerMaterials(): HasMany
     {
         return $this->hasMany(ProviderMaterial::class);
+    }
+
+    /**
+     * Obtiene el archivo de la sesión de importación asociado con este proveedor.
+     */
+    public function importSessionFile(): BelongsTo
+    {
+        return $this->belongsTo(ImportSessionFile::class, 'import_session_file_id');
     }
 }

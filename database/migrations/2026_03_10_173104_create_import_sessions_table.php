@@ -15,9 +15,10 @@ return new class extends Migration
             $table->id();
             $table->string('session_id')->unique();
             $table->foreignId('user_id')->constrained();
-            $table->foreignId('provider_file_id')->nullable()->constrained()->cascadeOnDelete();
             $table->string('title');
-            $table->json('metadata')->nullable();
+            $table->json('summary')->nullable();
+            $table->string('status');
+            $table->text('error')->nullable();
             $table->timestamps();
             $table->timestamp('completed_at')->nullable()->index();
             $table->softDeletes();

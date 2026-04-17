@@ -35,6 +35,7 @@ const deleteSession = (session) => {
     emit('delete', session);
 };
 
+// @TODO HAY QUE MODIFICAR ESTO, PORQUE LO TIENE QUE COGER DE LA BBDD NO DEL METADATA, ESTO YA TE LO DA LA TABLA IMPORT_SESSION_FILES
 const fileCount = (session) => {
     if (session.metadata?.total_files) return session.metadata.total_files;
     if (session.metadata?.import_files) return session.metadata.import_files.length;

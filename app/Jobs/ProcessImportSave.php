@@ -21,16 +21,19 @@ class ProcessImportSave implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-
+    public int $tries = 1;
     public int $timeout = 600;
 
-    public int $tries = 1;
-
     public function __construct(
-        public readonly ImportSession $session,
-        public readonly array $results,
+        private readonly ImportSession $session,
+        private readonly array $results,
     ) {}
 
+
+    public function uniqueId()
+    {
+        return $this->session->id;
+    }
 
     public function handle(): void
     {
@@ -56,7 +59,7 @@ class ProcessImportSave implements ShouldQueue
         foreach ($this->results as $result) {
             $provData     = $result['provider'] ?? [];
             $materialsArr = $result['materials'] ?? [];
-            $fileName     = $result['metadata']['fileName'] ?? __('Unknown document');
+            $importSessionFileId = $result['metadata']['importSessionFileId'] ?? null;
 
             [$provider, $providerAction] = $this->resolveOrCreateProvider($provData, $providerCache);
 
@@ -72,11 +75,9 @@ class ProcessImportSave implements ShouldQueue
 
             foreach ($materialsArr as $materialData) {
                 [$material, $materialAction] = $this->resolveOrCreateMaterial($materialData);
-
                 if ($material === null) {
                     continue;
                 }
-
                 if ($materialAction === 'created') {
                     $summary['materials_created']++;
                     $lists['materials_created'][$material->id] ??= $this->buildMaterialEntry($material, $provider, $materialData);
@@ -89,13 +90,14 @@ class ProcessImportSave implements ShouldQueue
             }
 
             try {
-                DB::transaction(function () use ($provider, $fileName, $resolvedMaterials) {
+                DB::transaction(function () use ($provider, $importSessionFileId, $resolvedMaterials) {
                     $providerFile = ProviderFile::create([
                         'provider_id' => $provider->id,
-                        'filename'    => $fileName,
-                        'date'        => now()->toDateString(),
+                        'import_session_file_id' => $importSessionFileId,
+                        'date' => null, // @TODO AQUI HAY QUE PONER LA FECHA DE LA FACTURA!! QUE SE COGE POR LA IA
                         'uploaded_at' => now(),
                     ]);
+                    // @TODO ESTO LO HE CAMBIADO DEBERIA PODER PONER EL IMPORT_SESSION_FILE_ID, EL FILENAME NOS DA ABSOLUTAMENTE IGUAL
 
                     $rows = [];
                     $now  = now();
@@ -123,7 +125,7 @@ class ProcessImportSave implements ShouldQueue
             } catch (Exception $e) {
                 Log::error('ProcessImportSave: micro-transaction failed', [
                     'session_id' => $this->session->session_id,
-                    'file'       => $fileName,
+                    'import_session_file_id' => $importSessionFileId,
                     'error'      => $e->getMessage(),
                 ]);
             }
@@ -150,18 +152,15 @@ class ProcessImportSave implements ShouldQueue
 
     private function updateSessionStatus(string $status, array $summary = [], ?string $error = null): void
     {
-        $metadata           = $this->session->metadata ?? [];
-        $metadata['status'] = $status;
-
+        $updateData = ['status' => $status];
         if (!empty($summary)) {
-            $metadata['save_summary'] = $summary;
+            $updateData['summary'] = $summary;
         }
-
         if ($error !== null) {
-            $metadata['save_error'] = $error;
+            $updateData['error'] = $error;
         }
 
-        $this->session->update(['metadata' => $metadata]);
+        $this->session->update($updateData);
     }
 
     private function deleteSessionFiles(): void
@@ -169,19 +168,20 @@ class ProcessImportSave implements ShouldQueue
         $sessionId = $this->session->session_id;
 
         foreach ($this->session->files as $file) {
-            if ($file->stored_path && Storage::disk('private')->exists($file->stored_path)) {
+            if ($file->file_path && Storage::disk('private')->exists($file->file_path)) {
                 try {
-                    Storage::disk('private')->delete($file->stored_path);
+                    Storage::disk('private')->delete($file->file_path);
                 } catch (Exception $e) {
-                    // Non-fatal.
                 }
             }
         }
 
-        foreach ([
-            ['private', "imports/{$sessionId}"],
-            ['local',   "import_temp/{$sessionId}"],
-        ] as [$disk, $dir]) {
+        foreach (
+            [
+                ['private', "imports/{$sessionId}"],
+                ['local',   "import_temp/{$sessionId}"],
+            ] as [$disk, $dir]
+        ) {
             try {
                 if (Storage::disk($disk)->exists($dir)) {
                     Storage::disk($disk)->deleteDirectory($dir);

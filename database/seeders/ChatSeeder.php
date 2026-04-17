@@ -16,14 +16,6 @@ class ChatSeeder extends Seeder
     {
         $user = User::first();
 
-        if (!$user) {
-            $user = User::factory()->create([
-                'name' => 'admin',
-                'email' => 'admin@vilatec.com',
-                'password' => bcrypt('@1VilaTec'),
-            ]);
-        }
-
         // --- SESSION 1: Soporte Impresora ---
         $sid1 = '9928b03fde8f734687e63fe7b95932b9';
         ChatSession::create([
