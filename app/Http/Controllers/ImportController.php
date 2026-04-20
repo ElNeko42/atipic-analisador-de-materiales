@@ -31,6 +31,7 @@ class ImportController extends Controller
 
         $sessions = ImportSession::where('user_id', $user->id)
             ->whereNull('deleted_at')
+            ->where('status', '!=', 'saved')
             ->orderByDesc('updated_at')
             ->get();
 
