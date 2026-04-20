@@ -166,6 +166,7 @@ class ImportController extends Controller
             [
                 'user_id' => $user->id,
                 'title'   => count($fileNames) . ' ' . (count($fileNames) === 1 ? 'document' : 'documents'),
+                'status'  => 'pending',
             ]
         );
         $importSession->touch();
@@ -194,6 +195,7 @@ class ImportController extends Controller
                 'index' => $idx,
                 'file_name' => $fileName,
                 'status' => 'pending',
+                'file_path' => '',
             ]);
             $jobs[] = new ProcessImportSessionFile(
                 $file,
@@ -213,20 +215,14 @@ class ImportController extends Controller
                     'failed_jobs' => $batch->failedJobs,
                 ]);
             })
-            ->finally(function (Batch $batch) use ($importSession, $tempDir) {
+            ->finally(function (Batch $batch) use ($importSession) {
                 if ($batch->cancelled()) {
-                    $status = 'cancelled';
-                } elseif ($batch->failedJobs === $batch->totalJobs) {
-                    $status = 'error';
-                } elseif ($batch->failedJobs > 0) {
-                    $status = 'completed_with_errors';
-                } else {
-                    $status = 'completed';
+                    $importSession->update(['status' => 'cancelled']);
+                    return;
                 }
-                $importSession->update([
-                    'status' => $status
-                ]);
-                $this->cleanDir($tempDir);
+                if ($batch->failedJobs === $batch->totalJobs) {
+                    $importSession->update(['status' => 'error']);
+                }
             })
             ->dispatch();
 
@@ -391,6 +387,7 @@ class ImportController extends Controller
             [
                 'user_id' => $user->id,
                 'title'   => Str::limit($messageText ?: ($validated['file_name'] ?? __('New Import')), 80),
+                'status'  => 'pending',
             ]
         );
         $session->touch();
@@ -523,7 +520,6 @@ class ImportController extends Controller
             $name = trim($prov['name'] ?? '');
             $norm = $name !== '' ? $normalise($name) : null;
 
-            // ¿Ya existe en DB?
             $existingId = null;
             if ($nif && isset($dbByNif[$nif])) {
                 $existingId = $dbByNif[$nif];
@@ -559,7 +555,6 @@ class ImportController extends Controller
                 try {
                     Storage::disk('private')->delete($file->file_path);
                 } catch (Exception) {
-                    // Non-fatal.
                 }
             }
         }

@@ -2,10 +2,15 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ImportController;
+use App\Http\Controllers\ImportCallbackController;
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\ChatController;
 use Illuminate\Support\Facades\Route;
+
+Route::post('/imports/callback/{importSessionFile}', ImportCallbackController::class)
+    ->middleware('signed')
+    ->name('imports.callback');
 
 Route::middleware('auth')->group(function () {
     Route::get('/', function () {
