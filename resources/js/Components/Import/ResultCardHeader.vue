@@ -36,7 +36,7 @@ const emit = defineEmits(['toggle', 'scroll-to', 'open-preview']);
                     - {{ result.materials.length }} {{ $t('materials') }}
                 </span>
             </div>
-            <button v-if="hasPreview" @click.stop="emit('open-preview')"
+            <button v-if="hasPreview" @click.stop="emit('open-preview', $event)"
                 class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-white/10 text-slate-500 dark:text-slate-400 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
                 :title="$t('View document')">
                 <ExternalLink class="w-3.5 h-3.5" />
