@@ -155,6 +155,7 @@ class ProcessImportSave implements ShouldQueue
                             'quantity'         => $quantity,
                             'discount'         => $discount,
                             'price'            => $price,
+                            'unit_price'       => $price,
                             'total_price'      => $totalPrice,
                             'created_at'       => $now,
                             'updated_at'       => $now,

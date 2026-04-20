@@ -20,6 +20,7 @@ class ProviderMaterial extends Model
         'quantity',
         'discount',
         'price',
+        'unit_price',
         'total_price',
     ];
 
@@ -30,27 +31,6 @@ class ProviderMaterial extends Model
         'unit_price'  => 'decimal:2',
         'total_price' => 'decimal:2',
     ];
-
-    protected $appends = [
-        'computed_total',
-        'is_consistent',
-    ];
-
-
-    public function getComputedTotalAttribute(): float
-    {
-        $price    = (float) $this->price;
-        $quantity = (float) $this->quantity;
-        $discount = (float) $this->discount;
-        return round($price * $quantity * (1 - $discount / 100), 2);
-    }
-
-
-    public function getIsConsistentAttribute(): bool
-    {
-        if ($this->total_price === null) return true;
-        return abs((float) $this->total_price - $this->computed_total) <= 0.02;
-    }
 
     public function file(): BelongsTo
     {
