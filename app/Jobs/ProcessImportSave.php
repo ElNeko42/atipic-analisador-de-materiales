@@ -39,6 +39,11 @@ class ProcessImportSave implements ShouldQueue
     {
         $this->updateSessionStatus('saving');
 
+        Log::info('ProcessImportSave: START', [
+            'session_id'    => $this->session->session_id,
+            'results_count' => count($this->results),
+        ]);
+
         $summary = [
             'providers_created' => 0,
             'providers_updated' => 0,
@@ -56,10 +61,17 @@ class ProcessImportSave implements ShouldQueue
 
         $providerCache = [];
 
-        foreach ($this->results as $result) {
+        foreach ($this->results as $resultIdx => $result) {
             $provData     = $result['provider'] ?? [];
             $materialsArr = $result['materials'] ?? [];
             $importSessionFileId = $result['metadata']['importSessionFileId'] ?? null;
+
+            Log::info('ProcessImportSave: result iteration', [
+                'result_idx'      => $resultIdx,
+                'provider_name'   => $provData['name'] ?? null,
+                'materials_count' => count($materialsArr),
+                'import_file_id'  => $importSessionFileId,
+            ]);
 
             [$provider, $providerAction] = $this->resolveOrCreateProvider($provData, $providerCache);
 
@@ -72,12 +84,24 @@ class ProcessImportSave implements ShouldQueue
             }
 
             $resolvedMaterials = [];
+            $skipped = 0;
 
-            foreach ($materialsArr as $materialData) {
+            foreach ($materialsArr as $matIdx => $materialData) {
                 [$material, $materialAction] = $this->resolveOrCreateMaterial($materialData);
+
                 if ($material === null) {
+                    $skipped++;
+                    Log::warning('ProcessImportSave: material SKIPPED (null)', [
+                        'result_idx'     => $resultIdx,
+                        'material_idx'   => $matIdx,
+                        'action'         => $materialData['action'] ?? null,
+                        'selected_match' => $materialData['selected_match'] ?? null,
+                        'name'           => $materialData['name'] ?? null,
+                        'proposed_name'  => $materialData['proposed_name'] ?? null,
+                    ]);
                     continue;
                 }
+
                 if ($materialAction === 'created') {
                     $summary['materials_created']++;
                     $lists['materials_created'][$material->id] ??= $this->buildMaterialEntry($material, $provider, $materialData);
@@ -89,44 +113,82 @@ class ProcessImportSave implements ShouldQueue
                 $resolvedMaterials[] = ['material' => $material, 'data' => $materialData];
             }
 
+            Log::info('ProcessImportSave: resolved materials', [
+                'result_idx' => $resultIdx,
+                'resolved'   => count($resolvedMaterials),
+                'skipped'    => $skipped,
+            ]);
+
             try {
-                DB::transaction(function () use ($provider, $importSessionFileId, $resolvedMaterials) {
+                DB::transaction(function () use ($provider, $importSessionFileId, $resolvedMaterials, $resultIdx) {
                     $providerFile = ProviderFile::create([
-                        'provider_id' => $provider->id,
+                        'provider_id'            => $provider->id,
                         'import_session_file_id' => $importSessionFileId,
-                        'date' => null, // @TODO AQUI HAY QUE PONER LA FECHA DE LA FACTURA!! QUE SE COGE POR LA IA
-                        'uploaded_at' => now(),
+                        'date'                   => null,
+                        'uploaded_at'            => now(),
                     ]);
-                    // @TODO ESTO LO HE CAMBIADO DEBERIA PODER PONER EL IMPORT_SESSION_FILE_ID, EL FILENAME NOS DA ABSOLUTAMENTE IGUAL
 
                     $rows = [];
                     $now  = now();
 
                     foreach ($resolvedMaterials as ['material' => $material, 'data' => $materialData]) {
+                        $quantity = is_numeric($materialData['quantity'] ?? null) ? max(0, (float) $materialData['quantity']) : 1;
+                        $discount = is_numeric($materialData['discount'] ?? null) ? max(0, min(100, (float) $materialData['discount'])) : 0;
+                        $price    = is_numeric($materialData['price']    ?? null) ? max(0, (float) $materialData['price']) : 0;
+
+                        $computedTotal = round($price * $quantity * (1 - $discount / 100), 2);
+                        $rawTotal = is_numeric($materialData['total_price'] ?? null) ? max(0, (float) $materialData['total_price']) : null;
+
+                        if ($rawTotal === null) {
+                            $totalPrice = $computedTotal;
+                        } elseif (abs($rawTotal - $computedTotal) > 0.02) {
+                            $totalPrice = $computedTotal;
+                        } else {
+                            $totalPrice = round($rawTotal, 2);
+                        }
+
                         $rows[] = [
                             'provider_file_id' => $providerFile->id,
                             'material_id'      => $material->id,
                             'reference'        => $materialData['reference'] ?? null,
-                            'description'      => $materialData['provider_description'] ?? null,
-                            'quantity'         => is_numeric($materialData['quantity'] ?? null) ? (float) $materialData['quantity'] : 1,
-                            'discount'         => is_numeric($materialData['discount'] ?? null) ? (float) $materialData['discount'] : 0,
-                            'price'            => is_numeric($materialData['price'] ?? null) ? (float) $materialData['price'] : 0,
+                            'description'      => $materialData['provider_description'] ?? '',
+                            'quantity'         => $quantity,
+                            'discount'         => $discount,
+                            'price'            => $price,
+                            'total_price'      => $totalPrice,
                             'created_at'       => $now,
                             'updated_at'       => $now,
                         ];
                     }
 
+                    Log::info('ProcessImportSave: inserting rows', [
+                        'result_idx'       => $resultIdx,
+                        'provider_file_id' => $providerFile->id,
+                        'rows_count'       => count($rows),
+                        'first_row'        => $rows[0] ?? null,
+                    ]);
+
                     if (!empty($rows)) {
                         ProviderMaterial::insert($rows);
+                        Log::info('ProcessImportSave: inserted OK', [
+                            'result_idx' => $resultIdx,
+                            'count'      => count($rows),
+                        ]);
+                    } else {
+                        Log::warning('ProcessImportSave: NO ROWS to insert', [
+                            'result_idx' => $resultIdx,
+                        ]);
                     }
                 });
 
                 $summary['files_processed']++;
             } catch (Exception $e) {
                 Log::error('ProcessImportSave: micro-transaction failed', [
-                    'session_id' => $this->session->session_id,
+                    'session_id'             => $this->session->session_id,
                     'import_session_file_id' => $importSessionFileId,
-                    'error'      => $e->getMessage(),
+                    'result_idx'             => $resultIdx,
+                    'error'                  => $e->getMessage(),
+                    'trace'                  => $e->getTraceAsString(),
                 ]);
             }
         }
@@ -135,6 +197,8 @@ class ProcessImportSave implements ShouldQueue
         $lists['providers_updated'] = array_values($lists['providers_updated']);
         $lists['materials_created'] = array_values($lists['materials_created']);
         $lists['materials_linked']  = array_values($lists['materials_linked']);
+
+        Log::info('ProcessImportSave: FINISHED', ['summary' => $summary]);
 
         $this->deleteSessionFiles();
         $this->updateSessionStatus('saved', array_merge($summary, ['lists' => $lists]));
@@ -314,6 +378,7 @@ class ProcessImportSave implements ShouldQueue
             'quantity'             => is_numeric($materialData['quantity'] ?? null) ? (float) $materialData['quantity'] : null,
             'discount'             => is_numeric($materialData['discount'] ?? null) ? (float) $materialData['discount'] : null,
             'price'                => is_numeric($materialData['price'] ?? null) ? number_format((float) $materialData['price'], 2) : null,
+            'total_price'          => is_numeric($materialData['total_price'] ?? null) ? number_format((float) $materialData['total_price'], 2) : null,
         ];
     }
 

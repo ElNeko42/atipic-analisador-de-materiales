@@ -398,6 +398,7 @@ const mapResultsPayload = (editedResults) =>
             unit: m.unit || null,
             quantity: m.quantity ?? null,
             price: m.price ?? null,
+            total_price: m.total_price ?? null,
             discount: m.discount ?? null,
         })),
     }));

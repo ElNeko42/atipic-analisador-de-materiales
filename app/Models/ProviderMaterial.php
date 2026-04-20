@@ -20,59 +20,48 @@ class ProviderMaterial extends Model
         'quantity',
         'discount',
         'price',
+        'total_price',
     ];
 
-    /**
-     * Los atributos que deben ser convertidos.
-     *
-     * @var array<string, string>
-     */
     protected $casts = [
-        'quantity' => 'decimal:2',
-        'discount' => 'decimal:2',
-        'price' => 'decimal:2',
+        'quantity'    => 'decimal:2',
+        'discount'    => 'decimal:2',
+        'price'       => 'decimal:2',
+        'unit_price'  => 'decimal:2',
+        'total_price' => 'decimal:2',
     ];
 
-    /**
-     * Los accesores que se deben agregar a la forma de array del modelo.
-     *
-     * @var array<int, string>
-     */
     protected $appends = [
-        'unit_price',
+        'computed_total',
+        'is_consistent',
     ];
 
-    /**
-     * Obtiene el precio unitario (calculado).
-     */
-    public function getUnitPriceAttribute(): float
-    {
-        if ($this->quantity <= 0) {
-            return 0;
-        }
 
-        return ($this->price - $this->discount) / $this->quantity;
+    public function getComputedTotalAttribute(): float
+    {
+        $price    = (float) $this->price;
+        $quantity = (float) $this->quantity;
+        $discount = (float) $this->discount;
+        return round($price * $quantity * (1 - $discount / 100), 2);
     }
 
-    /**
-     * Obtiene el archivo del que proviene.
-     */
+
+    public function getIsConsistentAttribute(): bool
+    {
+        if ($this->total_price === null) return true;
+        return abs((float) $this->total_price - $this->computed_total) <= 0.02;
+    }
+
     public function file(): BelongsTo
     {
         return $this->belongsTo(ProviderFile::class, 'provider_file_id');
     }
 
-    /**
-     * Obtiene el material.
-     */
     public function material(): BelongsTo
     {
         return $this->belongsTo(Material::class);
     }
 
-    /**
-     * Obtiene el proveedor que posee el registro a través del archivo.
-     */
     public function provider(): HasOneThrough
     {
         return $this->hasOneThrough(

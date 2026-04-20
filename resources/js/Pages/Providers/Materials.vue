@@ -32,7 +32,7 @@ const props = defineProps({
     <Head :title="$t('providers.materials.for') + ' ' + provider.name" />
 
     <AuthenticatedLayout>
-        <template #header>              
+        <template #header>
             <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
                 {{ $t('providers.materials.for') }}: {{ provider.name }}
             </h2>
@@ -41,9 +41,9 @@ const props = defineProps({
         <div class="p-6">
             <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm rounded-lg border border-gray-200 dark:border-gray-700">
                 <div class="p-6 text-gray-900 dark:text-gray-100">
-                    <DataTable 
-                            :columns="columns" 
-                            :data="data" 
+                    <DataTable
+                            :columns="columns"
+                            :data="data"
                             :filters="filters"
                             :config="config"
                         >
@@ -53,17 +53,25 @@ const props = defineProps({
                                 {{ $t('Back') }}
                             </Link>
                         </template>
+
                         <template #cell-provQuantity="{ row }">
-                            {{ row.provQuantity + ' ' + row.unit }}
+                            {{ row.provQuantity }} {{ row.unit }}
                         </template>
+
                         <template #cell-provDiscount="{ row }">
                             {{ row.provDiscount ? row.provDiscount + ' %' : '' }}
                         </template>
+
                         <template #cell-provPrice="{ row }">
-                            {{ row.provPrice + ' €' }}
+                            {{ row.provPrice }} €
                         </template>
+
                         <template #cell-provUnitPrice="{ row }">
-                            {{ row.provUnitPrice + ' €' }}
+                            {{ row.provUnitPrice }} €
+                        </template>
+
+                        <template #cell-provTotalPrice="{ row }">
+                            {{ row.provTotalPrice }} €
                         </template>
                     </DataTable>
                 </div>

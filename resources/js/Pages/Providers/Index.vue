@@ -32,6 +32,7 @@ const { deleteState, confirmDelete, executeDelete, closeDeleteModal } = useTable
 </script>
 
 <template>
+
     <Head :title="$t('providers.title')" />
 
     <AuthenticatedLayout>
@@ -42,46 +43,24 @@ const { deleteState, confirmDelete, executeDelete, closeDeleteModal } = useTable
         </template>
 
         <div class="p-6">
-            <DataTable 
-                    :columns="columns" 
-                    :data="data" 
-                    :filters="filters"
-                    :config="config"
-                >
+            <DataTable :columns="columns" :data="data" :filters="filters" :config="config">
                 <template #header-left>
-                    <CreateButton 
-                        :href="route('providers.create')" 
-                        :label="$t('providers.add')" 
-                    />
+                    <CreateButton :href="route('providers.create')" :label="$t('providers.add')" />
                 </template>
                 <template #cell-actions="{ row }">
                     <div class="flex justify-end gap-2">
-                        <ViewIcon 
-                            v-if="row.num_materials > 0"
-                            :href="route('providers.materials', row.id)" 
-                            :title="$t('providers.view_materials')"
-                        />
-                        <EditIcon 
-                            :href="route('providers.edit', row.id)" 
-                            :title="$t('providers.edit')"
-                        />
-                        <DeleteIcon 
-                            @click="confirmDelete('providers.destroy', row.id, {
-                                    title: $t('providers.delete_confirm_title'),
-                                    message: $t('providers.delete_confirm_message')
-                                })" 
-                            :title="$t('providers.delete')"
-                        />
+                        <ViewIcon v-if="row.provider_materials_count > 0" :href="route('providers.materials', row.id)"
+                            :title="$t('providers.view_materials')" />
+                        <EditIcon :href="route('providers.edit', row.id)" :title="$t('providers.edit')" />
+                        <DeleteIcon @click="confirmDelete('providers.destroy', row.id, {
+                            title: $t('providers.delete_confirm_title'),
+                            message: $t('providers.delete_confirm_message')
+                        })" :title="$t('providers.delete')" />
                     </div>
                 </template>
             </DataTable>
         </div>
-        <ConfirmationModal
-            :show="deleteState.show"
-            :title="deleteState.title"
-            :message="deleteState.message"
-            @close="closeDeleteModal"
-            @confirm="executeDelete"
-        />
+        <ConfirmationModal :show="deleteState.show" :title="deleteState.title" :message="deleteState.message"
+            @close="closeDeleteModal" @confirm="executeDelete" />
     </AuthenticatedLayout>
 </template>

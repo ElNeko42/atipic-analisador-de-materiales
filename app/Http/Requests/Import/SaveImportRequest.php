@@ -27,6 +27,7 @@ class SaveImportRequest extends FormRequest
 
             'results.*.metadata'                            => 'nullable|array',
             'results.*.metadata.fileName'                   => 'nullable|string|max:255',
+            'results.*.metadata.importSessionFileId'        => 'nullable|integer',
 
             'results.*.materials'                           => 'present|array',
             'results.*.materials.*.action'                  => 'required|string|in:link,create,search',
@@ -52,8 +53,8 @@ class SaveImportRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'results.*.provider.name.required'          => __('The supplier name is required for each document.'),
-            'results.*.materials.*.action.in'           => __('Each material must have a valid action: link or create.'),
+            'results.*.provider.name.required'            => __('The supplier name is required for each document.'),
+            'results.*.materials.*.action.in'             => __('Each material must have a valid action: link or create.'),
             'results.*.materials.*.selected_match.exists' => __('The selected material does not exist in the catalog.'),
         ];
     }

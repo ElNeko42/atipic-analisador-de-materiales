@@ -122,10 +122,10 @@ class ProviderController extends Controller
                 'filter' => AllowedFilter::partial('provDiscount', 'provider_materials.discount')
             ],
             [
-                'key' => 'provPrice',
-                'label' => __('providers.materials.price'),
+                'key' => 'provTotalPrice',
+                'label' => __('providers.materials.total_price'),
                 'class' => 'w-32 text-right',
-                'sort' => AllowedSort::field('provPrice', 'provider_materials.price')
+                'format' => fn($val) => number_format((float)$val, 2),
             ],
             [
                 'key' => 'provUnitPrice',
@@ -145,15 +145,17 @@ class ProviderController extends Controller
                 'materials.color',
                 'materials.dimensions',
                 'materials.unit',
-                'provider_files.filename AS fileName',
+                'import_session_files.file_name AS fileName',
                 'provider_materials.reference AS provReference',
                 'provider_materials.description AS provDescription',
                 'provider_materials.quantity AS provQuantity',
                 'provider_materials.discount AS provDiscount',
                 'provider_materials.price AS provPrice',
                 'provider_materials.unit_price AS provUnitPrice',
+                'provider_materials.total_price AS provTotalPrice',
             ])
             ->join('provider_files', 'provider_materials.provider_file_id', '=', 'provider_files.id')
+            ->leftJoin('import_session_files', 'provider_files.import_session_file_id', '=', 'import_session_files.id')
             ->join('materials', 'provider_materials.material_id', '=', 'materials.id')
             ->whereHas('file', function (Builder $q) use ($provider) {
                 $q->where('provider_id', $provider->id);
