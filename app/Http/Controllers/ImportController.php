@@ -448,7 +448,9 @@ class ImportController extends Controller
             'error'           => $f->error,
             'provider_name'   => $f->provider['name'] ?? null,
             'total_materials' => $f->summary['total_materials'] ?? null,
-            'file_path'     => $f->file_path,
+            'file_path'       => $f->file_path,
+            'created_at'      => $f->created_at?->toIso8601String(),
+            'updated_at'      => $f->updated_at?->toIso8601String(),
         ])->values()->toArray();
     }
 

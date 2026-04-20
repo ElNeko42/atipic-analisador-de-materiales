@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue';
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
 import { CheckCircle, XCircle, Loader2, FileText, Package } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -10,8 +10,6 @@ const props = defineProps({
 const now = ref(Date.now());
 let ticker = null;
 
-const processingStartedAt = ref({});
-
 onMounted(() => {
     ticker = setInterval(() => { now.value = Date.now(); }, 1000);
 });
@@ -20,32 +18,16 @@ onBeforeUnmount(() => {
     if (ticker) clearInterval(ticker);
 });
 
-watch(
-    () => props.files,
-    (newFiles) => {
-        for (const file of newFiles) {
-            const key = file.file_name;
-            if (file.status === 'processing' && !(key in processingStartedAt.value)) {
-                processingStartedAt.value[key] = Date.now();
-            }
-        }
-    },
-    { immediate: true, deep: true }
-);
-
-
-const virtualProgress = (fileName) => {
-    const startedAt = processingStartedAt.value[fileName];
-    if (!startedAt) return 0.03;
-    const elapsed = (now.value - startedAt) / 1000;
-    const tau = 120;
-    return Math.min(0.92, 0.03 + 0.89 * (1 - Math.exp(-elapsed / tau)));
+const startedAt = (file) => {
+    if (!file.created_at) return null;
+    const t = new Date(file.created_at).getTime();
+    return Number.isFinite(t) ? t : null;
 };
 
-const elapsedSeconds = (fileName) => {
-    const startedAt = processingStartedAt.value[fileName];
-    if (!startedAt) return 0;
-    return Math.floor((now.value - startedAt) / 1000);
+const elapsedSeconds = (file) => {
+    const t = startedAt(file);
+    if (!t) return 0;
+    return Math.max(0, Math.floor((now.value - t) / 1000));
 };
 
 const formatElapsed = (seconds) => {
@@ -63,21 +45,23 @@ const errorCount = computed(() =>
     props.files.filter(f => f.status === 'error').length
 );
 
+const processingCount = computed(() =>
+    props.files.filter(f => f.status === 'processing').length
+);
+
 const totalCount = computed(() => props.files.length);
 
 const progressPercent = computed(() => {
     if (totalCount.value === 0) return 0;
     const done = completedCount.value + errorCount.value;
-    const processingVirtual = props.files
-        .filter(f => f.status === 'processing')
-        .reduce((sum, f) => sum + virtualProgress(f.file_name), 0);
-    const effective = Math.min(done + processingVirtual, totalCount.value - 0.005);
-    return Math.round((effective / totalCount.value) * 100);
+    return Math.round((done / totalCount.value) * 100);
 });
 
 const isFinished = computed(() =>
     ['completed', 'completed_with_errors', 'error', 'cancelled'].includes(props.status)
 );
+
+const hasProcessing = computed(() => processingCount.value > 0);
 
 const statusIcon = (status) => {
     switch (status) {
@@ -137,12 +121,16 @@ const fileExtension = (name) => {
                     {{ isFinished ? 100 : progressPercent }}%
                 </span>
             </div>
-            <div class="h-2.5 w-full rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+            <div class="relative h-2.5 w-full rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
                 <div
-                    class="h-full rounded-full transition-all duration-1000 ease-out"
+                    class="h-full rounded-full transition-all duration-500 ease-out"
                     :class="isFinished ? 'bg-emerald-500' : 'bg-indigo-500'"
                     :style="{ width: (isFinished ? 100 : progressPercent) + '%' }"
                 />
+                <div v-if="hasProcessing && !isFinished"
+                    class="absolute inset-0 rounded-full overflow-hidden pointer-events-none">
+                    <div class="h-full w-1/3 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-[shimmer_1.8s_infinite]" />
+                </div>
             </div>
         </div>
 
@@ -150,16 +138,19 @@ const fileExtension = (name) => {
             <div
                 v-for="file in files"
                 :key="file.index"
-                class="flex items-start gap-3 px-4 py-3 rounded-xl border transition-all"
+                class="flex items-center gap-3 px-4 py-3 rounded-xl border transition-all"
                 :class="{
                     'bg-emerald-50 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800/30': file.status === 'completed',
                     'bg-red-50 dark:bg-red-950/20 border-red-300 dark:border-red-800/30': file.status === 'error',
                     'bg-amber-50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800/30': file.status === 'processing' && file.attempt > 1,
-                    'bg-white dark:bg-white/5 border-slate-300 dark:border-white/10 shadow-sm': file.status === 'processing' && !(file.attempt > 1),
+                    'bg-white dark:bg-white/5 border-slate-300 dark:border-white/10 shadow-sm relative overflow-hidden': file.status === 'processing' && !(file.attempt > 1),
                     'bg-slate-100 dark:bg-white/[0.02] border-slate-200 dark:border-white/10': !['completed','error','processing'].includes(file.status),
                 }"
             >
-                <div class="shrink-0 flex h-9 w-9 items-center justify-center rounded-lg text-[10px] font-bold uppercase"
+                <div v-if="file.status === 'processing'"
+                    class="absolute inset-0 pointer-events-none bg-gradient-to-r from-transparent via-indigo-500/5 to-transparent animate-[shimmer_2s_infinite]" />
+
+                <div class="relative shrink-0 flex h-9 w-9 items-center justify-center rounded-lg text-[10px] font-bold uppercase"
                     :class="{
                         'bg-red-100 dark:bg-red-950/40 text-red-500': fileExtension(file.file_name) === 'pdf',
                         'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600': ['xlsx','xls','csv'].includes(fileExtension(file.file_name)),
@@ -167,7 +158,7 @@ const fileExtension = (name) => {
                     {{ fileExtension(file.file_name) }}
                 </div>
 
-                <div class="flex-1 min-w-0">
+                <div class="relative flex-1 min-w-0">
                     <p class="text-sm font-medium text-slate-700 dark:text-slate-200 truncate">
                         {{ file.file_name }}
                     </p>
@@ -186,33 +177,24 @@ const fileExtension = (name) => {
                         </span>
                     </p>
 
-                    <template v-else-if="file.status === 'processing'">
-                        <div class="flex items-center justify-between gap-2 mt-0.5">
-                            <p class="text-xs truncate"
-                                :class="file.attempt > 1 ? 'text-amber-500' : 'text-indigo-500'">
-                                <template v-if="file.attempt > 1">
-                                    {{ $t('Retrying') }} ({{ file.attempt }}/{{ file.max_attempts }})...
-                                </template>
-                                <template v-else>
-                                    {{ $t('Analyzing with AI...') }}
-                                </template>
-                            </p>
-                            <span class="shrink-0 text-[10px] font-mono text-slate-400 dark:text-slate-500 tabular-nums">
-                                {{ formatElapsed(elapsedSeconds(file.file_name)) }}
-                            </span>
-                        </div>
-                        <div class="mt-1.5 h-1 w-full rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
-                            <div
-                                class="h-full rounded-full transition-all duration-1000 ease-out"
-                                :class="file.attempt > 1 ? 'bg-amber-400' : 'bg-indigo-400'"
-                                :style="{ width: (virtualProgress(file.file_name) * 100).toFixed(1) + '%' }"
-                            />
-                        </div>
-                        <p v-if="elapsedSeconds(file.file_name) >= 60"
-                            class="mt-1 text-[10px] text-slate-400 dark:text-slate-500 italic">
-                            {{ $t('Large document — still working…') }}
+                    <div v-else-if="file.status === 'processing'" class="flex items-center justify-between gap-2 mt-0.5">
+                        <p class="text-xs truncate"
+                            :class="file.attempt > 1 ? 'text-amber-500' : 'text-indigo-500'">
+                            <template v-if="file.attempt > 1">
+                                {{ $t('Retrying') }} ({{ file.attempt }}/{{ file.max_attempts }})
+                            </template>
+                            <template v-else>
+                                {{ $t('Analyzing with AI') }}<span class="inline-flex">
+                                    <span class="animate-bounce" style="animation-delay:0ms">.</span>
+                                    <span class="animate-bounce" style="animation-delay:150ms">.</span>
+                                    <span class="animate-bounce" style="animation-delay:300ms">.</span>
+                                </span>
+                            </template>
                         </p>
-                    </template>
+                        <span class="shrink-0 text-[10px] font-mono text-slate-400 dark:text-slate-500 tabular-nums">
+                            {{ formatElapsed(elapsedSeconds(file)) }}
+                        </span>
+                    </div>
 
                     <p v-else class="text-xs text-slate-400">
                         {{ $t('Waiting...') }}
@@ -221,10 +203,17 @@ const fileExtension = (name) => {
 
                 <component
                     :is="statusIcon(file.status)"
-                    class="w-4.5 h-4.5 shrink-0 mt-0.5"
+                    class="relative w-4.5 h-4.5 shrink-0"
                     :class="statusColor(file.status)"
                 />
             </div>
         </div>
     </div>
 </template>
+
+<style>
+@keyframes shimmer {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(400%); }
+}
+</style>
