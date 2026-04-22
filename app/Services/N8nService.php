@@ -22,7 +22,7 @@ class N8nService
         $url = config('services.n8n.chat_webhook');
 
         if (!$url) {
-            Log::warning('N8N Chat Webhook URL not configured in services.n8n.chat_webhook');
+            Log::channel('n8n')->warning('N8N Chat Webhook URL not configured in services.n8n.chat_webhook');
             throw new Exception('N8N Chat configuration missing.');
         }
 
@@ -37,14 +37,14 @@ class N8nService
                 return $response->json() ?? ['message' => 'Message sent successfully'];
             }
 
-            Log::error('N8N Chat API Error', [
+            Log::channel('n8n')->error('N8N Chat API Error', [
                 'status' => $response->status(),
                 'body' => $response->body(),
             ]);
 
             throw new Exception('Error communicating with AI service.');
         } catch (Exception $e) {
-            Log::error('N8N Service Exception', ['error' => $e->getMessage()]);
+            Log::channel('n8n')->error('N8N Service Exception', ['error' => $e->getMessage()]);
             throw $e;
         }
     }
@@ -73,14 +73,14 @@ class N8nService
                 return $response->json() ?? [];
             }
 
-            Log::error('N8N Import API Error', [
+            Log::channel('n8n')->error('N8N Import API Error', [
                 'status' => $response->status(),
                 'body'   => $response->body(),
             ]);
 
             throw new Exception('Error communicating with AI service.');
         } catch (Exception $e) {
-            Log::error('N8N Import Exception', ['error' => $e->getMessage()]);
+            Log::channel('n8n')->error('N8N Import Exception', ['error' => $e->getMessage()]);
             throw $e;
         }
     }
@@ -114,14 +114,14 @@ class N8nService
                 return $response->json() ?? ['message' => 'File processed successfully'];
             }
 
-            Log::error('N8N Import API Error', [
+            Log::channel('n8n')->error('N8N Import API Error', [
                 'status' => $response->status(),
                 'body' => $response->body(),
             ]);
 
             throw new Exception('Error processing file with AI service.');
         } catch (Exception $e) {
-            Log::error('N8N Import Exception', ['error' => $e->getMessage()]);
+            Log::channel('n8n')->error('N8N Import Exception', ['error' => $e->getMessage()]);
             throw $e;
         }
     }

@@ -248,7 +248,6 @@ class ImportController extends Controller
         ], 202);
     }
 
-
     public function saveStatus(string $sessionId): JsonResponse
     {
         $session  = ImportSession::where('session_id', $sessionId)->firstOrFail();
@@ -268,7 +267,6 @@ class ImportController extends Controller
             default => response()->json(['status' => $status]),
         };
     }
-
 
     public function searchMaterials(Request $request): JsonResponse
     {
@@ -330,7 +328,6 @@ class ImportController extends Controller
 
         return response()->json(['providers' => $providers]);
     }
-
 
     public function processMessage(Request $request): JsonResponse
     {
@@ -426,7 +423,6 @@ class ImportController extends Controller
             'message_status'    => 'ok',
         ]);
     }
-
 
     public function destroy($sessionId)
     {

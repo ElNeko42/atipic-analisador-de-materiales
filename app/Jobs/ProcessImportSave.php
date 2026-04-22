@@ -39,7 +39,7 @@ class ProcessImportSave implements ShouldQueue
     {
         $this->updateSessionStatus('saving');
 
-        Log::info('ProcessImportSave: START', [
+        Log::channel('jobs')->info('ProcessImportSave: START', [
             'session_id'    => $this->session->session_id,
             'results_count' => count($this->results),
         ]);
@@ -66,7 +66,7 @@ class ProcessImportSave implements ShouldQueue
             $materialsArr = $result['materials'] ?? [];
             $importSessionFileId = $result['metadata']['importSessionFileId'] ?? null;
 
-            Log::info('ProcessImportSave: result iteration', [
+            Log::channel('jobs')->info('ProcessImportSave: result iteration', [
                 'result_idx'      => $resultIdx,
                 'provider_name'   => $provData['name'] ?? null,
                 'materials_count' => count($materialsArr),
@@ -91,7 +91,7 @@ class ProcessImportSave implements ShouldQueue
 
                 if ($material === null) {
                     $skipped++;
-                    Log::warning('ProcessImportSave: material SKIPPED (null)', [
+                    Log::channel('jobs')->warning('ProcessImportSave: material SKIPPED (null)', [
                         'result_idx'     => $resultIdx,
                         'material_idx'   => $matIdx,
                         'action'         => $materialData['action'] ?? null,
@@ -113,7 +113,7 @@ class ProcessImportSave implements ShouldQueue
                 $resolvedMaterials[] = ['material' => $material, 'data' => $materialData];
             }
 
-            Log::info('ProcessImportSave: resolved materials', [
+            Log::channel('jobs')->info('ProcessImportSave: resolved materials', [
                 'result_idx' => $resultIdx,
                 'resolved'   => count($resolvedMaterials),
                 'skipped'    => $skipped,
@@ -162,7 +162,7 @@ class ProcessImportSave implements ShouldQueue
                         ];
                     }
 
-                    Log::info('ProcessImportSave: inserting rows', [
+                    Log::channel('jobs')->info('ProcessImportSave: inserting rows', [
                         'result_idx'       => $resultIdx,
                         'provider_file_id' => $providerFile->id,
                         'rows_count'       => count($rows),
@@ -171,12 +171,12 @@ class ProcessImportSave implements ShouldQueue
 
                     if (!empty($rows)) {
                         ProviderMaterial::insert($rows);
-                        Log::info('ProcessImportSave: inserted OK', [
+                        Log::channel('jobs')->info('ProcessImportSave: inserted OK', [
                             'result_idx' => $resultIdx,
                             'count'      => count($rows),
                         ]);
                     } else {
-                        Log::warning('ProcessImportSave: NO ROWS to insert', [
+                        Log::channel('jobs')->warning('ProcessImportSave: NO ROWS to insert', [
                             'result_idx' => $resultIdx,
                         ]);
                     }
@@ -184,7 +184,7 @@ class ProcessImportSave implements ShouldQueue
 
                 $summary['files_processed']++;
             } catch (Exception $e) {
-                Log::error('ProcessImportSave: micro-transaction failed', [
+                Log::channel('jobs')->error('ProcessImportSave: micro-transaction failed', [
                     'session_id'             => $this->session->session_id,
                     'import_session_file_id' => $importSessionFileId,
                     'result_idx'             => $resultIdx,
@@ -199,7 +199,7 @@ class ProcessImportSave implements ShouldQueue
         $lists['materials_created'] = array_values($lists['materials_created']);
         $lists['materials_linked']  = array_values($lists['materials_linked']);
 
-        Log::info('ProcessImportSave: FINISHED', ['summary' => $summary]);
+        Log::channel('jobs')->info('ProcessImportSave: FINISHED', ['summary' => $summary]);
 
         $this->deleteSessionFiles();
         $this->updateSessionStatus('saved', array_merge($summary, ['lists' => $lists]));
@@ -207,7 +207,7 @@ class ProcessImportSave implements ShouldQueue
 
     public function failed(Exception $e): void
     {
-        Log::error('ProcessImportSave: job failed', [
+        Log::channel('jobs')->error('ProcessImportSave: job failed', [
             'session_id' => $this->session->session_id,
             'error'      => $e->getMessage(),
         ]);

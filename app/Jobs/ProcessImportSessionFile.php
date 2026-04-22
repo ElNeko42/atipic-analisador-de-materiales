@@ -26,7 +26,7 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
     private string $finalStorageDir;
 
     public int $tries = 3;
-    public int $timeout = 120;          // ya no esperamos a Gemini, basta con el ACK
+    public int $timeout = 120;
     public int $backoff = 30;
 
     public function __construct(
@@ -45,7 +45,7 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
 
     public function handle(): void
     {
-        Log::info('[ProcessImportSessionFile] Handling job', [
+        Log::channel('jobs')->info('[ProcessImportSessionFile] Handling job', [
             'file_id'   => $this->importSessionFile->id,
             'status'    => $this->importSessionFile->status,
             'file_path' => $this->importSessionFile->file_path,
@@ -53,14 +53,14 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
         ]);
 
         if ($this->batch()?->cancelled()) {
-            Log::info('[ProcessImportSessionFile] Batch cancelled, skipping', [
+            Log::channel('jobs')->info('[ProcessImportSessionFile] Batch cancelled, skipping', [
                 'file_id' => $this->importSessionFile->id,
             ]);
             return;
         }
 
         if (in_array($this->importSessionFile->status, ['completed', 'error'])) {
-            Log::info('[ProcessImportSessionFile] Already in final state, skipping', [
+            Log::channel('jobs')->info('[ProcessImportSessionFile] Already in final state, skipping', [
                 'file_id' => $this->importSessionFile->id,
                 'status'  => $this->importSessionFile->status,
             ]);
@@ -69,7 +69,7 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
 
         if (!Storage::disk('local')->exists($this->tempStoragePath)) {
             $this->markAsError('File not found in temporary storage');
-            return;
+            throw new Exception('File not found in temporary storage: ' . $this->tempStoragePath);
         }
 
         $this->importSessionFile->update([
@@ -92,7 +92,7 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
                 $payloadAbsolutePath = $convertedTmpPath;
                 $payloadFileName     = pathinfo($this->importSessionFile->file_name, PATHINFO_FILENAME) . '.txt';
             } catch (Exception $e) {
-                Log::error('[ProcessImportSessionFile] Excel conversion failed', [
+                Log::channel('jobs')->error('[ProcessImportSessionFile] Excel conversion failed', [
                     'file'  => $this->importSessionFile->file_name,
                     'error' => $e->getMessage(),
                 ]);
@@ -117,13 +117,13 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
 
             $sessionData = $this->importSessionFile->importSession;
 
-            Log::info('[ProcessImportSessionFile] POSTing to n8n', [
+            Log::channel('jobs')->info('[ProcessImportSessionFile] POSTing to n8n', [
                 'file_id'     => $this->importSessionFile->id,
                 'webhook'     => $this->webhookUrl,
                 'callbackUrl' => $callbackUrl,
             ]);
 
-            $response = Http::timeout(30)
+            $response = Http::timeout(20)
                 ->connectTimeout(10)
                 ->when(app()->environment('local'), fn($http) => $http->withoutVerifying())
                 ->attach('file', file_get_contents($payloadAbsolutePath), $payloadFileName)
@@ -134,7 +134,7 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
                     'callbackUrl'         => $callbackUrl,
                 ]);
 
-            Log::info('[ProcessImportSessionFile] n8n response', [
+            Log::channel('jobs')->info('[ProcessImportSessionFile] n8n response', [
                 'file_id' => $this->importSessionFile->id,
                 'status'  => $response->status(),
                 'body'    => $response->body(),
@@ -162,6 +162,10 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
             'attempt'      => $this->attempts(),
             'max_attempts' => $this->tries,
             'error'        => $errorMessage,
+        ]);
+        Log::channel('jobs')->warning('[ProcessImportSessionFile] markAsError', [
+            'file'  => $this->importSessionFile->file_name,
+            'error' => $errorMessage,
         ]);
     }
 
@@ -208,7 +212,7 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
             }
             return Storage::disk('private')->putFile($finalStorageDir, new File($absolutePath));
         } catch (Exception $e) {
-            Log::warning('[ProcessImportSessionFile] Error moving file to private storage', [
+            Log::channel('jobs')->warning('[ProcessImportSessionFile] Error moving file to private storage', [
                 'file'  => $this->importSessionFile->file_name,
                 'error' => $e->getMessage(),
             ]);
@@ -223,7 +227,7 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
                 Storage::disk('local')->delete($tempPath);
             }
         } catch (Exception $e) {
-            Log::warning('[ProcessImportSessionFile] Error cleaning up temp file', [
+            Log::channel('jobs')->warning('[ProcessImportSessionFile] Error cleaning up temp file', [
                 'file'  => $this->importSessionFile->file_name,
                 'error' => $e->getMessage(),
             ]);

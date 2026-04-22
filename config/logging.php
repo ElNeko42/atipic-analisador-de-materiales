@@ -89,7 +89,7 @@ return [
             'handler_with' => [
                 'host' => env('PAPERTRAIL_URL'),
                 'port' => env('PAPERTRAIL_PORT'),
-                'connectionString' => 'tls://'.env('PAPERTRAIL_URL').':'.env('PAPERTRAIL_PORT'),
+                'connectionString' => 'tls://' . env('PAPERTRAIL_URL') . ':' . env('PAPERTRAIL_PORT'),
             ],
             'processors' => [PsrLogMessageProcessor::class],
         ],
@@ -125,6 +125,16 @@ return [
 
         'emergency' => [
             'path' => storage_path('logs/laravel.log'),
+        ],
+
+        'n8n' => [
+            'driver' => 'single',
+            'path' => storage_path('logs/n8n-' . date('Y-m') . '.log'),
+        ],
+
+        'jobs' => [
+            'driver' => 'single',
+            'path' => storage_path('logs/jobs-' . date('Y-m') . '.log'),
         ],
 
     ],
