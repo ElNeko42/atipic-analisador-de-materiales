@@ -10,10 +10,12 @@ use App\Models\ImportSessionFile;
 use App\Models\Material;
 use App\Models\Provider;
 use App\Services\N8nService;
+use Closure;
 use Exception;
 use Illuminate\Bus\Batch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
@@ -134,8 +136,26 @@ class ImportController extends Controller
                 'required',
                 'file',
                 'max:10240',
-                'mimetypes:application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/zip,application/octet-stream,text/csv,text/plain',
-                'extensions:pdf,xlsx,xls,csv',
+                function (string $attribute, mixed $value, Closure $fail) {
+                    if (!$value instanceof UploadedFile) {
+                        $fail(__('Invalid file.'));
+                        return;
+                    }
+
+                    $extension = strtolower($value->getClientOriginalExtension());
+                    $allowed   = ProcessImportSessionFile::ALLOWED_MIMES;
+
+                    if (!isset($allowed[$extension])) {
+                        $fail(__('Extension .:ext is not allowed.', ['ext' => $extension]));
+                        return;
+                    }
+
+                    $detected = mime_content_type($value->getRealPath());
+
+                    if ($detected === false || !in_array($detected, $allowed[$extension], true)) {
+                        $fail(__('The file content does not match its .:ext extension.', ['ext' => $extension]));
+                    }
+                },
             ],
         ]);
 
@@ -190,14 +210,34 @@ class ImportController extends Controller
     {
         $jobs = [];
 
-        foreach ($fileNames as $idx => $fileName) {
-            $file = ImportSessionFile::create([
-                'import_session_id' => $importSession->id,
-                'index' => $idx,
-                'file_name' => $fileName,
-                'status' => 'pending',
-                'file_path' => '',
-            ]);
+        $existingByName = $importSession->files()
+            ->whereIn('file_name', $fileNames)
+            ->get()
+            ->keyBy('file_name');
+
+        $nextIndex = ((int) $importSession->files()->max('index')) + 1;
+
+        foreach ($fileNames as $fileName) {
+            $file = $existingByName->get($fileName);
+
+            if ($file) {
+                $file->update([
+                    'status'       => 'pending',
+                    'attempt'      => 0,
+                    'max_attempts' => null,
+                    'error'        => null,
+                    'file_path'    => '',
+                ]);
+            } else {
+                $file = ImportSessionFile::create([
+                    'import_session_id' => $importSession->id,
+                    'index'             => $nextIndex++,
+                    'file_name'         => $fileName,
+                    'status'            => 'pending',
+                    'file_path'         => '',
+                ]);
+            }
+
             $jobs[] = new ProcessImportSessionFile(
                 $file,
                 $webhookUrl,
@@ -221,9 +261,26 @@ class ImportController extends Controller
                     $importSession->update(['status' => 'cancelled']);
                     return;
                 }
-                if ($batch->failedJobs === $batch->totalJobs) {
+
+                $importSession->refresh();
+                $files = $importSession->files()->get(['status']);
+
+                $hasError     = $files->contains(fn($f) => $f->status === 'error');
+                $hasCompleted = $files->contains(fn($f) => $f->status === 'completed');
+                $hasPending   = $files->contains(fn($f) => !in_array($f->status, ['completed', 'error']));
+
+                if ($hasPending) {
                     $importSession->update(['status' => 'error']);
+                    return;
                 }
+
+                $newStatus = match (true) {
+                    $hasError && $hasCompleted => 'completed_with_errors',
+                    $hasError                  => 'error',
+                    default                    => 'completed',
+                };
+
+                $importSession->update(['status' => $newStatus]);
             })
             ->dispatch();
 
@@ -340,51 +397,17 @@ class ImportController extends Controller
 
         $validated = $request->validate([
             'session_id' => 'required|string|max:255',
-            'message'    => 'nullable|string|max:5000',
-            'file_name'  => 'nullable|string|max:255',
-            'mime_type'  => 'nullable|string|max:100',
-            'data'       => 'nullable|string',
+            'message'    => 'required|string|max:5000',
         ]);
 
         $sessionId   = $validated['session_id'];
-        $messageText = $validated['message'] ?? '';
-        $hasFile     = !empty($validated['data']);
-
-        if (!$hasFile && !$messageText) {
-            return response()->json([
-                'error'          => 'You must write a message or attach a file.',
-                'message_status' => 'empty_request',
-            ], 422);
-        }
-
-        if ($hasFile) {
-            $allowedMimes = [
-                'application/pdf',
-                'application/vnd.ms-excel',
-                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'text/csv',
-            ];
-
-            if (!in_array($validated['mime_type'] ?? '', $allowedMimes)) {
-                return response()->json([
-                    'error'          => 'File type not allowed. Supported types: PDF, Excel, CSV.',
-                    'message_status' => 'invalid_file_type',
-                ], 422);
-            }
-
-            if ((int) (strlen($validated['data']) * 0.75) > 10 * 1024 * 1024) {
-                return response()->json([
-                    'error'          => 'The file exceeds the maximum size of 10 MB.',
-                    'message_status' => 'file_too_large',
-                ], 422);
-            }
-        }
+        $messageText = $validated['message'];
 
         $session = ImportSession::firstOrCreate(
             ['session_id' => $sessionId],
             [
                 'user_id' => $user->id,
-                'title'   => Str::limit($messageText ?: ($validated['file_name'] ?? __('New Import')), 80),
+                'title'   => Str::limit($messageText ?: __('New Import'), 80),
                 'status'  => 'pending',
             ]
         );
@@ -396,9 +419,6 @@ class ImportController extends Controller
                 'importSessionId' => $session->id,
                 'userId'          => $user->id,
                 'message'         => $messageText,
-                'data'            => $validated['data'] ?? null,
-                'fileName'        => $validated['file_name'] ?? null,
-                'mimeType'        => $validated['mime_type'] ?? null,
             ]);
         } catch (Exception $e) {
             return response()->json([

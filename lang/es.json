@@ -23,7 +23,7 @@
     "All rights reserved.": "Todos los derechos reservados.",
     "Already registered?": "¿Ya se registró?",
     "Already Reported": "Ya Reportado",
-    "Analyzing with AI...": "Analizando con IA...",
+    "Analyzing with AI": "Analizando con IA...",
     "Archive": "Archivar",
     "Are you sure you want to delete this conversation?": "¿Estás seguro de que deseas eliminar esta conversación?",
     "Are you sure you want to delete this import?": "¿Estás seguro de que deseas eliminar esta importación?",
@@ -539,5 +539,20 @@
     "providers.materials.discount": "Descuento",
     "providers.materials.price": "Precio tarifa",
     "providers.materials.unit_price": "Precio unitario",
-    "providers.materials.total_price": "Importe"
+    "providers.materials.total_price": "Importe",
+
+    "Saving...": "Guardando...",
+    "records": "registros",
+    "NIF": "NIF",
+    "Website": "Sitio web",
+    "Notes": "Notas",
+    "Provider": "Proveedor",
+    "Provider description": "Descripción del proveedor",
+    "Discount %": "Descuento %",
+    "Price €": "Precio €",
+    "Invalid file.": "Archivo no válido.",
+    "Extension .:ext is not allowed.": "La extensión .:ext no está permitida.",
+    "The file content does not match its .:ext extension.": "El contenido del archivo no coincide con su extensión .:ext.",
+    ":count file was rejected|:count files were rejected": ":count archivo fue rechazado|:count archivos fueron rechazados"
 }
+

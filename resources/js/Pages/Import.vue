@@ -3,7 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import axios from 'axios';
-import { trans } from 'laravel-vue-i18n';
+import { trans, trans_choice } from 'laravel-vue-i18n';
 import ImportSidebar from '@/Components/Import/ImportSidebar.vue';
 import ImportProgress from '@/Components/Import/ImportProgress.vue';
 import ImportResults from '@/Components/Import/ImportResults.vue';
@@ -45,6 +45,8 @@ const isRetrying = ref(false);
 
 const toast = ref(null);
 let toastTimer = null;
+
+const fileErrors = ref({});
 
 const summaryModal = ref({ open: false, type: null });
 
@@ -198,6 +200,11 @@ const addFiles = (fileList) => {
             continue;
         }
         selectedFiles.value.push(file);
+        if (fileErrors.value[file.name]) {
+            const next = { ...fileErrors.value };
+            delete next[file.name];
+            fileErrors.value = next;
+        }
     }
 };
 
@@ -207,11 +214,18 @@ const handleFileChange = (e) => {
 };
 
 const removeFile = (index) => {
+    const removed = selectedFiles.value[index];
+    if (removed && fileErrors.value[removed.name]) {
+        const next = { ...fileErrors.value };
+        delete next[removed.name];
+        fileErrors.value = next;
+    }
     selectedFiles.value.splice(index, 1);
 };
 
 const removeAllFiles = () => {
     selectedFiles.value = [];
+    fileErrors.value = {};
     if (fileInput.value) fileInput.value.value = '';
 };
 
@@ -248,6 +262,20 @@ const buildFormData = (files) => {
     return formData;
 };
 
+const extractFileErrors = (errorsObj, sentFiles) => {
+    const out = {};
+    Object.keys(errorsObj || {}).forEach(key => {
+        const m = key.match(/^files\.(\d+)$/);
+        if (!m) return;
+        const idx = parseInt(m[1], 10);
+        const file = sentFiles[idx];
+        if (file) {
+            out[file.name] = (errorsObj[key]?.[0]) ?? trans('Invalid file.');
+        }
+    });
+    return out;
+};
+
 const processFiles = async () => {
     if (!canProcess.value) return;
 
@@ -281,12 +309,25 @@ const processFiles = async () => {
             });
         }
     } catch (error) {
-        progressStatus.value = 'error';
-        progressFiles.value = progressFiles.value.map(f => ({
-            ...f,
-            status: 'error',
-            error: error.response?.data?.error ?? trans('Server error.'),
-        }));
+        if (error.response?.status === 422 && error.response?.data?.errors) {
+            const errs  = extractFileErrors(error.response.data.errors, files);
+            const count = Object.keys(errs).length;
+
+            selectedFiles.value   = files;
+            fileErrors.value      = errs;
+            progressFiles.value   = [];
+            progressStatus.value  = null;
+
+            showToast('error', trans_choice(':count file was rejected|:count files were rejected', count, { count }));
+        } else {
+            progressStatus.value = 'error';
+            progressFiles.value = progressFiles.value.map(f => ({
+                ...f,
+                status: 'error',
+                error: error.response?.data?.error ?? trans('Server error.'),
+            }));
+            showToast('error', trans('Server error.'));
+        }
         isProcessing.value = false;
     }
 };
@@ -310,12 +351,30 @@ const retryFailedFiles = async () => {
         });
         startPolling();
     } catch (error) {
-        progressStatus.value = progressFiles.value.some(f => f.status === 'completed')
-            ? 'completed_with_errors'
-            : 'error';
-        progressFiles.value = progressFiles.value.map(f =>
-            f.status === 'pending' ? { ...f, status: 'error', error: error.response?.data?.error ?? trans('Server error.') } : f
-        );
+        if (error.response?.status === 422 && error.response?.data?.errors) {
+            const errs  = extractFileErrors(error.response.data.errors, filesToRetry);
+            const count = Object.keys(errs).length;
+
+            progressFiles.value = progressFiles.value.map(pf => {
+                if (errs[pf.file_name]) {
+                    return { ...pf, status: 'error', error: errs[pf.file_name] };
+                }
+                return pf;
+            });
+            progressStatus.value = progressFiles.value.some(f => f.status === 'completed')
+                ? 'completed_with_errors'
+                : 'error';
+
+            showToast('error', trans_choice(':count file was rejected|:count files were rejected', count, { count }));
+        } else {
+            progressStatus.value = progressFiles.value.some(f => f.status === 'completed')
+                ? 'completed_with_errors'
+                : 'error';
+            progressFiles.value = progressFiles.value.map(f =>
+                f.status === 'pending' ? { ...f, status: 'error', error: error.response?.data?.error ?? trans('Server error.') } : f
+            );
+            showToast('error', trans('Server error.'));
+        }
     } finally {
         isRetrying.value = false;
     }
@@ -605,25 +664,40 @@ const deleteSession = async () => {
 
                                     <div class="space-y-2 max-h-[280px] overflow-y-auto overscroll-contain pr-1">
                                         <div v-for="(file, idx) in selectedFiles" :key="file.name + idx"
-                                            class="flex items-center gap-3 px-4 py-3 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 group transition-all hover:shadow-sm">
+                                            class="flex items-center gap-3 px-4 py-3 rounded-xl group transition-all hover:shadow-sm border"
+                                            :class="fileErrors[file.name]
+                                                ? 'bg-red-50 dark:bg-red-950/20 border-red-300 dark:border-red-800/50'
+                                                : 'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10'">
                                             <div class="shrink-0 flex h-10 w-10 items-center justify-center rounded-lg text-xs font-bold uppercase"
                                                 :class="{
-                                                    'bg-red-100 dark:bg-red-950/30 text-red-500': fileExtension(file.name) === 'pdf',
-                                                    'bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600': ['xlsx', 'xls', 'csv'].includes(fileExtension(file.name)),
+                                                    'bg-red-100 dark:bg-red-950/30 text-red-500': fileExtension(file.name) === 'pdf' && !fileErrors[file.name],
+                                                    'bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600': ['xlsx', 'xls', 'csv'].includes(fileExtension(file.name)) && !fileErrors[file.name],
+                                                    'bg-red-200 dark:bg-red-900/40 text-red-700 dark:text-red-400': fileErrors[file.name],
                                                 }">
-                                                {{ fileExtension(file.name) }}
+                                                <AlertTriangle v-if="fileErrors[file.name]" class="w-5 h-5" />
+                                                <span v-else>{{ fileExtension(file.name) }}</span>
                                             </div>
                                             <div class="flex-1 min-w-0">
-                                                <p
-                                                    class="text-sm font-medium text-slate-700 dark:text-slate-200 truncate">
+                                                <p class="text-sm font-medium truncate"
+                                                    :class="fileErrors[file.name]
+                                                        ? 'text-red-700 dark:text-red-300'
+                                                        : 'text-slate-700 dark:text-slate-200'">
                                                     {{ file.name }}
                                                 </p>
-                                                <p class="text-xs text-slate-400 dark:text-slate-500">
+                                                <p v-if="fileErrors[file.name]"
+                                                    class="text-xs text-red-600 dark:text-red-400 truncate mt-0.5"
+                                                    :title="fileErrors[file.name]">
+                                                    {{ fileErrors[file.name] }}
+                                                </p>
+                                                <p v-else class="text-xs text-slate-400 dark:text-slate-500">
                                                     {{ fileSizeLabel(file.size) }}
                                                 </p>
                                             </div>
                                             <button type="button" @click.stop="removeFile(idx)"
-                                                class="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
+                                                class="shrink-0 p-1.5 rounded-lg transition-colors cursor-pointer"
+                                                :class="fileErrors[file.name]
+                                                    ? 'text-red-500 hover:text-red-700 hover:bg-red-100 dark:hover:bg-red-950/40 opacity-100'
+                                                    : 'text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 opacity-0 group-hover:opacity-100'"
                                                 :title="$t('Remove file')">
                                                 <X class="w-4 h-4" />
                                             </button>

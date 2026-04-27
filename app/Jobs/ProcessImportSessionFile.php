@@ -16,11 +16,18 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
-use Symfony\Component\Process\Process;
 
 class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
 {
     use Batchable, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public const ALLOWED_MIMES = [
+        'pdf'  => ['application/pdf'],
+        'xls'  => ['application/vnd.ms-excel', 'application/x-cfb', 'application/CDFV2'],
+        'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip'],
+        'xlsm' => ['application/vnd.ms-excel.sheet.macroenabled.12', 'application/vnd.ms-excel', 'application/zip'],
+        'csv'  => ['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'],
+    ];
 
     private string $tempStoragePath;
     private string $finalStorageDir;
@@ -80,28 +87,10 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
         ]);
 
         $absoluteTempPath = Storage::disk('local')->path($this->tempStoragePath);
-        $extension = strtolower(pathinfo($this->importSessionFile->file_name, PATHINFO_EXTENSION));
-
-        $payloadAbsolutePath = $absoluteTempPath;
-        $payloadFileName     = $this->importSessionFile->file_name;
-        $convertedTmpPath    = null;
-
-        if (in_array($extension, ['xls', 'xlsx', 'xlsm'])) {
-            try {
-                $convertedTmpPath    = $this->convertExcelToTxt($absoluteTempPath, $this->importSessionFile->file_name);
-                $payloadAbsolutePath = $convertedTmpPath;
-                $payloadFileName     = pathinfo($this->importSessionFile->file_name, PATHINFO_FILENAME) . '.txt';
-            } catch (Exception $e) {
-                Log::channel('jobs')->error('[ProcessImportSessionFile] Excel conversion failed', [
-                    'file'  => $this->importSessionFile->file_name,
-                    'error' => $e->getMessage(),
-                ]);
-                $this->markAsError('Excel conversion failed: ' . $e->getMessage());
-                throw $e;
-            }
-        }
 
         try {
+            $this->validateRealMimeType($absoluteTempPath, $this->importSessionFile->file_name);
+
             $privatePath = $this->copyToPrivateStorage($this->tempStoragePath, $this->finalStorageDir);
             if ($privatePath === '') {
                 throw new Exception('Failed to move file to private storage');
@@ -126,7 +115,7 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
             $response = Http::timeout(20)
                 ->connectTimeout(10)
                 ->when(app()->environment('local'), fn($http) => $http->withoutVerifying())
-                ->attach('file', file_get_contents($payloadAbsolutePath), $payloadFileName)
+                ->attach('file', file_get_contents($absoluteTempPath), $this->importSessionFile->file_name)
                 ->post($this->webhookUrl, [
                     'sessionId'           => $sessionData->session_id,
                     'importSessionId'     => $this->importSessionFile->import_session_id,
@@ -148,10 +137,27 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
         } catch (Exception $e) {
             $this->markAsError($e->getMessage());
             throw $e;
-        } finally {
-            if ($convertedTmpPath && file_exists($convertedTmpPath)) {
-                @unlink($convertedTmpPath);
-            }
+        }
+    }
+
+    private function validateRealMimeType(string $absolutePath, string $fileName): void
+    {
+        $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+
+        if (!isset(self::ALLOWED_MIMES[$extension])) {
+            throw new Exception("Extensión no permitida: .{$extension}");
+        }
+
+        $detectedMime = mime_content_type($absolutePath);
+
+        if ($detectedMime === false) {
+            throw new Exception("No se pudo detectar el tipo MIME del archivo {$fileName}");
+        }
+
+        if (!in_array($detectedMime, self::ALLOWED_MIMES[$extension], true)) {
+            throw new Exception(
+                "El contenido del archivo no coincide con su extensión .{$extension} (detectado: {$detectedMime})"
+            );
         }
     }
 
@@ -167,40 +173,6 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
             'file'  => $this->importSessionFile->file_name,
             'error' => $errorMessage,
         ]);
-    }
-
-    private function convertExcelToTxt(string $absoluteSourcePath, string $originalFileName): string
-    {
-        $pythonExecutable = config('services.python_executable_path', 'python');
-        $script           = base_path('scripts/excel_to_rag.py');
-
-        if (!file_exists($script)) {
-            throw new Exception("Conversion script not found at: {$script}");
-        }
-
-        $baseName  = pathinfo($originalFileName, PATHINFO_FILENAME);
-        $outputDir = Storage::disk('local')->path('tmp');
-        if (!is_dir($outputDir)) {
-            mkdir($outputDir, 0775, true);
-        }
-
-        $outputPath = escapeshellarg($outputDir . DIRECTORY_SEPARATOR . $baseName . '_' . uniqid() . '.txt');
-        $sourcePath = escapeshellarg($absoluteSourcePath);
-
-        $process = Process::fromShellCommandline("{$pythonExecutable} {$script} {$sourcePath} {$outputPath}");
-        $process->setTimeout(300);
-        $process->run();
-
-        if (!$process->isSuccessful()) {
-            throw new Exception('Python script error: ' . trim($process->getErrorOutput() ?: $process->getOutput()));
-        }
-
-        $cleanOutputPath = trim($outputPath, "'\"");
-        if (!file_exists($cleanOutputPath)) {
-            throw new Exception("Converted file not found at: {$cleanOutputPath}");
-        }
-
-        return $cleanOutputPath;
     }
 
     private function copyToPrivateStorage(string $tempPath, string $finalStorageDir): string
