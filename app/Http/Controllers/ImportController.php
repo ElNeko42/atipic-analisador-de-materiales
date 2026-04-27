@@ -261,32 +261,40 @@ class ImportController extends Controller
                     $importSession->update(['status' => 'cancelled']);
                     return;
                 }
-
-                $importSession->refresh();
-                $files = $importSession->files()->get(['status']);
-
-                $hasError     = $files->contains(fn($f) => $f->status === 'error');
-                $hasCompleted = $files->contains(fn($f) => $f->status === 'completed');
-                $hasPending   = $files->contains(fn($f) => !in_array($f->status, ['completed', 'error']));
-
-                if ($hasPending) {
-                    $importSession->update(['status' => 'error']);
-                    return;
-                }
-
-                $newStatus = match (true) {
-                    $hasError && $hasCompleted => 'completed_with_errors',
-                    $hasError                  => 'error',
-                    default                    => 'completed',
-                };
-
-                $importSession->update(['status' => $newStatus]);
+                $this->resolveSessionFinalStatus($importSession);
             })
             ->dispatch();
 
         $importSession->update(['status' => 'processing']);
 
         return $batch;
+    }
+
+    public function resolveSessionFinalStatus(ImportSession $importSession): void
+    {
+        $importSession->refresh();
+        $files = $importSession->files()->get(['status']);
+
+        if ($files->isEmpty()) {
+            return;
+        }
+
+        $hasNonTerminal = $files->contains(fn($f) => !in_array($f->status, ['completed', 'error']));
+        if ($hasNonTerminal) {
+            return;
+        }
+
+        $hasError     = $files->contains(fn($f) => $f->status === 'error');
+        $hasCompleted = $files->contains(fn($f) => $f->status === 'completed');
+
+        $newStatus = match (true) {
+            $hasError && $hasCompleted => 'completed_with_errors',
+            $hasError                  => 'error',
+            $hasCompleted              => 'completed',
+            default                    => 'error',
+        };
+
+        $importSession->update(['status' => $newStatus]);
     }
 
     public function save(SaveImportRequest $request, string $sessionId): JsonResponse
