@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { trans } from 'laravel-vue-i18n';
-import { RotateCcw, Download } from 'lucide-vue-next';
+import { RotateCcw, Download, Copy, Check } from 'lucide-vue-next';
 import { useMarkdown } from '@/Composables/useMarkdown.js';
 
 const props = defineProps({
@@ -21,9 +21,13 @@ const props = defineProps({
         type:     Object,
         required: true,
     },
+    copiedMessageId: {
+        type:    String,
+        default: null,
+    },
 });
 
-const emit = defineEmits(['retry', 'suggestion', 'scroll']);
+const emit = defineEmits(['retry', 'suggestion', 'scroll', 'copy']);
 
 const { renderMarkdown } = useMarkdown();
 
@@ -182,17 +186,26 @@ function exportTableAsCsv(tableMarkdown, index) {
                             v-html="renderMarkdown(item.content)"
                         />
 
-                        <template v-for="(table, tIdx) in extractTables(item.content)" :key="`table-export-${item.id}-${tIdx}`">
-                            <div class="mt-1">
-                                <button
-                                    @click="exportTableAsCsv(table, tIdx)"
-                                    class="flex items-center gap-1.5 text-xs text-slate-400 hover:text-[#00aeef] dark:hover:text-[#00aeef] transition-colors"
-                                >
-                                    <Download class="w-3.5 h-3.5" />
-                                    {{ $t('Export table') }}{{ extractTables(item.content).length > 1 ? ` ${tIdx + 1}` : '' }}
-                                </button>
-                            </div>
-                        </template>
+                        <div class="flex flex-wrap items-center gap-1 mt-1">
+                            <button
+                                @click="emit('copy', item)"
+                                class="inline-flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-colors px-2 py-1 rounded-md hover:bg-slate-100 dark:hover:bg-white/5"
+                            >
+                                <Check v-if="copiedMessageId === item.id" class="w-3.5 h-3.5 text-emerald-500" />
+                                <Copy v-else class="w-3.5 h-3.5" />
+                                <span>{{ copiedMessageId === item.id ? $t('Copied') : $t('Copy') }}</span>
+                            </button>
+
+                            <button
+                                v-for="(table, tIdx) in extractTables(item.content)"
+                                :key="`table-export-${item.id}-${tIdx}`"
+                                @click="exportTableAsCsv(table, tIdx)"
+                                class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-[#00aeef] dark:hover:text-[#00aeef] transition-colors px-2 py-1 rounded-md hover:bg-slate-100 dark:hover:bg-white/5"
+                            >
+                                <Download class="w-3.5 h-3.5" />
+                                {{ $t('Export table') }}{{ extractTables(item.content).length > 1 ? ` ${tIdx + 1}` : '' }}
+                            </button>
+                        </div>
                     </template>
 
                     <!-- Suggestions -->

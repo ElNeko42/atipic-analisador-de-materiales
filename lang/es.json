@@ -556,6 +556,7 @@
     "You have unsaved changes": "Tienes cambios sin guardar",
     "If you leave now, the changes you made to this import will be lost. Do you want to continue?": "Si sales ahora, los cambios que hiciste en esta importación se perderán. ¿Quieres continuar?",
     "Leave without saving": "Salir sin guardar",
-    "Stay on this page": "Permanecer en esta página"
+    "Stay on this page": "Permanecer en esta página",
+    "Copy": "Copiar",
+    "Copied": "Copiado"
 }
-

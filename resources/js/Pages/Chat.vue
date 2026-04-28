@@ -1,7 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router } from '@inertiajs/vue3';
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import axios from 'axios';
 import { trans } from 'laravel-vue-i18n';
 import ChatSidebar from '@/Components/Chat/ChatSidebar.vue';
@@ -60,6 +60,9 @@ const showEditModal   = ref(false);
 const sessionToDelete = ref(null);
 const showDeleteModal = ref(false);
 
+const copiedMessageId = ref(null);
+let copyTimer = null;
+
 const canSend = computed(() => !loading.value && userInput.value.trim().length > 0);
 
 onMounted(async () => {
@@ -79,11 +82,42 @@ onMounted(async () => {
     } else {
         await scrollToBottom(true);
     }
-    messageInput.value?.focus();
+    focusInput();
+});
+
+onBeforeUnmount(() => {
+    if (copyTimer) clearTimeout(copyTimer);
 });
 
 function focusInput() {
-    setTimeout(() => messageInput.value?.focus(), 50);
+    setTimeout(() => {
+        const ref = messageInput.value;
+        if (!ref) return;
+        if (typeof ref.focus === 'function') {
+            ref.focus();
+            return;
+        }
+        const el = ref.$el ?? null;
+        if (!el) return;
+        if (typeof el.focus === 'function' && el.tagName?.match(/^(INPUT|TEXTAREA)$/)) {
+            el.focus();
+            return;
+        }
+        el.querySelector?.('textarea, input')?.focus?.();
+    }, 50);
+}
+
+async function copyMessage(msg) {
+    if (!msg?.content) return;
+    try {
+        await navigator.clipboard.writeText(msg.content);
+        copiedMessageId.value = msg.id;
+        if (copyTimer) clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+            copiedMessageId.value = null;
+        }, 2000);
+    } catch {
+    }
 }
 
 async function sendMessage(text = null) {
@@ -293,9 +327,11 @@ const deleteSession = () => {
                         :loading="loading"
                         :loading-message-id="loadingMessageId"
                         :agent="agent"
+                        :copied-message-id="copiedMessageId"
                         @scroll="handleUserScroll"
                         @retry="retryLastMessage"
                         @suggestion="handleSuggestion"
+                        @copy="copyMessage"
                     />
 
                     <ChatInput
