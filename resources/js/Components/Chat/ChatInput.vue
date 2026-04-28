@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { Send, Loader2, Paperclip, Image } from 'lucide-vue-next';
 
 const model = defineModel({
@@ -36,6 +36,13 @@ const autoResize = () => {
     el.style.height = 'auto';
     el.style.height = Math.min(el.scrollHeight, 200) + 'px';
 };
+
+watch(model, (val) => {
+    if (val === '') {
+        const el = textareaRef.value;
+        if (el) el.style.height = 'auto';
+    }
+});
 
 defineExpose({ focus: () => textareaRef.value?.focus() });
 </script>

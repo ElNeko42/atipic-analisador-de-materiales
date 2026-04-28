@@ -113,7 +113,7 @@ function exportTableAsCsv(tableMarkdown, index) {
             <!-- ── Usuario ────────────────────────────────────────────────── -->
             <div v-else-if="item.role === 'user'" class="flex items-end justify-end gap-3">
                 <div class="flex flex-col items-end gap-1 max-w-[70%]">
-                    <div class="bg-[#00aeef]/10 dark:bg-[#64748b]/20 text-slate-800 dark:text-slate-100 px-4 py-3 rounded-2xl rounded-br-none shadow-sm text-sm leading-relaxed border border-[#00aeef]/20 dark:border-transparent">
+                    <div class="bg-[#00aeef]/10 dark:bg-[#64748b]/20 text-slate-800 dark:text-slate-100 px-4 py-3 rounded-2xl rounded-br-none shadow-sm text-sm leading-relaxed border border-[#00aeef]/20 dark:border-transparent whitespace-pre-wrap break-words">
                         {{ item.content }}
                     </div>
                     <p class="text-[10px] text-slate-400 mr-1">
