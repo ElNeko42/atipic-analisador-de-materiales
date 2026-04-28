@@ -172,6 +172,26 @@ const isEditingResults = computed(() =>
     )
 );
 
+// Guardar valores originales para restaurarlos al desmontar
+let originalBodyOverflow = '';
+let originalHtmlOverflow = '';
+
+// Altura medida dinámicamente del TopBar del AuthenticatedLayout, para anclar
+// el contenedor del Import justo debajo con position:fixed.
+const topBarHeight = ref(64);
+let topBarResizeObserver = null;
+
+const measureTopBar = () => {
+    const topBar =
+        document.querySelector('[data-topbar]') ||
+        document.querySelector('header[role="banner"]') ||
+        document.querySelector('nav') ||
+        document.querySelector('header');
+    if (topBar) {
+        topBarHeight.value = topBar.offsetHeight;
+    }
+};
+
 onMounted(() => {
     if (!sessionId.value) {
         sessionId.value = generateSessionId();
@@ -182,10 +202,53 @@ onMounted(() => {
 
     window.addEventListener('beforeunload', handleBeforeUnload);
 
+    // Bloquear scroll del viewport para que ningún focus(), teclado virtual,
+    // overlay de modal o reflow pueda desplazar la página y arrastrar el
+    // header fuera de la vista.
+    originalBodyOverflow = document.body.style.overflow;
+    originalHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    window.scrollTo(0, 0);
+
+    // Medir la altura real del TopBar y observarla por si cambia (responsive,
+    // cambio de tema, etc.). Así el contenedor fixed del Import siempre queda
+    // perfectamente anclado debajo, sin asumir 65px.
+    measureTopBar();
+    const topBarEl =
+        document.querySelector('[data-topbar]') ||
+        document.querySelector('header[role="banner"]') ||
+        document.querySelector('nav') ||
+        document.querySelector('header');
+    if (topBarEl && typeof ResizeObserver !== 'undefined') {
+        topBarResizeObserver = new ResizeObserver(() => measureTopBar());
+        topBarResizeObserver.observe(topBarEl);
+    }
+    window.addEventListener('resize', measureTopBar);
+
     removeInertiaListener = router.on('before', (event) => {
         if (bypassUnsavedCheck || !hasUnsavedChanges.value) return;
-        const url = event.detail.visit.url;
-        pendingNavigationUrl.value = url?.href ?? url ?? null;
+
+        const visit = event.detail.visit;
+
+        // Partial reloads (router.reload({ only: ['sessions'] }), polling, etc.)
+        // no son navegación real, sólo refrescan props. Permitirlos siempre.
+        if (Array.isArray(visit.only) && visit.only.length > 0) return;
+
+        // Reloads completos sobre la misma URL tampoco son una salida real.
+        let targetPath = '';
+        try {
+            const u = visit.url instanceof URL
+                ? visit.url
+                : new URL(String(visit.url ?? ''), window.location.origin);
+            targetPath = u.pathname;
+        } catch { /* ignore */ }
+        if (targetPath && targetPath === window.location.pathname) return;
+
+        // Es una navegación real a otra ruta → confirmar con el usuario.
+        const rawUrl = visit.url;
+        pendingNavigationUrl.value =
+            rawUrl instanceof URL ? rawUrl.href : (rawUrl ?? null);
         showLeaveConfirm.value = true;
         return false;
     });
@@ -196,7 +259,13 @@ onBeforeUnmount(() => {
     stopSavePolling();
     if (toastTimer) clearTimeout(toastTimer);
     window.removeEventListener('beforeunload', handleBeforeUnload);
+    window.removeEventListener('resize', measureTopBar);
     if (removeInertiaListener) removeInertiaListener();
+    if (topBarResizeObserver) topBarResizeObserver.disconnect();
+
+    // Restaurar el overflow original del body/html
+    document.body.style.overflow = originalBodyOverflow;
+    document.documentElement.style.overflow = originalHtmlOverflow;
 });
 
 const handleBeforeUnload = (e) => {
@@ -616,15 +685,17 @@ const deleteSession = async () => {
             </h2>
         </template>
 
-        <div class="flex flex-col md:flex-row h-[calc(100dvh-65px)] overflow-hidden bg-slate-100 dark:bg-transparent">
+        <div
+            :style="{ top: `${topBarHeight}px` }"
+            class="fixed left-0 right-0 bottom-0 flex flex-col md:flex-row overflow-hidden bg-slate-100 dark:bg-transparent z-10">
 
             <ImportSidebar :sessions="sessions" :current-session-id="sessionId" @new-import="createNewImport"
                 @delete="confirmDeletion" />
 
-            <div class="flex-1 flex flex-col overflow-hidden">
+            <div class="flex-1 flex flex-col overflow-hidden min-w-0 min-h-0">
 
                 <div
-                    class="relative z-10 flex items-center gap-4 px-4 md:px-8 py-4 border-b border-slate-200 dark:border-white/5 bg-white dark:bg-transparent shadow-sm dark:shadow-none shrink-0">
+                    class="sticky top-0 z-30 flex items-center gap-4 px-4 md:px-8 py-4 border-b border-slate-200 dark:border-white/5 bg-white dark:bg-slate-900 shadow-sm dark:shadow-none shrink-0">
                     <div class="relative shrink-0">
                         <img :alt="agent.description" :src="agent.avatar"
                             class="h-12 w-12 rounded-xl object-cover ring-2 ring-slate-200 dark:ring-white/10">
@@ -667,7 +738,7 @@ const deleteSession = async () => {
                     </template>
                 </div>
 
-                <div v-if="currentView === 'upload'" class="flex-1 flex flex-col overflow-y-auto bg-slate-50 dark:bg-transparent">
+                <div v-if="currentView === 'upload'" class="flex-1 flex flex-col overflow-y-auto min-h-0 bg-slate-50 dark:bg-transparent">
                     <div class="flex-1 flex items-center justify-center px-4 py-8">
                         <div class="w-full max-w-xl">
 
@@ -793,7 +864,7 @@ const deleteSession = async () => {
                     </div>
                 </div>
 
-                <div v-else-if="currentView === 'processing'" class="flex-1 flex flex-col overflow-y-auto bg-slate-50 dark:bg-transparent">
+                <div v-else-if="currentView === 'processing'" class="flex-1 flex flex-col overflow-y-auto min-h-0 bg-slate-50 dark:bg-transparent">
                     <div class="flex-1 flex items-center justify-center px-4 py-8">
                         <div class="flex flex-col items-center gap-4 w-full max-w-xl">
                             <ImportProgress :files="progressFiles" :status="progressStatus" />
@@ -801,7 +872,7 @@ const deleteSession = async () => {
                     </div>
                 </div>
 
-                <div v-else-if="currentView === 'results'" class="flex-1 overflow-y-auto px-4 md:px-8 py-6 bg-slate-50 dark:bg-transparent">
+                <div v-else-if="currentView === 'results'" class="flex-1 overflow-y-auto min-h-0 px-4 md:px-8 py-6 bg-slate-50 dark:bg-transparent">
                     <div v-if="failedFiles.length"
                         class="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3.5 rounded-xl bg-amber-100/80 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-800/30">
                         <AlertTriangle class="w-5 h-5 text-amber-500 shrink-0" />
@@ -827,7 +898,7 @@ const deleteSession = async () => {
                         @update:dirty="hasUnsavedChanges = $event" />
                 </div>
 
-                <div v-else-if="currentView === 'saved'" class="flex-1 overflow-y-auto px-4 py-8 bg-slate-50 dark:bg-transparent">
+                <div v-else-if="currentView === 'saved'" class="flex-1 overflow-y-auto min-h-0 px-4 py-8 bg-slate-50 dark:bg-transparent">
                     <div class="max-w-lg mx-auto">
                         <div class="text-center mb-8">
                             <div

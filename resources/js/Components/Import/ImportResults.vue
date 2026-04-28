@@ -141,6 +141,23 @@ watch(editableResults, (val) => {
     emit('update:dirty', current !== pristineSnapshot);
 }, { deep: true });
 
+// Sube por el DOM desde `el` buscando el primer contenedor con scroll real.
+// Buscar el ancestro scrollable más cercano sin salir hacia el body/html.
+// No comprobamos scrollHeight > clientHeight a propósito: si el elemento es
+// `overflow-y: auto|scroll`, ya es el scroller correcto aunque ahora mismo no
+// tenga overflow. Así evitamos caer al fallback scrollIntoView, que propaga
+// el scroll hacia el viewport y oculta el header de Import.vue.
+const findScrollContainer = (el) => {
+    while (el && el !== document.documentElement && el !== document.body) {
+        const { overflowY } = getComputedStyle(el);
+        if (overflowY === 'auto' || overflowY === 'scroll') {
+            return el;
+        }
+        el = el.parentElement;
+    }
+    return null;
+};
+
 const focusFirstError = async (errorKeys) => {
     if (!errorKeys?.length) return;
 
@@ -177,7 +194,21 @@ const focusFirstError = async (errorKeys) => {
         ? target
         : target.querySelector('input, select, textarea');
 
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // Buscar el contenedor scrollable partiendo desde rootEl (el wrapper de este
+    // componente), no desde el target, para asegurarnos de encontrar el div
+    // overflow-y-auto de Import.vue y nunca tocar contenedores superiores.
+    const container = findScrollContainer(rootEl.value?.parentElement ?? null);
+    if (container) {
+        const containerRect = container.getBoundingClientRect();
+        const targetRect    = target.getBoundingClientRect();
+        const relativeTop   = targetRect.top - containerRect.top + container.scrollTop;
+        const centerOffset  = relativeTop - container.clientHeight / 2 + targetRect.height / 2;
+        container.scrollTo({ top: Math.max(0, centerOffset), behavior: 'smooth' });
+    }
+    // Si no se encuentra contenedor scrollable, NO hacemos scrollIntoView:
+    // ese método propaga el scroll hacia los ancestros y puede desplazar el
+    // <body>, ocultando el header de Import.vue. Preferimos no scrollear.
+
     if (focusable) {
         setTimeout(() => focusable.focus({ preventScroll: true }), 350);
     }
