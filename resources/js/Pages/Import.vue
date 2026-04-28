@@ -165,6 +165,13 @@ const currentView = computed(() => {
     return 'upload';
 });
 
+const isEditingResults = computed(() =>
+    !saveSummary.value && (
+        importResults.value.length > 0 ||
+        ['completed', 'completed_with_errors', 'error'].includes(progressStatus.value)
+    )
+);
+
 onMounted(() => {
     if (!sessionId.value) {
         sessionId.value = generateSessionId();
@@ -617,7 +624,7 @@ const deleteSession = async () => {
             <div class="flex-1 flex flex-col overflow-hidden">
 
                 <div
-                    class="flex items-center gap-4 px-4 md:px-8 py-4 border-b border-slate-200 dark:border-white/5 bg-white dark:bg-transparent shadow-sm dark:shadow-none shrink-0">
+                    class="relative z-10 flex items-center gap-4 px-4 md:px-8 py-4 border-b border-slate-200 dark:border-white/5 bg-white dark:bg-transparent shadow-sm dark:shadow-none shrink-0">
                     <div class="relative shrink-0">
                         <img :alt="agent.description" :src="agent.avatar"
                             class="h-12 w-12 rounded-xl object-cover ring-2 ring-slate-200 dark:ring-white/10">
@@ -632,7 +639,7 @@ const deleteSession = async () => {
                         <p class="text-xs text-slate-500 font-medium mt-1">{{ agent.description }}</p>
                     </div>
 
-                    <template v-if="currentView === 'results'">
+                    <template v-if="isEditingResults">
                         <div class="flex-1 max-w-md mx-auto">
                             <div class="relative">
                                 <Search
