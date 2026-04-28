@@ -245,6 +245,7 @@ const fixTotal = () => {
                                     {{ $t('No match') }}
                                 </span>
                                 <select v-model="mat.action"
+                                    :data-field="matchKey"
                                     :class="hasError(matchKey)
                                         ? 'flex-1 w-full min-w-0 h-8 px-2 text-xs rounded-lg border-2 border-red-400 dark:border-red-500 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-red-400/20 outline-none cursor-pointer'
                                         : 'flex-1 w-full min-w-0 h-8 px-2 text-xs rounded-lg border-2 border-amber-300 dark:border-amber-700/50 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-amber-400/30 outline-none cursor-pointer'"
@@ -262,9 +263,10 @@ const fixTotal = () => {
                 <!-- NEW VARIANT only: create name input -->
                 <div v-if="!isRegistered && mat.action === 'create' && !mat.selected_match">
                     <label class="text-[11px] text-slate-400 mb-1 block">{{ $t('Catalog name') }}</label>
-                    <div class="relative" :data-field="proposedNameKey">
+                    <div class="relative">
                         <Plus class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-amber-400 pointer-events-none" />
                         <input type="text" v-model="mat.proposed_name"
+                            :data-field="proposedNameKey"
                             :placeholder="mat.name || mat.provider_description || $t('New material name...')"
                             :class="hasError(proposedNameKey)
                                 ? 'w-full min-w-0 h-8 pl-8 pr-3 text-xs rounded-lg border-2 border-red-400 dark:border-red-500 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-red-400/20 outline-none transition-all'

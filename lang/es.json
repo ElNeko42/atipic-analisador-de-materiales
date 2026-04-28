@@ -540,7 +540,6 @@
     "providers.materials.price": "Precio tarifa",
     "providers.materials.unit_price": "Precio unitario",
     "providers.materials.total_price": "Importe",
-
     "Saving...": "Guardando...",
     "records": "registros",
     "NIF": "NIF",
@@ -553,6 +552,10 @@
     "Invalid file.": "Archivo no válido.",
     "Extension .:ext is not allowed.": "La extensión .:ext no está permitida.",
     "The file content does not match its .:ext extension.": "El contenido del archivo no coincide con su extensión .:ext.",
-    ":count file was rejected|:count files were rejected": ":count archivo fue rechazado|:count archivos fueron rechazados"
+    ":count file was rejected|:count files were rejected": ":count archivo fue rechazado|:count archivos fueron rechazados",
+    "You have unsaved changes": "Tienes cambios sin guardar",
+    "If you leave now, the changes you made to this import will be lost. Do you want to continue?": "Si sales ahora, los cambios que hiciste en esta importación se perderán. ¿Quieres continuar?",
+    "Leave without saving": "Salir sin guardar",
+    "Stay on this page": "Permanecer en esta página"
 }
 

@@ -48,6 +48,12 @@ let toastTimer = null;
 
 const fileErrors = ref({});
 
+const hasUnsavedChanges = ref(false);
+const showLeaveConfirm = ref(false);
+const pendingNavigationUrl = ref(null);
+let bypassUnsavedCheck = false;
+let removeInertiaListener = null;
+
 const summaryModal = ref({ open: false, type: null });
 
 const summaryModalConfig = {
@@ -166,13 +172,49 @@ onMounted(() => {
     if (props.initialProgress?.status === 'processing') {
         startPolling();
     }
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    removeInertiaListener = router.on('before', (event) => {
+        if (bypassUnsavedCheck || !hasUnsavedChanges.value) return;
+        const url = event.detail.visit.url;
+        pendingNavigationUrl.value = url?.href ?? url ?? null;
+        showLeaveConfirm.value = true;
+        return false;
+    });
 });
 
 onBeforeUnmount(() => {
     stopPolling();
-    stopSavePolling();  // ← limpiar también el timer de guardado
+    stopSavePolling();
     if (toastTimer) clearTimeout(toastTimer);
+    window.removeEventListener('beforeunload', handleBeforeUnload);
+    if (removeInertiaListener) removeInertiaListener();
 });
+
+const handleBeforeUnload = (e) => {
+    if (!hasUnsavedChanges.value) return;
+    e.preventDefault();
+    e.returnValue = '';
+    return '';
+};
+
+const confirmLeave = () => {
+    showLeaveConfirm.value = false;
+    bypassUnsavedCheck = true;
+    hasUnsavedChanges.value = false;
+    const url = pendingNavigationUrl.value;
+    pendingNavigationUrl.value = null;
+    if (url) {
+        router.visit(url);
+    }
+    setTimeout(() => { bypassUnsavedCheck = false; }, 200);
+};
+
+const cancelLeave = () => {
+    showLeaveConfirm.value = false;
+    pendingNavigationUrl.value = null;
+};
 
 const generateSessionId = () => crypto.randomUUID();
 
@@ -506,10 +548,18 @@ const saveResults = async (editedResults) => {
             if (data.status === 'saved') {
                 stopSavePolling();
                 isSavingImport.value = false;
+                importResultsRef.value?.markPristine();
+                hasUnsavedChanges.value = false;
                 saveSummary.value    = data.summary;
                 importResults.value  = [];
                 progressStatus.value = 'saved';
-                router.reload({ only: ['sessions'], preserveState: true, preserveScroll: true });
+                bypassUnsavedCheck = true;
+                router.reload({
+                    only: ['sessions'],
+                    preserveState: true,
+                    preserveScroll: true,
+                    onFinish: () => { bypassUnsavedCheck = false; },
+                });
             }
 
             if (data.status === 'save_error') {
@@ -765,7 +815,9 @@ const deleteSession = async () => {
                     </div>
                     <ImportResults ref="importResultsRef" :results="importResults" :session-id="sessionId"
                         :is-saving="isSavingImport" :server-error="serverError" :search-filter="searchFilter"
-                        @save="saveResults" @clear-error="serverError = null" />
+                        @save="saveResults" @clear-error="serverError = null"
+                        @clear-filter="searchFilter = ''"
+                        @update:dirty="hasUnsavedChanges = $event" />
                 </div>
 
                 <div v-else-if="currentView === 'saved'" class="flex-1 overflow-y-auto px-4 py-8 bg-slate-50 dark:bg-transparent">
@@ -992,5 +1044,13 @@ const deleteSession = async () => {
             :message="$t('This action cannot be undone and the import session will be moved to the trash.')"
             :confirm-text="$t('Delete Import')" :cancel-text="$t('Cancel')" @close="showDeleteModal = false"
             @confirm="deleteSession" />
+
+        <ConfirmationModal :show="showLeaveConfirm"
+            :title="$t('You have unsaved changes')"
+            :message="$t('If you leave now, the changes you made to this import will be lost. Do you want to continue?')"
+            :confirm-text="$t('Leave without saving')"
+            :cancel-text="$t('Stay on this page')"
+            @close="cancelLeave"
+            @confirm="confirmLeave" />
     </AuthenticatedLayout>
 </template>

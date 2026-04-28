@@ -1,5 +1,5 @@
 <script setup>
-import { computed, provide } from 'vue';
+import { computed, provide, nextTick, watch, onMounted } from 'vue';
 import { useImportResults } from '@/Composables/useImportResults';
 import { useProviderMerge } from '@/Composables/useProviderMerge';
 import { useMaterialActions } from '@/Composables/useMaterialActions';
@@ -20,7 +20,7 @@ const props = defineProps({
     searchFilter: { type: String, default: '' },
 });
 
-const emit = defineEmits(['save', 'clear-error']);
+const emit = defineEmits(['save', 'clear-error', 'clear-filter', 'update:dirty']);
 
 const {
     editableResults,
@@ -91,16 +91,117 @@ provide('importActions', {
     selectMatchFromSuggestions, setAsNewMaterial, revertToMatch, clearLink,
 });
 
-const handleSave = () => {
+const buildSnapshot = (results) => {
+    try {
+        return JSON.stringify((results || []).map(r => ({
+            provider: r.extracted_provider ?? null,
+            materials: (r.materials || []).map(m => ({
+                action: m.action ?? null,
+                selected_match: m.selected_match ?? null,
+                proposed_name: m.proposed_name ?? null,
+                name: m.name ?? null,
+                model: m.model ?? null,
+                provider_description: m.provider_description ?? null,
+                material_description: m.material_description ?? null,
+                reference: m.reference ?? null,
+                color: m.color ?? null,
+                dimensions: m.dimensions ?? null,
+                unit: m.unit ?? null,
+                quantity: m.quantity ?? null,
+                price: m.price ?? null,
+                total_price: m.total_price ?? null,
+                discount: m.discount ?? null,
+            })),
+        })));
+    } catch {
+        return '';
+    }
+};
+
+let pristineSnapshot = '';
+let snapshotInitialized = false;
+
+const markPristine = () => {
+    pristineSnapshot = buildSnapshot(editableResults.value);
+    snapshotInitialized = true;
+    emit('update:dirty', false);
+};
+
+onMounted(() => {
+    markPristine();
+});
+
+watch(() => props.results, () => {
+    nextTick(() => markPristine());
+}, { deep: false });
+
+watch(editableResults, (val) => {
+    if (!snapshotInitialized) return;
+    const current = buildSnapshot(val);
+    emit('update:dirty', current !== pristineSnapshot);
+}, { deep: true });
+
+const focusFirstError = async (errorKeys) => {
+    if (!errorKeys?.length) return;
+
+    const rIndicesWithError = new Set();
+    errorKeys.forEach(key => {
+        const m = String(key).match(/^r(\d+)\./);
+        if (m) rIndicesWithError.add(parseInt(m[1], 10));
+    });
+    rIndicesWithError.forEach(rIdx => {
+        const r = editableResults.value[rIdx];
+        if (r && !r.expanded) r.expanded = true;
+    });
+
+    await nextTick();
+
+    const errorSet = new Set(errorKeys);
+    const findTarget = () => {
+        const nodes = rootEl.value?.querySelectorAll('[data-field]') || [];
+        for (const el of nodes) {
+            if (errorSet.has(el.dataset.field)) return el;
+        }
+        return null;
+    };
+
+    let target = findTarget();
+    if (!target && props.searchFilter) {
+        emit('clear-filter');
+        await nextTick();
+        target = findTarget();
+    }
+    if (!target) return;
+
+    const focusable = target.matches('input, select, textarea')
+        ? target
+        : target.querySelector('input, select, textarea');
+
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (focusable) {
+        setTimeout(() => focusable.focus({ preventScroll: true }), 350);
+    }
+};
+
+const handleSave = async () => {
     if (props.isSaving) return;
     emit('clear-error');
-    if (!validate()) return;
+    if (!validate()) {
+        await focusFirstError(Object.keys(errors.value));
+        return;
+    }
     emit('save', editableResults.value);
+};
+
+const handleApplyServerErrors = async (serverErrors) => {
+    applyServerErrors(serverErrors);
+    await nextTick();
+    await focusFirstError(Object.keys(errors.value));
 };
 
 const triggerSave = () => handleSave();
 
-defineExpose({ triggerSave, applyServerErrors });
+defineExpose({ triggerSave, applyServerErrors: handleApplyServerErrors, markPristine });
 </script>
 
 <template>
