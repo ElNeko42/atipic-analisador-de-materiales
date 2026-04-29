@@ -68,13 +68,16 @@ const sessionLabel = (session) => {
 
 <template>
     <div
-        class="transition-all duration-300 ease-in-out relative flex-shrink-0 z-20"
-        :class="isCollapsed ? 'w-0' : 'w-full md:w-80'"
+        class="transition-all duration-300 ease-in-out relative flex-shrink-0 z-40 overflow-visible"
+        :class="isCollapsed ? 'w-0 md:w-14' : 'w-full md:w-80'"
     >
         <button
             @click="isCollapsed = !isCollapsed"
-            class="absolute top-6 z-50 hidden md:flex h-8 w-8 items-center justify-center rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-indigo-500 dark:hover:text-indigo-400 shadow-md transition-all duration-300"
-            :class="isCollapsed ? '-right-10' : '-right-4'"
+            class="absolute top-6 z-50 hidden md:flex h-9 w-9 items-center justify-center rounded-full border-2 shadow-lg transition-all duration-300 cursor-pointer hover:scale-110"
+            :class="isCollapsed
+                ? 'right-2.5 border-[#00aeef] bg-white dark:bg-slate-800 text-[#00aeef] hover:bg-[#00aeef]/10 shadow-[#00aeef]/30'
+                : '-right-5 border-[#00aeef]/60 bg-white dark:bg-slate-800 text-[#00aeef] hover:bg-[#00aeef]/10 shadow-[#00aeef]/20'"
+            :title="isCollapsed ? $t('Expand sidebar') : $t('Collapse sidebar')"
         >
             <ChevronLeft class="h-4 w-4 transition-transform duration-300" :class="isCollapsed ? 'rotate-180' : ''" />
         </button>
