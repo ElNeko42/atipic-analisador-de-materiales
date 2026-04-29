@@ -4,6 +4,45 @@ export const inputClass = 'w-full min-w-0 h-8 px-2.5 text-sm rounded-lg border b
 export const inputSmClass = 'w-full min-w-0 h-8 px-2 text-sm text-right rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/30 outline-none transition-all tabular-nums';
 export const unitOptions = ['ud', 'metro', 'm2', 'm3', 'kg', 'g', 'l', 'ml', 'cm', 'mm', 'rollo', 'caja', 'palet', 'saco', 'bobina', 'bote', 'par', 'micro', 'pack', 'set', 'otro'];
 
+const unitAliases: Record<string, string> = {
+    'm²': 'm2',
+    'm³': 'm3',
+    'mt': 'metro',
+    'mts': 'metro',
+    'metros': 'metro',
+    'unidad': 'ud',
+    'unidades': 'ud',
+    'uds': 'ud',
+    'litro': 'l',
+    'litros': 'l',
+    'kilo': 'kg',
+    'kilos': 'kg',
+    'gramo': 'g',
+    'gramos': 'g',
+    'mililitro': 'ml',
+    'mililitros': 'ml',
+    'rollos': 'rollo',
+    'cajas': 'caja',
+    'palets': 'palet',
+    'sacos': 'saco',
+    'bobinas': 'bobina',
+    'botes': 'bote',
+    'pares': 'par',
+    'packs': 'pack',
+    'sets': 'set',
+};
+
+export const normalizeUnit = (raw: string | null | undefined): string => {
+    if (!raw) return 'ud';
+    const trimmed = raw.trim();
+    const lower = trimmed.toLowerCase();
+    if (unitOptions.includes(trimmed)) return trimmed;
+    if (unitOptions.includes(lower)) return lower;
+    if (unitAliases[trimmed]) return unitAliases[trimmed];
+    if (unitAliases[lower]) return unitAliases[lower];
+    return 'ud';
+};
+
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
 const computeTotal = (price: number, quantity: number, discount: number) =>
@@ -28,6 +67,7 @@ export function useImportResults(props) {
 
                     return {
                         ...m,
+                        unit: normalizeUnit(m.unit),
                         original_match: !!m.has_match,
                         action: m.has_match ? 'link' : 'create',
                         selected_match: m.catalog_matches?.[0]?.id || null,
