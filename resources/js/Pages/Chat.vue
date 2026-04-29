@@ -12,6 +12,7 @@ import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import { useChatScroll } from '@/Composables/useChatScroll';
 import { useChatFormatting } from '@/Composables/useChatFormatting';
 import { useChatSession } from '@/Composables/useChatSession';
+import { useMarkdown } from '@/Composables/useMarkdown.js';
 
 const props = defineProps({
     sessions:         Array,
@@ -36,6 +37,7 @@ const {
 const messageListRef = ref(null);
 
 const { displayMessageLineByLine, activeTypingInterval } = useChatFormatting();
+const { renderMarkdown } = useMarkdown();
 
 const {
     sessionId,
@@ -107,15 +109,36 @@ function focusInput() {
     }, 50);
 }
 
+function markCopied(msgId) {
+    copiedMessageId.value = msgId;
+    if (copyTimer) clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => {
+        copiedMessageId.value = null;
+    }, 2000);
+}
+
 async function copyMessage(msg) {
     if (!msg?.content) return;
+
+    const plain = msg.content;
+    const html  = `<meta charset="utf-8">${renderMarkdown(plain)}`;
+
     try {
-        await navigator.clipboard.writeText(msg.content);
-        copiedMessageId.value = msg.id;
-        if (copyTimer) clearTimeout(copyTimer);
-        copyTimer = setTimeout(() => {
-            copiedMessageId.value = null;
-        }, 2000);
+        if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined') {
+            const item = new ClipboardItem({
+                'text/html':  new Blob([html],  { type: 'text/html' }),
+                'text/plain': new Blob([plain], { type: 'text/plain' }),
+            });
+            await navigator.clipboard.write([item]);
+            markCopied(msg.id);
+            return;
+        }
+    } catch {
+    }
+
+    try {
+        await navigator.clipboard.writeText(plain);
+        markCopied(msg.id);
     } catch {
     }
 }
