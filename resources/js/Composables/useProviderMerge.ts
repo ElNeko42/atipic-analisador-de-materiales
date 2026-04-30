@@ -28,7 +28,7 @@ export function useProviderMerge(editableResults) {
     const otherProviders = (rIdx) =>
         editableResults.value
             .map((r, i) => ({ rIdx: i, name: r.extracted_provider?.name, fileName: r.metadata?.fileName }))
-            .filter(({ rIdx: i }) => i !== rIdx && isPrimaryProvider(i));
+            .filter(({ rIdx: i, name }) => i !== rIdx && isPrimaryProvider(i) && name?.trim());
 
     const mergeWithProvider = (secondaryRIdx, masterRIdx) => {
         providerLinks.value = { ...providerLinks.value, [secondaryRIdx]: masterRIdx };

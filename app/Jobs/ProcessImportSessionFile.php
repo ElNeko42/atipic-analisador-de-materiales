@@ -80,10 +80,11 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
         }
 
         $this->importSessionFile->update([
-            'status'       => 'processing',
-            'attempt'      => $this->attempts(),
-            'max_attempts' => $this->tries,
-            'error'        => null,
+            'status'                => 'processing',
+            'attempt'               => $this->attempts(),
+            'max_attempts'          => $this->tries,
+            'error'                 => null,
+            'binary_fetch_attempts' => 0,
         ]);
 
         $absoluteTempPath = Storage::disk('local')->path($this->tempStoragePath);
@@ -104,12 +105,19 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
                 ['importSessionFile' => $this->importSessionFile->id]
             );
 
+            $fileBinaryUrl = URL::temporarySignedRoute(
+                'imports.files.binary',
+                now()->addHours(2),
+                ['importSessionFile' => $this->importSessionFile->id]
+            );
+
             $sessionData = $this->importSessionFile->importSession;
 
             Log::channel('jobs')->info('[ProcessImportSessionFile] POSTing to n8n', [
-                'file_id'     => $this->importSessionFile->id,
-                'webhook'     => $this->webhookUrl,
-                'callbackUrl' => $callbackUrl,
+                'file_id'       => $this->importSessionFile->id,
+                'webhook'       => $this->webhookUrl,
+                'callbackUrl'   => $callbackUrl,
+                'fileBinaryUrl' => $fileBinaryUrl,
             ]);
 
             $response = Http::timeout(20)
@@ -121,6 +129,7 @@ class ProcessImportSessionFile implements ShouldQueue, ShouldBeUnique
                     'importSessionId'     => $this->importSessionFile->import_session_id,
                     'importSessionFileId' => $this->importSessionFile->id,
                     'callbackUrl'         => $callbackUrl,
+                    'fileBinaryUrl'       => $fileBinaryUrl,
                 ]);
 
             Log::channel('jobs')->info('[ProcessImportSessionFile] n8n response', [

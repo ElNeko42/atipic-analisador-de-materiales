@@ -67,7 +67,7 @@ const { hasError, fieldClass, clearError } = inject('importValidation');
                                 <button v-for="op in otherProviders" :key="op.rIdx"
                                     @mousedown.prevent="emit('merge-with', op.rIdx)"
                                     class="w-full text-left px-3 py-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-colors border-b border-slate-100 dark:border-white/5 last:border-0 cursor-pointer">
-                                    <p class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">{{ op.name || $t('Unknown') }}</p>
+                                    <p class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">{{ op.name }}</p>
                                     <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">{{ op.fileName }}</p>
                                 </button>
                             </div>

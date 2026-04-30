@@ -22,6 +22,7 @@ class ImportSessionFile extends Model
         'attempt',
         'max_attempts',
         'error',
+        'binary_fetch_attempts',
         'analyzed_at',
     ];
 
