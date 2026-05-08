@@ -43,6 +43,7 @@ const searchFilter = ref('');
 const importResultsRef = ref(null);
 const lastFiles = ref(null);
 const isRetrying = ref(false);
+const retryTimestamps = ref({});
 
 const toast = ref(null);
 let toastTimer = null;
@@ -458,6 +459,9 @@ const retryFailedFiles = async () => {
 
     const filesToRetry = failedFiles.value;
 
+    const now = new Date().toISOString();
+    for (const f of filesToRetry) retryTimestamps.value[f.name] = now;
+
     progressFiles.value = progressFiles.value.map(f =>
         f.status === 'error' ? { ...f, status: 'pending' } : f
     );
@@ -505,7 +509,15 @@ const startPolling = () => {
         try {
             const { data } = await axios.get(route('import.progress', sessionId.value));
 
-            progressFiles.value = data.import_files || [];
+            progressFiles.value = (data.import_files || []).map(f => {
+                const rt = retryTimestamps.value[f.file_name];
+                if (!rt) return f;
+                const retryMs = new Date(rt).getTime();
+                const fileMs = f.created_at ? new Date(f.created_at).getTime() : 0;
+                if (retryMs > fileMs) return { ...f, created_at: rt };
+                delete retryTimestamps.value[f.file_name];
+                return f;
+            });
             progressStatus.value = data.status || 'processing';
 
             if (['completed', 'completed_with_errors', 'error', 'cancelled'].includes(data.status)) {
@@ -713,6 +725,8 @@ const reanalyzeFile = async (fileIndex) => {
         await axios.post(route('import.reanalyze', { sessionId: sessionId.value, fileIndex }));
         // Remove re-analyzed result from results, set progress to processing and poll
         importResults.value = importResults.value.filter(r => r._file_index !== fileIndex);
+        const target = progressFiles.value.find(f => f.index === fileIndex);
+        if (target) retryTimestamps.value[target.file_name] = new Date().toISOString();
         progressFiles.value = progressFiles.value.map(f =>
             f.index === fileIndex ? { ...f, status: 'pending' } : f
         );
