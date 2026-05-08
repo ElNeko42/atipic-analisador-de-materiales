@@ -43,6 +43,7 @@ const searchFilter = ref('');
 const importResultsRef = ref(null);
 const lastFiles = ref(null);
 const isRetrying = ref(false);
+const isReanalyzing = ref(false);
 const retryTimestamps = ref({});
 
 const toast = ref(null);
@@ -523,6 +524,7 @@ const startPolling = () => {
             if (['completed', 'completed_with_errors', 'error', 'cancelled'].includes(data.status)) {
                 stopPolling();
                 isProcessing.value = false;
+                isReanalyzing.value = false;
 
                 const newResults = data.results || [];
                 if (importResults.value.length > 0 && newResults.length > 0) {
@@ -721,9 +723,21 @@ const saveDraft = async () => {
 };
 
 const reanalyzeFile = async (fileIndex) => {
+    // Auto-save draft to preserve edits on the other files
+    const editedResults = importResultsRef.value?.getResults?.();
+    if (editedResults?.length) {
+        try {
+            await axios.patch(route('import.draft', sessionId.value), {
+                results: mapDraftPayload(editedResults),
+            });
+            importResultsRef.value?.markPristine();
+            hasUnsavedChanges.value = false;
+        } catch { /* silently ignore */ }
+    }
+
+    isReanalyzing.value = true;
     try {
         await axios.post(route('import.reanalyze', { sessionId: sessionId.value, fileIndex }));
-        // Remove re-analyzed result from results, set progress to processing and poll
         importResults.value = importResults.value.filter(r => r._file_index !== fileIndex);
         const target = progressFiles.value.find(f => f.index === fileIndex);
         if (target) retryTimestamps.value[target.file_name] = new Date().toISOString();
@@ -733,6 +747,7 @@ const reanalyzeFile = async (fileIndex) => {
         progressStatus.value = 'processing';
         startPolling();
     } catch {
+        isReanalyzing.value = false;
         showToast('error', trans('Error queuing re-analysis. Please try again.'));
     }
 };
@@ -816,14 +831,14 @@ const deleteSession = async () => {
                             :title="$t('Scroll to top')">
                             <ArrowUp class="w-4 h-4" />
                         </button>
-                        <button @click="saveDraft" :disabled="isSavingDraft || isSavingImport"
+                        <button @click="saveDraft" :disabled="isSavingDraft || isSavingImport || isReanalyzing"
                             class="shrink-0 flex items-center gap-2 px-4 h-10 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-slate-600 dark:text-slate-300 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-white/10 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
                             :title="$t('Save draft — keeps your changes without committing to the database')">
                             <Loader2 v-if="isSavingDraft" class="w-4 h-4 animate-spin" />
                             <BookmarkCheck v-else class="w-4 h-4" />
                             {{ isSavingDraft ? $t('Saving...') : $t('Save Draft') }}
                         </button>
-                        <button @click="importResultsRef?.triggerSave()" :disabled="isSavingImport || isSavingDraft"
+                        <button @click="importResultsRef?.triggerSave()" :disabled="isSavingImport || isSavingDraft || isReanalyzing"
                             class="shrink-0 flex items-center gap-2 px-5 h-10 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm hover:bg-indigo-700 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer">
                             <Loader2 v-if="isSavingImport" class="w-4 h-4 animate-spin" />
                             <Save v-else class="w-4 h-4" />
