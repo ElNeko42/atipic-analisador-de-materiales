@@ -42,6 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/import/message', [ImportController::class, 'processMessage'])->name('import.message');
     Route::get('/import/{sessionId}/progress', [ImportController::class, 'progress'])->name('import.progress');
     Route::get('/import/{sessionId}/file/{fileIndex}', [ImportController::class, 'previewFile'])->name('import.preview-file');
+    Route::delete('/import/{sessionId}/file/{fileIndex}', [ImportController::class, 'removeFile'])->name('import.remove-file');
     Route::post('/import/{sessionId}/reanalyze/{fileIndex}', [ImportController::class, 'reanalyzeFile'])->name('import.reanalyze');
     Route::patch('/import/{sessionId}/draft', [ImportController::class, 'saveDraft'])->name('import.draft');
     Route::post('/import/{sessionId}/save', [ImportController::class, 'save'])->name('import.save');

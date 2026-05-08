@@ -35,6 +35,7 @@ class ImportController extends Controller
             ->whereNull('deleted_at')
             ->where('status', '!=', 'saved')
             ->whereHas('files')
+            ->withCount('files')
             ->orderByDesc('updated_at')
             ->get();
 
@@ -187,7 +188,7 @@ class ImportController extends Controller
             ['session_id' => $sessionId],
             [
                 'user_id' => $user->id,
-                'title'   => count($fileNames) . ' ' . (count($fileNames) === 1 ? 'document' : 'documents'),
+                'title'   => null,
                 'status'  => 'pending',
             ]
         );
@@ -296,6 +297,31 @@ class ImportController extends Controller
         };
 
         $importSession->update(['status' => $newStatus]);
+    }
+
+    public function removeFile(string $sessionId, int $fileIndex): JsonResponse
+    {
+        $session = ImportSession::where('session_id', $sessionId)
+            ->where('user_id', Auth::id())
+            ->firstOrFail();
+
+        $file = $session->files()->where('index', $fileIndex)->firstOrFail();
+        $file->delete();
+
+        // If no files remain, delete the session entirely
+        $remaining = $session->files()->get();
+        if ($remaining->isEmpty()) {
+            $session->delete();
+            return response()->json(['message' => 'File removed.', 'session_deleted' => true]);
+        }
+
+        // Recalculate session status based on remaining files
+        if ($remaining->every(fn($f) => in_array($f->status, ['completed', 'error']))) {
+            $hasError = $remaining->contains(fn($f) => $f->status === 'error');
+            $session->update(['status' => $hasError ? 'completed_with_errors' : 'completed']);
+        }
+
+        return response()->json(['message' => 'File removed.', 'session_deleted' => false]);
     }
 
     public function reanalyzeFile(string $sessionId, int $fileIndex): JsonResponse

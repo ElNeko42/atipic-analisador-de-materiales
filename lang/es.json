@@ -452,6 +452,7 @@
     "¿No está? Crear como material nuevo": "¿No está? Crear como material nuevo",
     "Import deleted successfully.": "Importación eliminada correctamente.",
     "Error deleting the import. Please try again.": "Error al eliminar la importación. Inténtalo de nuevo.",
+    "Error removing file. Please try again.": "Error al eliminar el archivo. Inténtalo de nuevo.",
     "Some required fields are missing. Please review the fields marked in red.": "Faltan campos obligatorios. Revisa los campos marcados en rojo.",
     "file failed to process": "archivo falló al procesar",
     "files failed to process": "archivos fallaron al procesar",

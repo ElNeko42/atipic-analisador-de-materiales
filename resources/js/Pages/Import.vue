@@ -722,6 +722,23 @@ const saveDraft = async () => {
     }
 };
 
+const removeResultFile = async (fileIndex) => {
+    try {
+        const { data } = await axios.delete(route('import.remove-file', { sessionId: sessionId.value, fileIndex }));
+        progressFiles.value = progressFiles.value.filter(f => f.index !== fileIndex);
+        importResults.value = importResults.value.filter(r => r._file_index !== fileIndex);
+        if (data.session_deleted) {
+            bypassUnsavedCheck = true;
+            hasUnsavedChanges.value = false;
+            router.visit(route('import'));
+        } else {
+            router.reload({ only: ['sessions'], preserveState: true, preserveScroll: true });
+        }
+    } catch {
+        showToast('error', trans('Error removing file. Please try again.'));
+    }
+};
+
 const reanalyzeFile = async (fileIndex) => {
     // Auto-save draft to preserve edits on the other files
     const editedResults = importResultsRef.value?.getResults?.();
@@ -1003,7 +1020,8 @@ const deleteSession = async () => {
                         @save="saveResults" @clear-error="serverError = null"
                         @clear-filter="searchFilter = ''"
                         @update:dirty="hasUnsavedChanges = $event"
-                        @reanalyze="reanalyzeFile" />
+                        @reanalyze="reanalyzeFile"
+                        @remove-result="removeResultFile" />
                 </div>
 
                 <div v-else-if="currentView === 'saved'" class="flex-1 overflow-y-auto min-h-0 px-4 py-8 bg-slate-50 dark:bg-transparent">

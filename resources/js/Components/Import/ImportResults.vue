@@ -21,7 +21,7 @@ const props = defineProps({
     searchFilter: { type: String, default: '' },
 });
 
-const emit = defineEmits(['save', 'clear-error', 'clear-filter', 'update:dirty', 'reanalyze']);
+const emit = defineEmits(['save', 'clear-error', 'clear-filter', 'update:dirty', 'reanalyze', 'remove-result']);
 
 const reanalyzeTarget = ref(null);
 const showReanalyzeModal = ref(false);
@@ -419,7 +419,7 @@ defineExpose({ triggerSave, getResults, applyServerErrors: handleApplyServerErro
             :confirm-text="$t('Remove')"
             :cancel-text="$t('Cancel')"
             @close="showResultDeleteModal = false"
-            @confirm="executeRemoveResult"
+            @confirm="() => { const fi = executeRemoveResult(); if (fi !== null) emit('remove-result', fi); }"
         />
     </div>
 </template>

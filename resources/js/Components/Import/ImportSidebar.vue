@@ -110,7 +110,9 @@ const formatDate = (dateStr) => {
                                     <Files class="w-4 h-4 shrink-0 opacity-50" />
                                     <div class="flex-1 min-w-0">
                                         <p class="text-sm font-medium truncate">
-                                            {{ sessionLabel(session) }}
+                                            {{ session.files_count
+                                                ? `${session.files_count} ${session.files_count === 1 ? $t('document') : $t('documents')}`
+                                                : sessionLabel(session) }}
                                         </p>
                                         <p class="text-[11px] opacity-60 mt-0.5">
                                             {{ formatDate(session.updated_at) }}

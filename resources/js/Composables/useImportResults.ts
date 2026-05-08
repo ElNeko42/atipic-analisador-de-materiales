@@ -164,12 +164,15 @@ export function useImportResults(props) {
         showResultDeleteModal.value = true;
     };
 
-    const executeRemoveResult = () => {
+    const executeRemoveResult = (): number | null => {
+        let fileIndex: number | null = null;
         if (resultDeleteTarget.value !== null) {
+            fileIndex = editableResults.value[resultDeleteTarget.value]?._file_index ?? null;
             editableResults.value.splice(resultDeleteTarget.value, 1);
         }
         showResultDeleteModal.value = false;
         resultDeleteTarget.value = null;
+        return fileIndex;
     };
 
     const totalMaterials = computed(() =>
