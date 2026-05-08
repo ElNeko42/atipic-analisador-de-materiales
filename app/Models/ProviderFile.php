@@ -17,6 +17,7 @@ class ProviderFile extends Model
         'import_session_file_id',
         'date',
         'uploaded_at',
+        'file_path',
     ];
 
     protected $casts = [

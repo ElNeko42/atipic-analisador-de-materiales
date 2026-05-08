@@ -48,7 +48,7 @@ const { hasError, fieldClass, clearError } = inject('importValidation');
                 </div>
             </template>
 
-            <template v-else-if="totalResults > 1">
+            <template v-else>
                 <div class="relative shrink-0">
                     <button @click.stop="emit('toggle-merge-menu')"
                         class="flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 border border-slate-300 dark:border-white/10 transition-colors cursor-pointer"

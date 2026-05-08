@@ -34,6 +34,7 @@ class ImportController extends Controller
         $sessions = ImportSession::where('user_id', $user->id)
             ->whereNull('deleted_at')
             ->where('status', '!=', 'saved')
+            ->whereHas('files')
             ->orderByDesc('updated_at')
             ->get();
 
@@ -295,6 +296,68 @@ class ImportController extends Controller
         };
 
         $importSession->update(['status' => $newStatus]);
+    }
+
+    public function reanalyzeFile(string $sessionId, int $fileIndex): JsonResponse
+    {
+        $session = ImportSession::where('session_id', $sessionId)
+            ->where('user_id', Auth::id())
+            ->firstOrFail();
+
+        $file = $session->files()->where('index', $fileIndex)->firstOrFail();
+
+        if (!$file->file_path || !Storage::disk('private')->exists($file->file_path)) {
+            return response()->json(['error' => __('File not available for re-analysis.')], 422);
+        }
+
+        $tempDir  = "import_temp/{$sessionId}";
+        $tempPath = "{$tempDir}/{$file->file_name}";
+
+        $content = Storage::disk('private')->get($file->file_path);
+        Storage::disk('local')->put($tempPath, $content);
+
+        $file->update([
+            'status'       => 'pending',
+            'attempt'      => 0,
+            'max_attempts' => null,
+            'error'        => null,
+            'provider'     => null,
+            'materials'    => null,
+        ]);
+
+        $session->update(['status' => 'processing']);
+
+        ProcessImportSessionFile::dispatch(
+            $file,
+            config('services.n8n.import_webhook'),
+            $tempDir
+        )->onQueue('import-session');
+
+        return response()->json(['message' => 'Re-analysis queued.']);
+    }
+
+    public function saveDraft(Request $request, string $sessionId): JsonResponse
+    {
+        $session = ImportSession::where('session_id', $sessionId)
+            ->where('user_id', Auth::id())
+            ->firstOrFail();
+
+        $results = $request->validate(['results' => 'required|array'])['results'];
+
+        foreach ($results as $result) {
+            $importSessionFileId = $result['metadata']['importSessionFileId'] ?? null;
+            if (!$importSessionFileId) continue;
+
+            $file = $session->files()->find($importSessionFileId);
+            if (!$file) continue;
+
+            $file->update([
+                'provider'  => $result['provider'] ?? [],
+                'materials' => $result['materials'] ?? [],
+            ]);
+        }
+
+        return response()->json(['message' => __('Draft saved.')]);
     }
 
     public function save(SaveImportRequest $request, string $sessionId): JsonResponse

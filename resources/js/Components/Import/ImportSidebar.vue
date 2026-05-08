@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { Plus, MoreVertical, Trash2, FileText, ChevronLeft } from 'lucide-vue-next';
+import { Plus, MoreVertical, Trash2, Files, ChevronLeft } from 'lucide-vue-next';
 import { trans } from 'laravel-vue-i18n';
 
 const props = defineProps({
@@ -35,12 +35,8 @@ const deleteSession = (session) => {
     emit('delete', session);
 };
 
-// @TODO HAY QUE MODIFICAR ESTO, PORQUE LO TIENE QUE COGER DE LA BBDD NO DEL METADATA, ESTO YA TE LO DA LA TABLA IMPORT_SESSION_FILES
-const fileCount = (session) => {
-    if (session.metadata?.total_files) return session.metadata.total_files;
-    if (session.metadata?.import_files) return session.metadata.import_files.length;
-    return 0;
-};
+const sessionLabel = (session) =>
+    session.title || `${trans('Import')} #${session.id}`;
 
 const formatDate = (dateStr) => {
     if (!dateStr) return '';
@@ -57,13 +53,6 @@ const formatDate = (dateStr) => {
     return d.toLocaleDateString([], { day: '2-digit', month: 'short' }) + ` ${time}`;
 };
 
-const sessionLabel = (session) => {
-    const count = fileCount(session);
-    if (count > 0) {
-        return `${count} ${count === 1 ? trans('document') : trans('documents')}`;
-    }
-    return formatDate(session.created_at) || session.session_id;
-};
 </script>
 
 <template>
@@ -73,7 +62,7 @@ const sessionLabel = (session) => {
     >
         <button
             @click="isCollapsed = !isCollapsed"
-            class="absolute top-6 z-50 hidden md:flex h-9 w-9 items-center justify-center rounded-full border-2 shadow-lg transition-all duration-300 cursor-pointer hover:scale-110"
+            class="absolute top-6 z-50 hidden md:flex h-8 w-7 items-center justify-center rounded-full border-2 shadow-lg transition-all duration-300 cursor-pointer hover:scale-110"
             :class="isCollapsed
                 ? 'right-2.5 border-[#00aeef] bg-white dark:bg-slate-800 text-[#00aeef] hover:bg-[#00aeef]/10 shadow-[#00aeef]/30'
                 : '-right-5 border-[#00aeef]/60 bg-white dark:bg-slate-800 text-[#00aeef] hover:bg-[#00aeef]/10 shadow-[#00aeef]/20'"
@@ -118,13 +107,13 @@ const sessionLabel = (session) => {
                                     : 'hover:bg-white dark:hover:bg-white/5 text-slate-600 dark:text-gray-400 border-transparent hover:border-slate-200 dark:hover:border-transparent hover:shadow-sm dark:hover:shadow-none'"
                             >
                                 <div class="flex items-center gap-2.5">
-                                    <FileText class="w-4 h-4 shrink-0 opacity-50" />
+                                    <Files class="w-4 h-4 shrink-0 opacity-50" />
                                     <div class="flex-1 min-w-0">
                                         <p class="text-sm font-medium truncate">
                                             {{ sessionLabel(session) }}
                                         </p>
                                         <p class="text-[11px] opacity-60 mt-0.5">
-                                            {{ formatDate(session.created_at) }}
+                                            {{ formatDate(session.updated_at) }}
                                         </p>
                                     </div>
                                 </div>

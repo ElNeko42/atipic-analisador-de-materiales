@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Providers\StoreProviderRequest;
 use App\Http\Requests\Providers\UpdateProviderRequest;
 use App\Models\Provider;
+use App\Models\ProviderFile;
 use App\Models\ProviderMaterial;
 use App\Traits\HandlesTables;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Http\RedirectResponse;
@@ -104,6 +107,7 @@ class ProviderController extends Controller
             [
                 'key' => 'provDescription',
                 'label' => __('providers.materials.description'),
+                'class' => 'max-w-xs',
                 'sort' => AllowedSort::field('provDescription', 'provider_materials.description'),
                 'filter' => AllowedFilter::partial('provDescription', 'provider_materials.description')
             ],
@@ -133,6 +137,7 @@ class ProviderController extends Controller
                 'class' => 'w-32 text-right',
                 'format' => fn($val) => number_format($val, 2),
             ],
+            $this->actionsColumn('w-20'),
         ];
         $defaultSort = 'name';
         $defaultPerPage = 50;
@@ -146,6 +151,8 @@ class ProviderController extends Controller
                 'materials.dimensions',
                 'materials.unit',
                 'import_session_files.file_name AS fileName',
+                'provider_files.id AS providerFileId',
+                'provider_files.file_path AS filePath',
                 'provider_materials.reference AS provReference',
                 'provider_materials.description AS provDescription',
                 'provider_materials.quantity AS provQuantity',
@@ -225,6 +232,78 @@ class ProviderController extends Controller
         $provider->update($request->validated());
 
         return Redirect::route('providers.index')->with($this->createToast('success', __('providers.updated'), 'provider-update-' . $provider->id));
+    }
+
+    public function updateMaterial(Request $request, Provider $provider, ProviderMaterial $providerMaterial): RedirectResponse
+    {
+        if ($providerMaterial->file->provider_id !== $provider->id) {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'reference'   => 'nullable|string|max:255',
+            'description' => 'nullable|string|max:2000',
+            'quantity'    => 'required|numeric|min:0',
+            'price'       => 'required|numeric|min:0',
+            'discount'    => 'required|numeric|min:0|max:100',
+        ]);
+
+        $price    = (float) $data['price'];
+        $quantity = (float) $data['quantity'];
+        $discount = (float) $data['discount'];
+
+        $providerMaterial->update([
+            'reference'   => $data['reference'] ?? null,
+            'description' => $data['description'] ?? null,
+            'quantity'    => $quantity,
+            'price'       => $price,
+            'unit_price'  => $price,
+            'discount'    => $discount,
+            'total_price' => round($price * $quantity * (1 - $discount / 100), 2),
+        ]);
+
+        return Redirect::back()->with($this->createToast('success', __('providers.materials.updated'), 'material-update-' . $providerMaterial->id));
+    }
+
+    public function destroyMaterial(Provider $provider, ProviderMaterial $providerMaterial): RedirectResponse
+    {
+        if ($providerMaterial->file->provider_id !== $provider->id) {
+            abort(403);
+        }
+
+        $providerMaterial->delete();
+
+        return Redirect::back()->with($this->createToast('success', __('providers.materials.deleted'), 'material-delete-' . $providerMaterial->id));
+    }
+
+    public function serveFile(Provider $provider, ProviderFile $providerFile)
+    {
+        if ($providerFile->provider_id !== $provider->id) {
+            abort(403);
+        }
+
+        if (!$providerFile->file_path || !Storage::disk('private')->exists($providerFile->file_path)) {
+            abort(404, __('File not found.'));
+        }
+
+        $absolutePath = Storage::disk('private')->path($providerFile->file_path);
+        $mimeType     = Storage::disk('private')->mimeType($providerFile->file_path) ?: 'application/octet-stream';
+        $fileName     = basename($providerFile->file_path);
+
+        return response()->stream(
+            function () use ($absolutePath) {
+                $stream = fopen($absolutePath, 'rb');
+                fpassthru($stream);
+                fclose($stream);
+            },
+            200,
+            [
+                'Content-Type'        => $mimeType,
+                'Content-Disposition' => 'inline; filename="' . rawurlencode($fileName) . '"',
+                'Content-Length'      => filesize($absolutePath),
+                'Cache-Control'       => 'private, no-store',
+            ]
+        );
     }
 
     /**

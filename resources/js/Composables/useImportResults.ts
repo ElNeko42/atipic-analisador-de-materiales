@@ -65,13 +65,18 @@ export function useImportResults(props) {
                         ? m.total_price
                         : computeTotal(price, quantity, discount);
 
+                    const originalMatch = m.original_match !== undefined ? m.original_match : !!m.has_match;
+                    const action = m.action !== undefined ? m.action : (m.has_match ? 'link' : 'create');
+                    const selectedMatch = m.selected_match !== undefined ? m.selected_match : (m.catalog_matches?.[0]?.id || null);
+                    const selectedMatchName = m.selected_match_name !== undefined ? m.selected_match_name : (m.catalog_matches?.[0]?.name || null);
+
                     return {
                         ...m,
                         unit: normalizeUnit(m.unit),
-                        original_match: !!m.has_match,
-                        action: m.has_match ? 'link' : 'create',
-                        selected_match: m.catalog_matches?.[0]?.id || null,
-                        selected_match_name: m.catalog_matches?.[0]?.name || null,
+                        original_match: originalMatch,
+                        action,
+                        selected_match: selectedMatch,
+                        selected_match_name: selectedMatchName,
                         proposed_name: m.proposed_name || m.name || '',
                         provider_description: m.provider_description || m.description || '',
                         material_description: m.material_description || '',
@@ -95,6 +100,9 @@ export function useImportResults(props) {
 
     const deleteTarget = ref(null);
     const showDeleteModal = ref(false);
+
+    const resultDeleteTarget = ref<number | null>(null);
+    const showResultDeleteModal = ref(false);
 
     const registeredMaterials = (result) => result.materials.filter(m => m.original_match);
     const newMaterials = (result) => result.materials.filter(m => !m.original_match);
@@ -151,6 +159,19 @@ export function useImportResults(props) {
         deleteTarget.value = null;
     };
 
+    const confirmRemoveResult = (rIdx: number) => {
+        resultDeleteTarget.value = rIdx;
+        showResultDeleteModal.value = true;
+    };
+
+    const executeRemoveResult = () => {
+        if (resultDeleteTarget.value !== null) {
+            editableResults.value.splice(resultDeleteTarget.value, 1);
+        }
+        showResultDeleteModal.value = false;
+        resultDeleteTarget.value = null;
+    };
+
     const totalMaterials = computed(() =>
         editableResults.value.reduce((sum, r) => sum + r.materials.length, 0)
     );
@@ -184,6 +205,8 @@ export function useImportResults(props) {
         editableResults,
         deleteTarget,
         showDeleteModal,
+        resultDeleteTarget,
+        showResultDeleteModal,
         registeredMaterials,
         newMaterials,
         toggleExpanded,
@@ -191,6 +214,8 @@ export function useImportResults(props) {
         addProviderMaterial,
         confirmRemoveMaterial,
         executeRemoveMaterial,
+        confirmRemoveResult,
+        executeRemoveResult,
         totalMaterials,
         totalMatched,
         totalNew,

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, provide, nextTick, watch, onMounted } from 'vue';
+import { ref, computed, provide, nextTick, watch, onMounted } from 'vue';
 import { useImportResults } from '@/Composables/useImportResults';
 import { useProviderMerge } from '@/Composables/useProviderMerge';
 import { useMaterialActions } from '@/Composables/useMaterialActions';
@@ -7,6 +7,7 @@ import { useImportValidation } from '@/Composables/useImportValidation';
 import { useImportFilter } from '@/Composables/useImportFilter';
 import { useScrollBehavior } from '@/Composables/useScrollBehavior';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+import ReanalyzeConfirmModal from './ReanalyzeConfirmModal.vue';
 import ResultCardHeader from './ResultCardHeader.vue';
 import ProviderCard from './ProviderCard.vue';
 import MaterialSection from './MaterialSection.vue';
@@ -20,18 +21,25 @@ const props = defineProps({
     searchFilter: { type: String, default: '' },
 });
 
-const emit = defineEmits(['save', 'clear-error', 'clear-filter', 'update:dirty']);
+const emit = defineEmits(['save', 'clear-error', 'clear-filter', 'update:dirty', 'reanalyze']);
+
+const reanalyzeTarget = ref(null);
+const showReanalyzeModal = ref(false);
 
 const {
     editableResults,
     deleteTarget,
     showDeleteModal,
+    resultDeleteTarget,
+    showResultDeleteModal,
     registeredMaterials,
     newMaterials,
     toggleExpanded,
     addProviderMaterial,
     confirmRemoveMaterial,
     executeRemoveMaterial,
+    confirmRemoveResult,
+    executeRemoveResult,
     totalMaterials,
     totalMatched,
     totalNew,
@@ -231,8 +239,27 @@ const handleApplyServerErrors = async (serverErrors) => {
 };
 
 const triggerSave = () => handleSave();
+const getResults = () => editableResults.value;
 
-defineExpose({ triggerSave, applyServerErrors: handleApplyServerErrors, markPristine });
+const openReanalyzeModal = (rIdx) => {
+    const result = editableResults.value[rIdx];
+    reanalyzeTarget.value = {
+        rIdx,
+        fileIndex: result._file_index,
+        fileName: result.metadata?.fileName || '',
+    };
+    showReanalyzeModal.value = true;
+};
+
+const confirmReanalyze = () => {
+    if (!reanalyzeTarget.value) return;
+    const { fileIndex } = reanalyzeTarget.value;
+    showReanalyzeModal.value = false;
+    reanalyzeTarget.value = null;
+    emit('reanalyze', fileIndex);
+};
+
+defineExpose({ triggerSave, getResults, applyServerErrors: handleApplyServerErrors, markPristine });
 </script>
 
 <template>
@@ -298,6 +325,8 @@ defineExpose({ triggerSave, applyServerErrors: handleApplyServerErrors, markPris
                 @toggle="toggleExpanded(rIdx)"
                 @scroll-to="scrollToSection(rIdx, $event)"
                 @open-preview="openPreview($event, result)"
+                @remove="confirmRemoveResult(rIdx)"
+                @reanalyze="openReanalyzeModal(rIdx)"
             />
 
             <div v-if="result.expanded">
@@ -374,6 +403,23 @@ defineExpose({ triggerSave, applyServerErrors: handleApplyServerErrors, markPris
             :cancel-text="$t('Cancel')"
             @close="showDeleteModal = false"
             @confirm="executeRemoveMaterial"
+        />
+
+        <ReanalyzeConfirmModal
+            :show="showReanalyzeModal"
+            :file-name="reanalyzeTarget?.fileName || ''"
+            @close="showReanalyzeModal = false; reanalyzeTarget = null"
+            @confirm="confirmReanalyze"
+        />
+
+        <ConfirmationModal
+            :show="showResultDeleteModal"
+            :title="$t('Remove document from import?')"
+            :message="$t('This document and all its materials will be removed from the current review. This does not delete the original file.')"
+            :confirm-text="$t('Remove')"
+            :cancel-text="$t('Cancel')"
+            @close="showResultDeleteModal = false"
+            @confirm="executeRemoveResult"
         />
     </div>
 </template>

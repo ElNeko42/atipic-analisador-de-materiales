@@ -10,7 +10,7 @@ import ImportResults from '@/Components/Import/ImportResults.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import {
     CloudUpload, FileText, Loader2, X, ArrowRight, CheckCircle, Save, Search, ArrowUp, RefreshCw, AlertTriangle,
-    Users, Package, Link2, Building2,
+    Users, Package, Link2, Building2, BookmarkCheck,
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -35,6 +35,7 @@ const importResults = ref(props.initialResults || []);
 const sessionToDelete = ref(null);
 const showDeleteModal = ref(false);
 const isSavingImport = ref(false);
+const isSavingDraft  = ref(false);
 const saveSummary    = ref(null);
 const savePollTimer  = ref(null);  // ← timer para el polling del guardado async
 const serverError = ref(null);
@@ -650,6 +651,78 @@ const saveResults = async (editedResults) => {
     }, 2000);
 };
 
+const mapDraftPayload = (editedResults) =>
+    editedResults.map(r => ({
+        provider: {
+            name: r.extracted_provider?.name || '',
+            nif: r.extracted_provider?.nif || null,
+            email: r.extracted_provider?.email || null,
+            phone: r.extracted_provider?.phone || null,
+            address: r.extracted_provider?.address || null,
+            website: r.extracted_provider?.website || null,
+            contact: r.extracted_provider?.contact || null,
+        },
+        metadata: r.metadata || {},
+        materials: (r.materials || []).map(m => ({
+            action: m.action,
+            selected_match: m.selected_match || null,
+            selected_match_name: m.selected_match_name || null,
+            original_match: m.original_match,
+            has_match: m.original_match,
+            proposed_name: m.proposed_name || null,
+            name: m.name || null,
+            model: m.model || null,
+            provider_description: m.provider_description || null,
+            material_description: m.material_description || null,
+            reference: m.reference || null,
+            color: m.color || null,
+            dimensions: m.dimensions || null,
+            keyword: m.keyword || null,
+            keywords: m.keywords || [],
+            unit: m.unit || null,
+            quantity: m.quantity ?? null,
+            price: m.price ?? null,
+            total_price: m.total_price ?? null,
+            discount: m.discount ?? null,
+            index: m.index ?? null,
+        })),
+    }));
+
+const saveDraft = async () => {
+    if (isSavingDraft.value) return;
+    const editedResults = importResultsRef.value?.getResults?.();
+    if (!editedResults) return;
+
+    isSavingDraft.value = true;
+    try {
+        await axios.patch(route('import.draft', sessionId.value), {
+            results: mapDraftPayload(editedResults),
+        });
+        importResultsRef.value?.markPristine();
+        hasUnsavedChanges.value = false;
+        showToast('success', trans('Draft saved successfully.'));
+    } catch {
+        showToast('error', trans('Error saving draft. Please try again.'));
+    } finally {
+        isSavingDraft.value = false;
+    }
+};
+
+const reanalyzeFile = async (fileIndex) => {
+    try {
+        await axios.post(route('import.reanalyze', { sessionId: sessionId.value, fileIndex }));
+        // Remove re-analyzed result from results, set progress to processing and poll
+        importResults.value = importResults.value.filter(r => r._file_index !== fileIndex);
+        progressFiles.value = progressFiles.value.map(f =>
+            f.index === fileIndex ? { ...f, status: 'pending' } : f
+        );
+        progressStatus.value = 'processing';
+        startPolling();
+    } catch {
+        showToast('error', trans('Error queuing re-analysis. Please try again.'));
+    }
+};
+
 const createNewImport = () => router.visit(route('import'));
 const confirmDeletion = (session) => { sessionToDelete.value = session; showDeleteModal.value = true; };
 const deleteSession = async () => {
@@ -729,7 +802,14 @@ const deleteSession = async () => {
                             :title="$t('Scroll to top')">
                             <ArrowUp class="w-4 h-4" />
                         </button>
-                        <button @click="importResultsRef?.triggerSave()" :disabled="isSavingImport"
+                        <button @click="saveDraft" :disabled="isSavingDraft || isSavingImport"
+                            class="shrink-0 flex items-center gap-2 px-4 h-10 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-slate-600 dark:text-slate-300 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-white/10 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+                            :title="$t('Save draft — keeps your changes without committing to the database')">
+                            <Loader2 v-if="isSavingDraft" class="w-4 h-4 animate-spin" />
+                            <BookmarkCheck v-else class="w-4 h-4" />
+                            {{ isSavingDraft ? $t('Saving...') : $t('Save Draft') }}
+                        </button>
+                        <button @click="importResultsRef?.triggerSave()" :disabled="isSavingImport || isSavingDraft"
                             class="shrink-0 flex items-center gap-2 px-5 h-10 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm hover:bg-indigo-700 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer">
                             <Loader2 v-if="isSavingImport" class="w-4 h-4 animate-spin" />
                             <Save v-else class="w-4 h-4" />
@@ -841,7 +921,7 @@ const deleteSession = async () => {
                             </div>
 
                             <button type="button" @click="processFiles" :disabled="!canProcess"
-                                class="mt-6 w-full flex items-center justify-center gap-2 h-14 rounded-2xl text-sm font-semibold transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                                class="mt-6 w-full flex items-center justify-center gap-2 h-14 rounded-2xl text-sm font-semibold transition-all duration-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                 :class="canProcess
                                     ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/25 hover:bg-indigo-700 hover:shadow-indigo-500/40 hover:scale-[1.01] active:scale-[0.99]'
                                     : 'bg-slate-200 dark:bg-white/10 text-slate-400 dark:text-slate-500'">
@@ -864,11 +944,9 @@ const deleteSession = async () => {
                     </div>
                 </div>
 
-                <div v-else-if="currentView === 'processing'" class="flex-1 flex flex-col overflow-y-auto min-h-0 bg-slate-50 dark:bg-transparent">
-                    <div class="flex-1 flex items-center justify-center px-4 py-8">
-                        <div class="flex flex-col items-center gap-4 w-full max-w-xl">
-                            <ImportProgress :files="progressFiles" :status="progressStatus" />
-                        </div>
+                <div v-else-if="currentView === 'processing'" class="flex-1 overflow-y-auto min-h-0 bg-slate-50 dark:bg-transparent">
+                    <div class="w-full max-w-2xl mx-auto px-4 md:px-8 py-8">
+                        <ImportProgress :files="progressFiles" :status="progressStatus" />
                     </div>
                 </div>
 
@@ -895,7 +973,8 @@ const deleteSession = async () => {
                         :is-saving="isSavingImport" :server-error="serverError" :search-filter="searchFilter"
                         @save="saveResults" @clear-error="serverError = null"
                         @clear-filter="searchFilter = ''"
-                        @update:dirty="hasUnsavedChanges = $event" />
+                        @update:dirty="hasUnsavedChanges = $event"
+                        @reanalyze="reanalyzeFile" />
                 </div>
 
                 <div v-else-if="currentView === 'saved'" class="flex-1 overflow-y-auto min-h-0 px-4 py-8 bg-slate-50 dark:bg-transparent">

@@ -128,6 +128,14 @@ class ProcessImportSave implements ShouldQueue
                         'uploaded_at'            => now(),
                     ]);
 
+                    $importSessionFile = $this->session->files->firstWhere('id', $importSessionFileId);
+                    if ($importSessionFile && $importSessionFile->file_path && Storage::disk('private')->exists($importSessionFile->file_path)) {
+                        $fileName = basename($importSessionFile->file_path);
+                        $destPath = "provider_files/{$providerFile->id}/{$fileName}";
+                        Storage::disk('private')->move($importSessionFile->file_path, $destPath);
+                        $providerFile->update(['file_path' => $destPath]);
+                    }
+
                     $rows = [];
                     $now  = now();
 

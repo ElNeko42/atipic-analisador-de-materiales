@@ -30,6 +30,9 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('providers', ProviderController::class);
     Route::get('/providers/{provider}/materials', [ProviderController::class, 'materials'])->name('providers.materials');
+    Route::patch('/providers/{provider}/materials/{providerMaterial}', [ProviderController::class, 'updateMaterial'])->name('providers.materials.update');
+    Route::delete('/providers/{provider}/materials/{providerMaterial}', [ProviderController::class, 'destroyMaterial'])->name('providers.materials.destroy');
+    Route::get('/providers/{provider}/files/{providerFile}', [ProviderController::class, 'serveFile'])->name('providers.files.serve');
     Route::resource('materials', MaterialController::class);
 
     Route::get('/import', [ImportController::class, 'index'])->name('import');
@@ -39,6 +42,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/import/message', [ImportController::class, 'processMessage'])->name('import.message');
     Route::get('/import/{sessionId}/progress', [ImportController::class, 'progress'])->name('import.progress');
     Route::get('/import/{sessionId}/file/{fileIndex}', [ImportController::class, 'previewFile'])->name('import.preview-file');
+    Route::post('/import/{sessionId}/reanalyze/{fileIndex}', [ImportController::class, 'reanalyzeFile'])->name('import.reanalyze');
+    Route::patch('/import/{sessionId}/draft', [ImportController::class, 'saveDraft'])->name('import.draft');
     Route::post('/import/{sessionId}/save', [ImportController::class, 'save'])->name('import.save');
     Route::delete('/import/{sessionId}', [ImportController::class, 'destroy'])->name('import.destroy');
     Route::get('/import/{sessionId}', [ImportController::class, 'index'])->name('import.show');

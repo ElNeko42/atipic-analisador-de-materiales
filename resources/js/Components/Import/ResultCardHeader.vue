@@ -1,5 +1,5 @@
 <script setup>
-import { CheckCircle, AlertTriangle, FileText, ChevronDown, ChevronUp, ExternalLink } from 'lucide-vue-next';
+import { CheckCircle, AlertTriangle, FileText, ChevronDown, ChevronUp, ExternalLink, Trash2, RefreshCw } from 'lucide-vue-next';
 
 const props = defineProps({
     result: { type: Object, required: true },
@@ -10,7 +10,7 @@ const props = defineProps({
     hasPreview: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['toggle', 'scroll-to', 'open-preview']);
+const emit = defineEmits(['toggle', 'scroll-to', 'open-preview', 'remove', 'reanalyze']);
 </script>
 
 <template>
@@ -36,6 +36,16 @@ const emit = defineEmits(['toggle', 'scroll-to', 'open-preview']);
                     - {{ result.materials.length }} {{ $t('materials') }}
                 </span>
             </div>
+            <button @click.stop="emit('reanalyze')"
+                class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-white/10 text-slate-400 dark:text-slate-500 text-xs font-medium hover:bg-amber-50 dark:hover:bg-amber-950/20 hover:text-amber-600 dark:hover:text-amber-400 hover:border-amber-300 dark:hover:border-amber-800/40 transition-colors cursor-pointer"
+                :title="$t('Re-analyze')">
+                <RefreshCw class="w-3.5 h-3.5" />
+            </button>
+            <button @click.stop="emit('remove')"
+                class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-white/10 text-slate-400 dark:text-slate-500 text-xs font-medium hover:bg-red-50 dark:hover:bg-red-950/20 hover:text-red-500 dark:hover:text-red-400 hover:border-red-300 dark:hover:border-red-800/40 transition-colors cursor-pointer"
+                :title="$t('Remove document from import')">
+                <Trash2 class="w-3.5 h-3.5" />
+            </button>
             <button v-if="hasPreview" @click.stop="emit('open-preview', $event)"
                 class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-white/10 text-slate-500 dark:text-slate-400 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
                 :title="$t('View document')">

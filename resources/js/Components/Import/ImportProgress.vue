@@ -134,7 +134,7 @@ const fileExtension = (name) => {
             </div>
         </div>
 
-        <div class="space-y-2 max-h-[240px] overflow-y-auto overscroll-contain pr-1">
+        <div class="space-y-2">
             <div
                 v-for="file in files"
                 :key="file.index"
