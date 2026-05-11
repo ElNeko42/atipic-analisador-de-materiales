@@ -184,11 +184,15 @@ class ImportController extends Controller
             $fileNames[] = $fileName;
         }
 
+        $title = count($fileNames) === 1
+            ? pathinfo($fileNames[0], PATHINFO_FILENAME)
+            : pathinfo($fileNames[0], PATHINFO_FILENAME) . ' +' . (count($fileNames) - 1);
+
         $importSession = ImportSession::firstOrCreate(
             ['session_id' => $sessionId],
             [
                 'user_id' => $user->id,
-                'title'   => null,
+                'title'   => Str::limit($title, 80),
                 'status'  => 'pending',
             ]
         );
